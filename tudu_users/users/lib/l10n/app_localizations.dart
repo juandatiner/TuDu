@@ -17,6 +17,11 @@ class AppLocalizations {
       _AppLocalizationsDelegate();
 
   /// Mapa de traducciones
+  /// Solo para tests: el mapa completo de traducciones por idioma.
+  @visibleForTesting
+  static Map<String, Map<String, String>> get valoresParaTests =>
+      _localizedValues;
+
   static const Map<String, Map<String, String>> _localizedValues = {
     'es': {
       // Navegación y generales

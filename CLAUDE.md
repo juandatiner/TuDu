@@ -12,7 +12,7 @@
 
 **tudu** es un marketplace de servicios locales (Colombia) que conecta usuarios (clientes) con aliados (prestadores de servicios), gestionado por un panel de administración.
 
-Stack: Flutter/Dart (frontend multiplataforma) + Node.js/Express (3 backends) + **Supabase (Postgres + Supabase Auth)** + Socket.io (tiempo real en users y allies) + `compression` (gzip para los JSON con base64).
+Stack: Flutter/Dart (frontend multiplataforma) + Node.js/Express 5 (3 backends) + **Supabase (Postgres + Supabase Auth)** + Socket.io (tiempo real en users y allies) + `compression` (gzip para los JSON con base64).
 
 Contexto geográfico: los datos de departamentos y ciudades están pre-cargados para Colombia (33 departamentos, ~1000+ ciudades) en las tablas `departments` / `cities` de Supabase.
 
@@ -239,7 +239,13 @@ export ANDROID_SDK_ROOT="$ANDROID_HOME"
 ./run-dev.sh all       # los 3 backends, imprime los comandos Flutter
 ./run-dev.sh backend   # solo los 3 backends
 ./run-dev.sh ip        # imprime la IP local detectada
+./run-dev.sh sims      # 3 backends + las 3 apps en 3 simuladores + pantalla dividida en tres
+./run-dev.sh tile      # solo divide la pantalla: users (iPhone 17) izq · admin (17 Pro) mitad · aliados (17 Pro Max) der
 ```
+
+**Xcode 27+:** ya no trae `Simulator.app`; lo reemplazó `DeviceHub.app`. `tile` usa `scripts/tile-simulators.applescript` (requiere permiso de Accesibilidad para la terminal). El deployment target mínimo de iOS es **15.0** — forzado también en los pods desde el `post_install` de cada `Podfile`.
+
+**Tests:** `flutter test` en cada app. users y aliados verifican que toda clave de traducción usada en `lib/` exista en español e inglés (una clave faltante se ve cruda en pantalla); admin verifica los puertos de la regla #1.
 
 El script detecta la IP con `ipconfig getifaddr en0` y la pasa como `--dart-define=LOCAL_IP=<ip>`. **Ya no hay que editar `config.dart` al cambiar de red.**
 

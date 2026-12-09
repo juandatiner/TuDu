@@ -18,11 +18,16 @@ class AppLocalizations {
   static const LocalizationsDelegate<AppLocalizations> delegate =
       _AppLocalizationsDelegate();
 
+  /// Solo para tests: el mapa completo de traducciones por idioma.
+  @visibleForTesting
+  static Map<String, Map<String, String>> get valoresParaTests => _valores;
+
   static const Map<String, Map<String, String>> _valores = {
     'es': {
       // Generales
       'continue_button': 'Continuar',
       'accept': 'Aceptar',
+      'cancel': 'Cancelar',
       'confirm': 'Confirmar',
       'close_session': 'Cerrar sesión',
       'connection_error': 'Error de conexión',
@@ -260,6 +265,7 @@ class AppLocalizations {
       // General
       'continue_button': 'Continue',
       'accept': 'Accept',
+      'cancel': 'Cancel',
       'confirm': 'Confirm',
       'close_session': 'Log out',
       'connection_error': 'Connection error',

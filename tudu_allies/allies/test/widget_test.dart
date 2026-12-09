@@ -1,30 +1,52 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:allies/l10n/app_localizations.dart';
 
-import 'package:allies/main.dart';
+/// Claves de traducción que usa el código: `context.tr('x')`,
+/// `loc.translate('x')`, `loc.t('x')`. Una clave que falta se ve cruda en
+/// pantalla (`otp_resent` en vez de "Código reenviado").
+Set<String> clavesUsadasEnLib() {
+  final patron = RegExp(r"""\.(?:tr|translate|t)\(\s*'([a-z0-9_]+)'\s*\)""");
+  final claves = <String>{};
+  for (final f in Directory('lib').listSync(recursive: true)) {
+    if (f is File && f.path.endsWith('.dart')) {
+      for (final linea in f.readAsLinesSync()) {
+        if (linea.trimLeft().startsWith('//')) continue; // ejemplos en comentarios
+        for (final m in patron.allMatches(linea)) {
+          claves.add(m.group(1)!);
+        }
+      }
+    }
+  }
+  return claves;
+}
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  final valores = AppLocalizations.valoresParaTests;
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  test('español e inglés tienen exactamente las mismas claves', () {
+    final es = valores['es']!.keys.toSet();
+    final en = valores['en']!.keys.toSet();
+    expect(es.difference(en), isEmpty, reason: 'Faltan en inglés');
+    expect(en.difference(es), isEmpty, reason: 'Faltan en español');
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  test('toda clave usada en el código existe en los dos idiomas', () {
+    final usadas = clavesUsadasEnLib();
+    expect(usadas, isNotEmpty);
+    for (final idioma in ['es', 'en']) {
+      final faltan = usadas.difference(valores[idioma]!.keys.toSet());
+      expect(faltan, isEmpty, reason: 'Faltan en "$idioma"');
+    }
+  });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  test('ninguna traducción está vacía', () {
+    for (final idioma in valores.keys) {
+      final vacias = valores[idioma]!.entries
+          .where((e) => e.value.trim().isEmpty)
+          .map((e) => e.key);
+      expect(vacias, isEmpty, reason: 'Vacías en "$idioma"');
+    }
   });
 }
