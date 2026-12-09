@@ -251,7 +251,7 @@ class _AllyProfileSetupScreenState extends State<AllyProfileSetupScreen>
               Text(
                 context.tr('ally_profile_intro'),
                 style: TextStyle(
-                    fontSize: 14, color: Colors.black.withOpacity(0.55), height: 1.5),
+                    fontSize: 14, color: Colors.black.withValues(alpha: 0.55), height: 1.5),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),
@@ -260,7 +260,7 @@ class _AllyProfileSetupScreenState extends State<AllyProfileSetupScreen>
               Text(
                 context.tr('photo_needs_review'),
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 11.5, color: Colors.black.withOpacity(0.45)),
+                style: TextStyle(fontSize: 11.5, color: Colors.black.withValues(alpha: 0.45)),
               ),
               if (_errorFoto != null) ...[
                 const SizedBox(height: 8),
@@ -406,7 +406,7 @@ class _AllyProfileSetupScreenState extends State<AllyProfileSetupScreen>
 
   Widget _ayuda(String texto) => Text(
         texto,
-        style: TextStyle(fontSize: 12, color: Colors.black.withOpacity(0.45), height: 1.4),
+        style: TextStyle(fontSize: 12, color: Colors.black.withValues(alpha: 0.45), height: 1.4),
       );
 
   Widget _buildFoto() {
@@ -454,7 +454,7 @@ class _AllyProfileSetupScreenState extends State<AllyProfileSetupScreen>
   Widget _placeholderFoto() => Icon(
         Icons.person_outline,
         size: 54,
-        color: Colors.black.withOpacity(0.25),
+        color: Colors.black.withValues(alpha: 0.25),
       );
 
   InputDecoration _inputDeco(String label, {String? hint}) {
@@ -518,7 +518,7 @@ class _AllyProfileSetupScreenState extends State<AllyProfileSetupScreen>
         child: Text(
           etiqueta,
           textAlign: TextAlign.right,
-          style: TextStyle(fontSize: 11.5, color: Colors.black.withOpacity(0.45)),
+          style: TextStyle(fontSize: 11.5, color: Colors.black.withValues(alpha: 0.45)),
         ),
       ),
     );

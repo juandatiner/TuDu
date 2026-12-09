@@ -113,21 +113,19 @@ class _OtpScreenState extends State<OtpScreen> {
         deviceId: Provider.of<SessionService>(context, listen: false).deviceId,
       );
 
-      {
-        if (mounted) {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(
-              builder: (context) =>
-                  VerificationSuccessScreen(email: widget.email),
-            ),
-          );
-        }
-      }
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => VerificationSuccessScreen(email: widget.email),
+        ),
+      );
     } on ApiException catch (e) {
-      if (mounted) setState(() => _codigoInvalido = true);
+      if (!mounted) return;
+      setState(() => _codigoInvalido = true);
       _showSnack(e.message);
     } catch (e) {
+      if (!mounted) return;
       _showSnack(context.tr('connection_error_check'));
     } finally {
       if (mounted) {
@@ -149,6 +147,7 @@ class _OtpScreenState extends State<OtpScreen> {
 
     try {
       await AuthApi.enviarCodigo(widget.email);
+      if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -158,6 +157,7 @@ class _OtpScreenState extends State<OtpScreen> {
       );
       _startResendTimer();
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(context.tr('connection_error')),
@@ -168,9 +168,11 @@ class _OtpScreenState extends State<OtpScreen> {
         _canResend = true;
       });
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -271,7 +273,7 @@ class _OtpScreenState extends State<OtpScreen> {
                   '${context.tr('otp_subtitle')}\n${widget.email}',
                   style: TextStyle(
                     fontSize: 16,
-                    color: Colors.black.withOpacity(0.7),
+                    color: Colors.black.withValues(alpha: 0.7),
                   ),
                   textAlign: TextAlign.center,
                 ),

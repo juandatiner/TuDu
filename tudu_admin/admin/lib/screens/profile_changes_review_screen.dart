@@ -172,7 +172,7 @@ class _CambiosPerfilReviewScreenState extends State<CambiosPerfilReviewScreen> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(
-          color: pendiente ? Colors.red.withOpacity(0.6) : Colors.transparent,
+          color: pendiente ? Colors.red.withValues(alpha: 0.6) : Colors.transparent,
           width: 2,
         ),
       ),

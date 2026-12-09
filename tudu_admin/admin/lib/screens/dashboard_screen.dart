@@ -7,7 +7,7 @@ import 'services_catalog_screen.dart';
 import '../services/admin_api.dart';
 import '../services/auth_store.dart';
 import 'photo_change_requests_screen.dart';
-import 'package:socket_io_client/socket_io_client.dart' as IO;
+import 'package:socket_io_client/socket_io_client.dart' as io;
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -27,9 +27,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   int _pendingServiciosCount = 0; // categorías/servicios propuestos sin revisar
   int _pendingPerfilesCount = 0;  // cambios de perfil de aliado sin revisar
   int _pendingKycUsuariosCount = 0; // verificaciones de identidad de clientes
-  bool _isLoading = true;
-  late IO.Socket _socket;         // users (3000): solicitudes de foto
-  late IO.Socket _socketAliados;  // aliados (3002): cambios de perfil
+  late io.Socket _socket;         // users (3000): solicitudes de foto
+  late io.Socket _socketAliados;  // aliados (3002): cambios de perfil
 
   @override
   void initState() {
@@ -62,8 +61,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
         'allyProfileReviewed', (_) => _loadPendingPerfilesCount());
   }
 
-  IO.Socket _abrirSocket(String base, String nombre) {
-    final socket = IO.io(
+  io.Socket _abrirSocket(String base, String nombre) {
+    final socket = io.io(
       base.replaceAll('http://', 'ws://').replaceAll('https://', 'wss://'),
       {
         'transports': ['websocket'],
@@ -73,9 +72,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       },
     );
 
-    socket.onConnect((_) => print('Socket.io conectado ($nombre)'));
-    socket.onConnectError((e) => print('Socket.io error ($nombre): $e'));
-    socket.onDisconnect((_) => print('Socket.io desconectado ($nombre)'));
+    socket.onConnect((_) => debugPrint('Socket.io conectado ($nombre)'));
+    socket.onConnectError((e) => debugPrint('Socket.io error ($nombre): $e'));
+    socket.onDisconnect((_) => debugPrint('Socket.io desconectado ($nombre)'));
 
     return socket;
   }
@@ -106,7 +105,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       if (!mounted) return;
       setState(() => _pendingKycUsuariosCount = pendientes.length);
     } catch (e) {
-      print('Error loading pending user KYC count: $e');
+      debugPrint('Error loading pending user KYC count: $e');
     }
   }
 
@@ -117,7 +116,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       if (!mounted) return;
       setState(() => _pendingPerfilesCount = pendientes.length);
     } catch (e) {
-      print('Error loading pending profile changes count: $e');
+      debugPrint('Error loading pending profile changes count: $e');
     }
   }
 
@@ -128,7 +127,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       if (!mounted) return;
       setState(() => _pendingKycCount = pendientes.length);
     } catch (e) {
-      print('Error loading pending KYC count: $e');
+      debugPrint('Error loading pending KYC count: $e');
     }
   }
 
@@ -139,29 +138,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
       if (!mounted) return;
       setState(() => _pendingServiciosCount = pendientes.length);
     } catch (e) {
-      print('Error loading pending services count: $e');
+      debugPrint('Error loading pending services count: $e');
     }
   }
 
   Future<void> _loadPendingRequestsCount() async {
     try {
       final todas = await SolicitudFotoAdminApi.listar();
+      if (!mounted) return;
 
-        final allPending =
-            todas.where((r) => r['status'] == 'pending').toList();
-        final unread = allPending
-            .where((r) => r['read_at'] == null)
-            .toList();
-        setState(() {
-          _pendingRequestsCount = allPending.length;
-          _unreadRequestsCount = unread.length;
-          _isLoading = false;
-        });
-    } catch (e) {
-      print('Error loading pending requests count: $e');
+      final allPending = todas.where((r) => r['status'] == 'pending').toList();
+      final unread = allPending.where((r) => r['read_at'] == null).toList();
       setState(() {
-        _isLoading = false;
+        _pendingRequestsCount = allPending.length;
+        _unreadRequestsCount = unread.length;
       });
+    } catch (e) {
+      debugPrint('Error loading pending requests count: $e');
     }
   }
 
@@ -435,7 +428,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     width: 100,
                     height: 100,
                     decoration: BoxDecoration(
-                      color: color.withOpacity(0.1),
+                      color: color.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Center(

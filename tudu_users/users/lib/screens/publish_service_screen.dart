@@ -181,6 +181,7 @@ class _PublishServiceScreenState extends State<PublishServiceScreen> {
         'worker_info': _workerInfoController.text,
       };
       await ServicioService.publicar(body);
+      if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -191,7 +192,8 @@ class _PublishServiceScreenState extends State<PublishServiceScreen> {
       );
       Navigator.pop(context);
     } catch (e) {
-      print('Exception: $e');
+      debugPrint('Exception: $e');
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -253,13 +255,6 @@ class _PublishServiceScreenState extends State<PublishServiceScreen> {
         _errorInfoTrabajador == null) {
       _avisoGeneral = null;
     }
-  }
-
-  /// El presupuesto está dentro del rango permitido.
-  bool get _presupuestoValido {
-    final valor =
-        double.tryParse(_budgetController.text.trim().replaceAll(',', '')) ?? 0;
-    return valor >= 5000 && valor <= 100000000;
   }
 
   // Función para contar palabras
@@ -351,16 +346,12 @@ class _PublishServiceScreenState extends State<PublishServiceScreen> {
     switch (_selectedUnitIndex) {
       case 1: // dias
         totalDays = _selectedQuantity;
-        break;
       case 2: // semanas
         totalDays = _selectedQuantity * 7;
-        break;
       case 3: // meses
         totalDays = _selectedQuantity * 30;
-        break;
       case 4: // anos
         totalDays = _selectedQuantity * 365;
-        break;
     }
 
     setState(() {
@@ -383,18 +374,22 @@ class _PublishServiceScreenState extends State<PublishServiceScreen> {
     final days = remainingDays2 % 7;
 
     final parts = <String>[];
-    if (years > 0)
+    if (years > 0) {
       parts.add(
           '$years ${years == 1 ? (loc?.translate('year') ?? 'año') : (loc?.translate('years') ?? 'años')}');
-    if (months > 0)
+    }
+    if (months > 0) {
       parts.add(
           '$months ${months == 1 ? (loc?.translate('month') ?? 'mes') : (loc?.translate('months') ?? 'meses')}');
-    if (weeks > 0)
+    }
+    if (weeks > 0) {
       parts.add(
           '$weeks ${weeks == 1 ? (loc?.translate('week') ?? 'semana') : (loc?.translate('weeks') ?? 'semanas')}');
-    if (days > 0)
+    }
+    if (days > 0) {
       parts.add(
           '$days ${days == 1 ? (loc?.translate('day') ?? 'día') : (loc?.translate('days') ?? 'días')}');
+    }
 
     if (parts.isEmpty && totalDays > 0) {
       parts.add(
@@ -555,7 +550,7 @@ class _PublishServiceScreenState extends State<PublishServiceScreen> {
                           final color = isSelected
                               ? themeProvider.textColor
                               : themeProvider.secondaryTextColor
-                                  .withOpacity(0.6);
+                                  .withValues(alpha: 0.6);
                           final fontWeight =
                               isSelected ? FontWeight.bold : FontWeight.normal;
 
@@ -617,7 +612,7 @@ class _PublishServiceScreenState extends State<PublishServiceScreen> {
                           final color = isSelected
                               ? themeProvider.textColor
                               : themeProvider.secondaryTextColor
-                                  .withOpacity(0.6);
+                                  .withValues(alpha: 0.6);
                           final fontWeight =
                               isSelected ? FontWeight.bold : FontWeight.normal;
 
@@ -649,7 +644,7 @@ class _PublishServiceScreenState extends State<PublishServiceScreen> {
                         : Colors.grey[200],
                 borderRadius: BorderRadius.circular(10.0),
                 border: _showMaxYearWarning
-                    ? Border.all(color: Colors.red.withOpacity(0.5))
+                    ? Border.all(color: Colors.red.withValues(alpha: 0.5))
                     : null,
               ),
               child: Center(

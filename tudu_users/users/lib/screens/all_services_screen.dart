@@ -99,8 +99,8 @@ class _AllServicesScreenState extends State<AllServicesScreen> {
             boxShadow: [
               BoxShadow(
                 color: themeProvider.isDarkMode
-                    ? Colors.black.withOpacity(0.3)
-                    : const Color(0xFF78BF32).withOpacity(0.15),
+                    ? Colors.black.withValues(alpha: 0.3)
+                    : const Color(0xFF78BF32).withValues(alpha: 0.15),
                 spreadRadius: 2,
                 blurRadius: 5,
                 offset: const Offset(0, 3),
@@ -166,8 +166,8 @@ class _AllServicesScreenState extends State<AllServicesScreen> {
                               boxShadow: [
                                 BoxShadow(
                                   color: themeProvider.isDarkMode
-                                      ? Colors.black.withOpacity(0.3)
-                                      : Colors.grey.withOpacity(0.2),
+                                      ? Colors.black.withValues(alpha: 0.3)
+                                      : Colors.grey.withValues(alpha: 0.2),
                                   spreadRadius: 1,
                                   blurRadius: 3,
                                   offset: const Offset(0, 2),
@@ -301,11 +301,11 @@ class _AllServicesScreenState extends State<AllServicesScreen> {
             },
           );
         },
-        child:
-            const Icon(Icons.question_mark, color: Color(0xFF78BF32), size: 36),
         backgroundColor: themeProvider.isDarkMode
             ? const Color(0xFF3A3A3C)
             : const Color(0xFFE7E7E7),
+        child:
+            const Icon(Icons.question_mark, color: Color(0xFF78BF32), size: 36),
       ),
     );
   }

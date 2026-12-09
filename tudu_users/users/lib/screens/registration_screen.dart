@@ -107,18 +107,18 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     return Validacion.decorar(
       InputDecoration(
         labelText: etiqueta,
-        labelStyle: TextStyle(color: Colors.black.withOpacity(0.6)),
+        labelStyle: TextStyle(color: Colors.black.withValues(alpha: 0.6)),
         prefixIcon:
             icono != null ? Icon(icono, color: _brandColor, size: 20) : null,
         filled: true,
         fillColor: Colors.white,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.black.withOpacity(0.3)),
+          borderSide: BorderSide(color: Colors.black.withValues(alpha: 0.3)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.black.withOpacity(0.3)),
+          borderSide: BorderSide(color: Colors.black.withValues(alpha: 0.3)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -151,17 +151,19 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
         apellido: _apellidoController.text,
         fechaNacimiento: _fechaNacimiento!.toIso8601String().split('T')[0],
       );
+      if (!mounted) return;
 
-        // Paso 2: la verificación de identidad. La cuenta existe pero todavía
-        // no está verificada; eso lo decide el admin cuando revisa los
-        // documentos.
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (context) => KycVerificationScreen(email: widget.email),
-          ),
-        );
+      // Paso 2: la verificación de identidad. La cuenta existe pero todavía
+      // no está verificada; eso lo decide el admin cuando revisa los
+      // documentos.
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => KycVerificationScreen(email: widget.email),
+        ),
+      );
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(context.tr('otp_connection_error')),
@@ -169,9 +171,11 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
         ),
       );
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -237,7 +241,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                   context.tr('tell_us_about_you'),
                   style: TextStyle(
                     fontSize: 15,
-                    color: Colors.black.withOpacity(0.55),
+                    color: Colors.black.withValues(alpha: 0.55),
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -303,7 +307,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                             ? Validacion.colorError
                             : _fechaNacimiento != null
                                 ? _brandColor
-                                : Colors.black.withOpacity(0.3),
+                                : Colors.black.withValues(alpha: 0.3),
                         width: (_errorFecha != null || _fechaNacimiento != null)
                             ? 2
                             : 1,
@@ -323,12 +327,12 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                               fontSize: 16,
                               color: _fechaNacimiento != null
                                   ? Colors.black87
-                                  : Colors.black.withOpacity(0.5),
+                                  : Colors.black.withValues(alpha: 0.5),
                             ),
                           ),
                         ),
                         Icon(Icons.arrow_drop_down,
-                            color: Colors.black.withOpacity(0.4)),
+                            color: Colors.black.withValues(alpha: 0.4)),
                       ],
                     ),
                   ),
@@ -341,7 +345,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                     context.tr('must_be_18'),
                     style: TextStyle(
                       fontSize: 12,
-                      color: Colors.black.withOpacity(0.45),
+                      color: Colors.black.withValues(alpha: 0.45),
                     ),
                   ),
                 ),
@@ -406,7 +410,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                       decoration: BoxDecoration(
                         color: activo
                             ? _brandColor
-                            : Colors.black.withOpacity(0.15),
+                            : Colors.black.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -435,7 +439,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       style: TextStyle(
         fontSize: 11,
         fontWeight: activo ? FontWeight.w600 : FontWeight.normal,
-        color: activo ? _brandColor : Colors.black.withOpacity(0.4),
+        color: activo ? _brandColor : Colors.black.withValues(alpha: 0.4),
       ),
     );
   }

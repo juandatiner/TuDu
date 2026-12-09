@@ -46,9 +46,6 @@ class _LoginScreenState extends State<LoginScreen> {
   // Aviso general del formulario.
   String? _avisoGeneral;
 
-  bool get _correoValido => RegExp(r'^[^@]+@[^@]+\.[^@]+')
-      .hasMatch(_emailController.text.trim());
-
   void _submitForm() async {
     if (_formKey.currentState!.validate()) {
       setState(() => _avisoGeneral = null);
@@ -198,18 +195,18 @@ class _LoginScreenState extends State<LoginScreen> {
                       InputDecoration(
                       labelText: context.tr('enter_email_prompt'),
                       labelStyle:
-                          TextStyle(color: Colors.black.withOpacity(0.7)),
+                          TextStyle(color: Colors.black.withValues(alpha: 0.7)),
                       filled: true,
                       fillColor: Colors.white,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide:
-                            BorderSide(color: Colors.black.withOpacity(0.3)),
+                            BorderSide(color: Colors.black.withValues(alpha: 0.3)),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide:
-                            BorderSide(color: Colors.black.withOpacity(0.3)),
+                            BorderSide(color: Colors.black.withValues(alpha: 0.3)),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -220,7 +217,6 @@ class _LoginScreenState extends State<LoginScreen> {
                         fontSize: 14,
                       ),
                       ),
-                      // Verde solo cuando el correo ya es válido; el rojo del
                     ),
                     keyboardType: TextInputType.emailAddress,
                     validator: (value) {
@@ -278,7 +274,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     children: [
                       Expanded(
                         child: Divider(
-                          color: Colors.black.withOpacity(0.3),
+                          color: Colors.black.withValues(alpha: 0.3),
                           thickness: 1,
                         ),
                       ),
@@ -295,7 +291,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       Expanded(
                         child: Divider(
-                          color: Colors.black.withOpacity(0.3),
+                          color: Colors.black.withValues(alpha: 0.3),
                           thickness: 1,
                         ),
                       ),

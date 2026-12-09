@@ -192,7 +192,7 @@ class _CategoryOffersScreenState extends State<CategoryOffersScreen> {
                                       : Container(
                                           width: 56,
                                           height: 56,
-                                          color: const Color(0xFF78BF32).withOpacity(0.12),
+                                          color: const Color(0xFF78BF32).withValues(alpha: 0.12),
                                           child: const Icon(Icons.person_outline,
                                               color: Color(0xFF78BF32)),
                                         ),

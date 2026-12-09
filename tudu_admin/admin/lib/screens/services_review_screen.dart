@@ -181,7 +181,7 @@ class _ServiciosReviewScreenState extends State<ServiciosReviewScreen> {
             Container(
               padding: const EdgeInsets.all(7),
               decoration: BoxDecoration(
-                color: color.withOpacity(0.12),
+                color: color.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(9),
               ),
               child: Icon(icono, size: 18, color: color),
@@ -216,7 +216,7 @@ class _ServiciosReviewScreenState extends State<ServiciosReviewScreen> {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 18),
             decoration: BoxDecoration(
-              color: Colors.black.withOpacity(0.03),
+              color: Colors.black.withValues(alpha: 0.03),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Center(
@@ -270,7 +270,7 @@ class _ServiciosReviewScreenState extends State<ServiciosReviewScreen> {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
           side: BorderSide(
-            color: sinRevisar ? Colors.red.withOpacity(0.6) : Colors.transparent,
+            color: sinRevisar ? Colors.red.withValues(alpha: 0.6) : Colors.transparent,
             width: 2,
           ),
         ),
@@ -646,7 +646,7 @@ class _DetalleServicioScreenState extends State<_DetalleServicioScreen> {
                     return FilterChip(
                       label: Text(c.value, style: const TextStyle(fontSize: 12)),
                       selected: activo,
-                      selectedColor: Config.primaryColor.withOpacity(0.25),
+                      selectedColor: Config.primaryColor.withValues(alpha: 0.25),
                       checkmarkColor: Colors.black87,
                       onSelected: (_) => setStateDialog(() {
                         activo ? seleccionados.remove(c.key) : seleccionados.add(c.key);
@@ -793,7 +793,7 @@ class _DetalleServicioScreenState extends State<_DetalleServicioScreen> {
               ? Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.04), borderRadius: BorderRadius.circular(12)),
+                      color: Colors.black.withValues(alpha: 0.04), borderRadius: BorderRadius.circular(12)),
                   child: const Center(
                       child: Text('El aliado no subió fotos', style: TextStyle(color: Colors.black45))),
                 )
@@ -993,7 +993,7 @@ class _DetalleServicioScreenState extends State<_DetalleServicioScreen> {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: Colors.red.withOpacity(0.06),
+                    color: Colors.red.withValues(alpha: 0.06),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: const Text(
@@ -1084,7 +1084,7 @@ class _DetalleServicioScreenState extends State<_DetalleServicioScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-          color: color.withOpacity(0.15), borderRadius: BorderRadius.circular(10)),
+          color: color.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(10)),
       child: Text(texto,
           style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.bold)),
     );
@@ -1094,9 +1094,9 @@ class _DetalleServicioScreenState extends State<_DetalleServicioScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.orange.withOpacity(0.08),
+        color: Colors.orange.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.orange.withOpacity(0.4)),
+        border: Border.all(color: Colors.orange.withValues(alpha: 0.4)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

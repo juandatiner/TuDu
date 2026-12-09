@@ -73,7 +73,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: _marca.withOpacity(0.12),
+                  color: _marca.withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(Icons.celebration_outlined,
@@ -97,7 +97,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 style: TextStyle(
                   fontSize: 15,
                   height: 1.5,
-                  color: Colors.black.withOpacity(0.6),
+                  color: Colors.black.withValues(alpha: 0.6),
                 ),
               ),
               const SizedBox(height: 20),
@@ -162,7 +162,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           child: Text(
             texto,
             style: TextStyle(
-                fontSize: 14, color: Colors.black.withOpacity(0.75)),
+                fontSize: 14, color: Colors.black.withValues(alpha: 0.75)),
           ),
         ),
       ],

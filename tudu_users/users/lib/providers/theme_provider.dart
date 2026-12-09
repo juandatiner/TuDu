@@ -143,7 +143,7 @@ class ThemeProvider with ChangeNotifier {
       ),
       useMaterial3: true,
       cardColor: lightCardBg,
-      dividerColor: Colors.grey.withOpacity(0.2),
+      dividerColor: Colors.grey.withValues(alpha: 0.2),
       appBarTheme: const AppBarTheme(
         backgroundColor: lightScaffoldBg,
         foregroundColor: lightText,
@@ -173,7 +173,7 @@ class ThemeProvider with ChangeNotifier {
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.withOpacity(0.3)),
+          borderSide: BorderSide(color: Colors.grey.withValues(alpha: 0.3)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -273,8 +273,8 @@ class ThemeProvider with ChangeNotifier {
   Color get secondaryTextColor =>
       _isDarkMode ? darkSecondaryText : lightSecondaryText;
   Color get borderColor =>
-      _isDarkMode ? darkBorder : Colors.grey.withOpacity(0.3);
+      _isDarkMode ? darkBorder : Colors.grey.withValues(alpha: 0.3);
   Color get shadowColor => _isDarkMode
-      ? Colors.black.withOpacity(0.3)
-      : Colors.grey.withOpacity(0.2);
+      ? Colors.black.withValues(alpha: 0.3)
+      : Colors.grey.withValues(alpha: 0.2);
 }

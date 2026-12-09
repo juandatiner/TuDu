@@ -6,7 +6,6 @@ import '../services/api.dart';
 import '../services/auth_api.dart';
 import '../services/session_service.dart';
 import 'verification_success_screen.dart';
-import 'registration_screen.dart';
 
 class OtpScreen extends StatefulWidget {
   final String email;
@@ -122,6 +121,7 @@ class _OtpScreenState extends State<OtpScreen> {
         deviceId: Provider.of<SessionService>(context, listen: false).deviceId,
       );
 
+      if (!mounted) return;
       _checkUserAfterOtp();
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -133,6 +133,7 @@ class _OtpScreenState extends State<OtpScreen> {
         ),
       );
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(context.tr('otp_connection_error')),
@@ -140,9 +141,11 @@ class _OtpScreenState extends State<OtpScreen> {
         ),
       );
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -157,6 +160,7 @@ class _OtpScreenState extends State<OtpScreen> {
 
     try {
       await AuthApi.enviarCodigo(widget.email);
+      if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -166,6 +170,7 @@ class _OtpScreenState extends State<OtpScreen> {
       );
       _startResendTimer();
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(context.tr('otp_connection_error')),
@@ -176,9 +181,11 @@ class _OtpScreenState extends State<OtpScreen> {
         _canResend = true;
       });
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -279,7 +286,7 @@ class _OtpScreenState extends State<OtpScreen> {
                   '${context.tr('otp_subtitle')}\n${widget.email}',
                   style: TextStyle(
                     fontSize: 16,
-                    color: Colors.black.withOpacity(0.7),
+                    color: Colors.black.withValues(alpha: 0.7),
                   ),
                   textAlign: TextAlign.center,
                 ),

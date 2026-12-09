@@ -13,7 +13,7 @@ class CampoColores {
   /// y el campo parecía blanco.
   static const Color bloqueado = Color(0xFFE6E4E4);
 
-  static final Color sombra = Colors.grey.withOpacity(0.2);
+  static final Color sombra = Colors.grey.withValues(alpha: 0.2);
 }
 
 /// Caja de un dato: ícono a la izquierda, etiqueta arriba y valor debajo, las

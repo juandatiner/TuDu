@@ -156,6 +156,7 @@ class _AllyPersonalDataScreenState extends State<AllyPersonalDataScreen>
 
   Future<void> _enviarFoto(File archivo) async {
     final mb = await archivo.length() / (1024 * 1024);
+    if (!mounted) return;
     if (mb > _maxMb) {
       _avisar(context.tr('photo_too_heavy'), esError: true);
       return;

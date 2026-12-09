@@ -421,7 +421,7 @@ class _CategoriaBox extends StatelessWidget {
                     width: 48,
                     height: 48,
                     decoration: BoxDecoration(
-                      color: color.withOpacity(0.1),
+                      color: color.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Icon(Icons.category, size: 26, color: color),
@@ -492,7 +492,7 @@ class _ServiciosDeCategoriaScreen extends StatelessWidget {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             child: ListTile(
               leading: CircleAvatar(
-                backgroundColor: Config.primaryColor.withOpacity(0.15),
+                backgroundColor: Config.primaryColor.withValues(alpha: 0.15),
                 child: const Icon(Icons.build, color: Config.primaryColor),
               ),
               title: Text(s['name'] ?? '', style: const TextStyle(fontWeight: FontWeight.bold)),

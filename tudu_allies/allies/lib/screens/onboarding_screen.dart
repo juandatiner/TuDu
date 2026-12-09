@@ -147,7 +147,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                     child: Container(
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        color: kAzulAliado.withOpacity(0.12),
+                        color: kAzulAliado.withValues(alpha: 0.12),
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(Icons.engineering,
@@ -217,7 +217,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                       height: 3,
                       child: Stack(
                         children: [
-                          Container(color: kAzulAliado.withOpacity(0.25)),
+                          Container(color: kAzulAliado.withValues(alpha: 0.25)),
                           FractionallySizedBox(
                             alignment: Alignment(
                                 _shimmerAnimation.value.clamp(-1.0, 1.0), 0),
@@ -226,9 +226,9 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
                                   colors: [
-                                    kAzulAliado.withOpacity(0.0),
+                                    kAzulAliado.withValues(alpha: 0.0),
                                     kAzulAliado,
-                                    kAzulAliado.withOpacity(0.0),
+                                    kAzulAliado.withValues(alpha: 0.0),
                                   ],
                                 ),
                               ),

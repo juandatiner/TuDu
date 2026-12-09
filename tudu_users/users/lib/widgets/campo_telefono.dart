@@ -226,7 +226,7 @@ class _CampoTelefonoState extends State<CampoTelefono> {
                         indent: 20,
                         endIndent: 20,
                         color: (oscuro ? Colors.white : Colors.black)
-                            .withOpacity(0.06),
+                            .withValues(alpha: 0.06),
                       ),
                       itemBuilder: (_, i) {
                         final pais = lista[i];

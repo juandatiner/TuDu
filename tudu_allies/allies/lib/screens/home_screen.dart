@@ -1,13 +1,10 @@
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 
 import '../l10n/app_localizations.dart';
 import '../services/auth_store.dart';
-import '../widgets/camera_capture_mixin.dart';
 import 'package:provider/provider.dart';
-import 'package:socket_io_client/socket_io_client.dart' as IO;
+import 'package:socket_io_client/socket_io_client.dart' as io;
 import '../services/session_service.dart';
 import '../services/ally_api.dart';
 import '../services/api.dart';
@@ -45,11 +42,11 @@ class _AllyHomeScreenState extends State<AllyHomeScreen> {
   static const Color _bgColor = Color(0xFFF4F2F2);
 
   int _selectedIndex = 0;
-  late IO.Socket _socket;
+  late io.Socket _socket;
 
   /// Socket contra el backend de USERS (3000). Las solicitudes de cambio de
   /// foto viven allí, y también el evento que avisa cuando el admin decide.
-  IO.Socket? _socketFotos;
+  io.Socket? _socketFotos;
 
   /// Foto aprobada que llega por socket. La pestaña de perfil la escucha para
   /// pintarla sin que el aliado tenga que recargar.
@@ -65,9 +62,9 @@ class _AllyHomeScreenState extends State<AllyHomeScreen> {
   void _connectSocket() {
     final sessionService = Provider.of<SessionService>(context, listen: false);
 
-    _socket = IO.io(
+    _socket = io.io(
       Config.baseUrl,
-      IO.OptionBuilder()
+      io.OptionBuilder()
           .setTransports(['websocket'])
           // `token` es obligatorio: el backend hace `io.use(authenticateSocket)`
           // y rechaza el handshake sin él. Antes solo se mandaba el correo, así
@@ -102,9 +99,9 @@ class _AllyHomeScreenState extends State<AllyHomeScreen> {
   void _conectarSocketFotos() {
     final sessionService = Provider.of<SessionService>(context, listen: false);
 
-    _socketFotos = IO.io(
+    _socketFotos = io.io(
       Config.usersBaseUrl,
-      IO.OptionBuilder()
+      io.OptionBuilder()
           .setTransports(['websocket'])
           .setAuth({
             'token': AuthStore.token,
@@ -123,7 +120,9 @@ class _AllyHomeScreenState extends State<AllyHomeScreen> {
       if (data is! Map) return;
       if (data['owner_role'] != 'ally') return;
       if ('${data['user_email']}'.toLowerCase() !=
-          widget.allyEmail.toLowerCase()) return;
+          widget.allyEmail.toLowerCase()) {
+        return;
+      }
 
       if (data['status'] == 'approved') {
         // El backend manda `new_avatar_image` a propósito en este evento; sin
@@ -293,7 +292,7 @@ class _InicioTabState extends State<_InicioTab> {
                     allyEmail,
                     style: TextStyle(
                       fontSize: 13,
-                      color: Colors.black.withOpacity(0.45),
+                      color: Colors.black.withValues(alpha: 0.45),
                     ),
                   ),
                 ],
@@ -396,7 +395,7 @@ class _MetricCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
+            color: Colors.black.withValues(alpha: 0.06),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -420,7 +419,7 @@ class _MetricCard extends StatelessWidget {
             label,
             style: TextStyle(
               fontSize: 12,
-              color: Colors.black.withOpacity(0.5),
+              color: Colors.black.withValues(alpha: 0.5),
               height: 1.4,
             ),
           ),
@@ -446,7 +445,7 @@ class _EmptyStateCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -454,14 +453,14 @@ class _EmptyStateCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Icon(icon, size: 48, color: Colors.black.withOpacity(0.15)),
+          Icon(icon, size: 48, color: Colors.black.withValues(alpha: 0.15)),
           const SizedBox(height: 12),
           Text(
             message,
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 14,
-              color: Colors.black.withOpacity(0.4),
+              color: Colors.black.withValues(alpha: 0.4),
               height: 1.5,
             ),
           ),
@@ -486,7 +485,7 @@ class _AvisoRevision extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFFFFF9F0),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _naranja.withOpacity(0.35)),
+        border: Border.all(color: _naranja.withValues(alpha: 0.35)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -494,7 +493,7 @@ class _AvisoRevision extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(9),
             decoration: BoxDecoration(
-              color: _naranja.withOpacity(0.15),
+              color: _naranja.withValues(alpha: 0.15),
               shape: BoxShape.circle,
             ),
             child: const Icon(Icons.verified_user_outlined,
@@ -518,7 +517,7 @@ class _AvisoRevision extends StatelessWidget {
                   context.tr('review_banner_body'),
                   style: TextStyle(
                       fontSize: 13,
-                      color: Colors.black.withOpacity(0.6),
+                      color: Colors.black.withValues(alpha: 0.6),
                       height: 1.45),
                 ),
               ],
@@ -555,7 +554,7 @@ class _SolicitudCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -572,7 +571,7 @@ class _SolicitudCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               solicitud['description'],
-              style: TextStyle(fontSize: 13, color: Colors.black.withOpacity(0.55), height: 1.4),
+              style: TextStyle(fontSize: 13, color: Colors.black.withValues(alpha: 0.55), height: 1.4),
             ),
           ],
           const SizedBox(height: 10),
@@ -585,10 +584,10 @@ class _SolicitudCard extends StatelessWidget {
                 const SizedBox(width: 14),
               ],
               if (solicitud['time_quantity'] != null) ...[
-                Icon(Icons.schedule, size: 16, color: Colors.black.withOpacity(0.4)),
+                Icon(Icons.schedule, size: 16, color: Colors.black.withValues(alpha: 0.4)),
                 const SizedBox(width: 4),
                 Text('${solicitud['time_quantity']} ${solicitud['time_unit'] ?? ''}',
-                    style: TextStyle(fontSize: 13, color: Colors.black.withOpacity(0.55))),
+                    style: TextStyle(fontSize: 13, color: Colors.black.withValues(alpha: 0.55))),
               ],
             ],
           ),
@@ -838,7 +837,7 @@ class _MiServicioCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -861,12 +860,12 @@ class _MiServicioCard extends StatelessWidget {
                     if (categoria?['name'] != null) ...[
                       const SizedBox(height: 2),
                       Text(categoria!['name'],
-                          style: TextStyle(fontSize: 12, color: Colors.black.withOpacity(0.45))),
+                          style: TextStyle(fontSize: 12, color: Colors.black.withValues(alpha: 0.45))),
                     ],
                     if ((perfil['nombre_comercial'] as String?)?.isNotEmpty == true) ...[
                       const SizedBox(height: 2),
                       Text(perfil['nombre_comercial'],
-                          style: TextStyle(fontSize: 13, color: Colors.black.withOpacity(0.55))),
+                          style: TextStyle(fontSize: 13, color: Colors.black.withValues(alpha: 0.55))),
                     ],
                   ],
                 ),
@@ -885,11 +884,11 @@ class _MiServicioCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.info_outline, size: 15, color: Colors.black.withOpacity(0.45)),
+                Icon(Icons.info_outline, size: 15, color: Colors.black.withValues(alpha: 0.45)),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(aviso,
-                      style: TextStyle(fontSize: 12, color: Colors.black.withOpacity(0.6))),
+                      style: TextStyle(fontSize: 12, color: Colors.black.withValues(alpha: 0.6))),
                 ),
               ],
             ),
@@ -901,9 +900,9 @@ class _MiServicioCard extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.red.withOpacity(0.06),
+                color: Colors.red.withValues(alpha: 0.06),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.red.withOpacity(0.25)),
+                border: Border.all(color: Colors.red.withValues(alpha: 0.25)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -914,7 +913,7 @@ class _MiServicioCard extends StatelessWidget {
                   if (notaServicio != null && notaServicio.isNotEmpty) ...[
                     const SizedBox(height: 4),
                     Text(notaServicio,
-                        style: TextStyle(fontSize: 13, color: Colors.black.withOpacity(0.75))),
+                        style: TextStyle(fontSize: 13, color: Colors.black.withValues(alpha: 0.75))),
                   ],
                   if (campos.isNotEmpty) ...[
                     const SizedBox(height: 8),
@@ -926,7 +925,7 @@ class _MiServicioCard extends StatelessWidget {
                                 padding:
                                     const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(
-                                  color: Colors.red.withOpacity(0.12),
+                                  color: Colors.red.withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Text(_nombreCampo(context, c),
@@ -1075,7 +1074,7 @@ class _PerfilTabState extends State<_PerfilTab> {
         Container(
           height: 250,
           decoration: BoxDecoration(
-            color: kAzulAliado.withOpacity(0.16),
+            color: kAzulAliado.withValues(alpha: 0.16),
             borderRadius: const BorderRadius.only(
               bottomLeft: Radius.circular(32),
               bottomRight: Radius.circular(32),
@@ -1180,7 +1179,7 @@ class _PerfilTabState extends State<_PerfilTab> {
                 borderRadius: BorderRadius.circular(14),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
+                    color: Colors.black.withValues(alpha: 0.05),
                     blurRadius: 6,
                     offset: const Offset(0, 2),
                   ),
@@ -1190,7 +1189,7 @@ class _PerfilTabState extends State<_PerfilTab> {
                 leading: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: Colors.red.withOpacity(0.1),
+                    color: Colors.red.withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(Icons.logout, color: Colors.red, size: 20),
@@ -1241,11 +1240,11 @@ class _PerfilTabState extends State<_PerfilTab> {
       height: 80,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: url.isEmpty ? kAzulAliado.withOpacity(0.15) : Colors.transparent,
+        color: url.isEmpty ? kAzulAliado.withValues(alpha: 0.15) : Colors.transparent,
         border: Border.all(color: Colors.white, width: 3),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.12),
+            color: Colors.black.withValues(alpha: 0.12),
             spreadRadius: 2,
             blurRadius: 5,
             offset: const Offset(0, 3),
@@ -1254,11 +1253,11 @@ class _PerfilTabState extends State<_PerfilTab> {
       ),
       clipBehavior: Clip.antiAlias,
       child: url.isEmpty
-          ? Icon(Icons.person, size: 40, color: kAzulAliado.withOpacity(0.7))
+          ? Icon(Icons.person, size: 40, color: kAzulAliado.withValues(alpha: 0.7))
           : Image.network(url,
               fit: BoxFit.cover,
               errorBuilder: (_, __, ___) =>
-                  Icon(Icons.person, size: 40, color: kAzulAliado.withOpacity(0.7))),
+                  Icon(Icons.person, size: 40, color: kAzulAliado.withValues(alpha: 0.7))),
     );
   }
 
@@ -1300,7 +1299,7 @@ class _PerfilTabState extends State<_PerfilTab> {
           borderRadius: BorderRadius.circular(12),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.06),
+              color: Colors.black.withValues(alpha: 0.06),
               spreadRadius: 1,
               blurRadius: 3,
               offset: const Offset(0, 2),
@@ -1335,7 +1334,7 @@ class _PerfilTabState extends State<_PerfilTab> {
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -1345,7 +1344,7 @@ class _PerfilTabState extends State<_PerfilTab> {
         leading: Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: _brandColor.withOpacity(0.1),
+            color: _brandColor.withValues(alpha: 0.1),
             shape: BoxShape.circle,
           ),
           child: Icon(icon, color: _brandColor, size: 20),
@@ -1355,7 +1354,7 @@ class _PerfilTabState extends State<_PerfilTab> {
           style: const TextStyle(
               fontSize: 15, fontWeight: FontWeight.w500, color: Colors.black87),
         ),
-        trailing: Icon(Icons.chevron_right, color: Colors.black.withOpacity(0.3)),
+        trailing: Icon(Icons.chevron_right, color: Colors.black.withValues(alpha: 0.3)),
         onTap: onTap,
       ),
     );

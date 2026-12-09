@@ -126,7 +126,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
               height: 48,
               decoration: BoxDecoration(
                 color: isSelected
-                    ? ThemeProvider.primaryColor.withOpacity(0.15)
+                    ? ThemeProvider.primaryColor.withValues(alpha: 0.15)
                     : themeProvider.borderColor,
                 borderRadius: BorderRadius.circular(12),
               ),

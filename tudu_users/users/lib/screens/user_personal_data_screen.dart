@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/cupertino.dart';
 import 'dart:convert';
 import 'dart:io';
@@ -376,10 +375,10 @@ class _MyDataScreenState extends State<MyDataScreen> {
       );
       Navigator.pop(context, true); // true indica que hubo cambios
     } on ApiException catch (e) {
+      if (!mounted) return;
       setState(() {
         _isSaving = false;
       });
-      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(e.message),
@@ -387,6 +386,7 @@ class _MyDataScreenState extends State<MyDataScreen> {
         ),
       );
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _isSaving = false;
       });
@@ -732,7 +732,7 @@ class _MyDataScreenState extends State<MyDataScreen> {
                                     ? [
                                         BoxShadow(
                                           color: _parseColor(color)
-                                              .withOpacity(0.4),
+                                              .withValues(alpha: 0.4),
                                           spreadRadius: 2,
                                           blurRadius: 4,
                                         ),
@@ -841,6 +841,7 @@ class _MyDataScreenState extends State<MyDataScreen> {
       source: ImageSource.gallery,
       imageQuality: 70,
     );
+    if (!mounted) return;
     if (image != null) {
       // Validar tamaño y peso de la imagen
       final file = File(image.path);
@@ -865,6 +866,7 @@ class _MyDataScreenState extends State<MyDataScreen> {
 
       // Obtener dimensiones de la imagen
       final imageFile = await decodeImageFromList(await file.readAsBytes());
+      if (!mounted) return;
       if (imageFile.width > maxDimension || imageFile.height > maxDimension) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -878,6 +880,7 @@ class _MyDataScreenState extends State<MyDataScreen> {
       // Convertir imagen a base64
       final bytes = await file.readAsBytes();
       final base64Image = base64Encode(bytes);
+      if (!mounted) return;
 
       // Verificar si la foto es la misma que la actual (leyendo del Provider en vivo)
       final liveAvatarImage =
@@ -900,12 +903,11 @@ class _MyDataScreenState extends State<MyDataScreen> {
       try {
         await SolicitudFotoService.crear(
             widget.userEmail, 'data:image/jpeg;base64,$base64Image');
+        if (!mounted) return;
 
         {
-          if (mounted) {
-            Provider.of<UserAvatarProvider>(context, listen: false)
-                .setPendingPhotoRequest(true);
-          }
+          Provider.of<UserAvatarProvider>(context, listen: false)
+              .setPendingPhotoRequest(true);
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
@@ -917,6 +919,7 @@ class _MyDataScreenState extends State<MyDataScreen> {
           );
         }
       } on ApiException catch (e) {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(e.message),
@@ -924,6 +927,7 @@ class _MyDataScreenState extends State<MyDataScreen> {
           ),
         );
       } catch (e) {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(loc.t('error_connection')),
@@ -1058,7 +1062,7 @@ class _MyDataScreenState extends State<MyDataScreen> {
                       ),
                     ),
                   );
-                }).toList(),
+                }),
                 const SizedBox(height: 20),
               ],
             ),
@@ -1155,7 +1159,7 @@ class _MyDataScreenState extends State<MyDataScreen> {
                         child: Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: Colors.red.withOpacity(0.1),
+                            color: Colors.red.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Row(
@@ -1369,7 +1373,7 @@ class _MyDataScreenState extends State<MyDataScreen> {
         hintText: hint,
         hintStyle: TextStyle(
           fontSize: 16,
-          color: themeProvider.secondaryTextColor.withOpacity(0.6),
+          color: themeProvider.secondaryTextColor.withValues(alpha: 0.6),
         ),
         errorStyle: const TextStyle(fontSize: 12),
       ),

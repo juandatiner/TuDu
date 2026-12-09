@@ -311,7 +311,7 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [themeColor, themeColor.withOpacity(0.8)],
+                  colors: [themeColor, themeColor.withValues(alpha: 0.8)],
                 ),
                 borderRadius: const BorderRadius.only(
                   bottomLeft: Radius.circular(30),
@@ -343,7 +343,7 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
                         borderRadius: BorderRadius.circular(20),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.1),
+                            color: Colors.black.withValues(alpha: 0.1),
                             spreadRadius: 1,
                             blurRadius: 5,
                           ),
@@ -380,8 +380,8 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
                           boxShadow: [
                             BoxShadow(
                               color: themeProvider.isDarkMode
-                                  ? Colors.black.withOpacity(0.3)
-                                  : Colors.grey.withOpacity(0.15),
+                                  ? Colors.black.withValues(alpha: 0.3)
+                                  : Colors.grey.withValues(alpha: 0.15),
                               spreadRadius: 2,
                               blurRadius: 8,
                               offset: const Offset(0, 3),
@@ -398,7 +398,7 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
                                     width: 50,
                                     height: 50,
                                     decoration: BoxDecoration(
-                                      color: themeColor.withOpacity(0.1),
+                                      color: themeColor.withValues(alpha: 0.1),
                                       shape: BoxShape.circle,
                                     ),
                                     child: Icon(
@@ -448,7 +448,7 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
                                     width: 50,
                                     height: 50,
                                     decoration: BoxDecoration(
-                                      color: themeColor.withOpacity(0.1),
+                                      color: themeColor.withValues(alpha: 0.1),
                                       shape: BoxShape.circle,
                                     ),
                                     child: Icon(
@@ -496,8 +496,8 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
                           boxShadow: [
                             BoxShadow(
                               color: themeProvider.isDarkMode
-                                  ? Colors.black.withOpacity(0.3)
-                                  : Colors.grey.withOpacity(0.15),
+                                  ? Colors.black.withValues(alpha: 0.3)
+                                  : Colors.grey.withValues(alpha: 0.15),
                               spreadRadius: 2,
                               blurRadius: 8,
                               offset: const Offset(0, 3),
@@ -654,7 +654,7 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: themeColor.withOpacity(0.1),
+              color: themeColor.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(icon, color: themeColor, size: 22),

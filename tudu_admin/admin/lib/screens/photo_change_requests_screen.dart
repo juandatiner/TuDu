@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:convert';
 import '../config.dart';
 import '../services/admin_api.dart';
-import 'package:socket_io_client/socket_io_client.dart' as IO;
+import 'package:socket_io_client/socket_io_client.dart' as io;
 
 class PhotoChangeRequestsScreen extends StatefulWidget {
   const PhotoChangeRequestsScreen({super.key});
@@ -15,7 +15,7 @@ class PhotoChangeRequestsScreen extends StatefulWidget {
 class _PhotoChangeRequestsScreenState extends State<PhotoChangeRequestsScreen> {
   List<dynamic> _requests = [];
   bool _isLoading = true;
-  late IO.Socket _socket;
+  late io.Socket _socket;
 
   @override
   void initState() {
@@ -26,7 +26,7 @@ class _PhotoChangeRequestsScreenState extends State<PhotoChangeRequestsScreen> {
 
   void _connectSocket() {
     // Conectar al servidor Socket.io
-    _socket = IO.io(
+    _socket = io.io(
         Config.baseUrl
             .replaceAll('http://', 'ws://')
             .replaceAll('https://', 'wss://'),
@@ -37,15 +37,15 @@ class _PhotoChangeRequestsScreenState extends State<PhotoChangeRequestsScreen> {
         });
 
     _socket.onConnect((_) {
-      print('Conectado al servidor Socket.io');
+      debugPrint('Conectado al servidor Socket.io');
     });
 
     _socket.onConnectError((error) {
-      print('Error de conexión Socket.io: $error');
+      debugPrint('Error de conexión Socket.io: $error');
     });
 
     _socket.onDisconnect((_) {
-      print('Desconectado del servidor Socket.io');
+      debugPrint('Desconectado del servidor Socket.io');
     });
 
     _socket.on('newPhotoChangeRequest', (data) {
@@ -80,7 +80,7 @@ class _PhotoChangeRequestsScreenState extends State<PhotoChangeRequestsScreen> {
         });
       }
     } catch (e) {
-      print('Error loading requests: $e');
+      debugPrint('Error loading requests: $e');
       setState(() {
         _isLoading = false;
       });
@@ -110,18 +110,20 @@ class _PhotoChangeRequestsScreenState extends State<PhotoChangeRequestsScreen> {
         body['rejection_reason'] = rejectionReason;
       }
       await SolicitudFotoAdminApi.resolver(id, status,
-          motivoRechazo: body['rejection_reason'] as String?);
+          motivoRechazo: body['rejection_reason']);
+      if (!mounted) return;
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(status == 'approved'
-                ? 'Solicitud aprobada'
-                : 'Solicitud rechazada'),
-            backgroundColor: status == 'approved' ? Colors.green : Colors.red,
-          ),
-        );
-        _loadRequests();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(status == 'approved'
+              ? 'Solicitud aprobada'
+              : 'Solicitud rechazada'),
+          backgroundColor: status == 'approved' ? Colors.green : Colors.red,
+        ),
+      );
+      _loadRequests();
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Error de conexión'),
@@ -270,7 +272,7 @@ class _PhotoChangeRequestsScreenState extends State<PhotoChangeRequestsScreen> {
                           borderRadius: BorderRadius.circular(12),
                           side: BorderSide(
                             color: request['read_at'] == null
-                                ? Colors.red.withOpacity(0.6)
+                                ? Colors.red.withValues(alpha: 0.6)
                                 : Colors.transparent,
                             width: 2,
                           ),
@@ -314,7 +316,7 @@ class _PhotoChangeRequestsScreenState extends State<PhotoChangeRequestsScreen> {
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
-                                      '${_formatDate(request['created_at'])}',
+                                      _formatDate(request['created_at']),
                                       style: TextStyle(
                                         fontSize: 12,
                                         color: Colors.grey[700],
@@ -387,7 +389,7 @@ class _PhotoChangeRequestsScreenState extends State<PhotoChangeRequestsScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '${_formatDate(request['created_at'])}',
+                          _formatDate(request['created_at']),
                           style: TextStyle(
                             fontSize: 12,
                             color: Colors.grey[700],
@@ -534,54 +536,6 @@ class _PhotoChangeRequestsScreenState extends State<PhotoChangeRequestsScreen> {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        image: DecorationImage(
-          image: NetworkImage(imageData),
-          fit: BoxFit.cover,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildNewAvatar(String? imageData) {
-    if (imageData == null) {
-      return Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: const BoxDecoration(
-          color: Colors.grey,
-          borderRadius: BorderRadius.all(Radius.circular(12)),
-        ),
-        child: const Icon(
-          Icons.person,
-          size: 80,
-          color: Colors.white,
-        ),
-      );
-    }
-
-    // Si la imagen es base64
-    if (imageData.startsWith('data:image')) {
-      return Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          image: DecorationImage(
-            image: MemoryImage(
-              base64Decode(imageData.split(',')[1]),
-            ),
-            fit: BoxFit.cover,
-          ),
-        ),
-      );
-    }
-
-    // Si la imagen es una URL
-    return Container(
-      width: double.infinity,
-      height: double.infinity,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
         image: DecorationImage(
           image: NetworkImage(imageData),
           fit: BoxFit.cover,

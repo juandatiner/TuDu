@@ -103,7 +103,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                                 Container(
                                   padding: const EdgeInsets.all(14),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF78BF32).withOpacity(0.12),
+                                    color: const Color(0xFF78BF32).withValues(alpha: 0.12),
                                     borderRadius: BorderRadius.circular(14),
                                   ),
                                   child: const Icon(Icons.category_outlined,

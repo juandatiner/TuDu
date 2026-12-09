@@ -85,7 +85,7 @@ class _UserAddressesScreenState extends State<UserAddressesScreen> {
     });
 
     // Validar que los campos de números contengan al menos un dígito
-    final hasNumber = (String str) => RegExp(r'\d').hasMatch(str);
+    bool hasNumber(String str) => RegExp(r'\d').hasMatch(str);
     bool isValid = true;
 
     if (_addressNameController.text.isEmpty) {
@@ -432,6 +432,7 @@ class _UserAddressesScreenState extends State<UserAddressesScreen> {
                       return InkWell(
                         onTap: () async {
                           final cities = await _loadCities(department['id']);
+                          if (!context.mounted) return;
                           setDialogState(() {
                             _selectedDepartmentId = department['id'];
                             _selectedCityId = null;
@@ -936,7 +937,7 @@ class _UserAddressesScreenState extends State<UserAddressesScreen> {
                             decoration: BoxDecoration(
                               color: _selectedDepartmentId != null
                                   ? themeProvider.cardBgColor
-                                  : themeProvider.cardBgColor.withOpacity(0.5),
+                                  : themeProvider.cardBgColor.withValues(alpha: 0.5),
                               borderRadius: BorderRadius.circular(12),
                               boxShadow: [
                                 BoxShadow(
@@ -1005,7 +1006,7 @@ class _UserAddressesScreenState extends State<UserAddressesScreen> {
                                       color: _selectedDepartmentId != null
                                           ? const Color(0xFF78BF32)
                                           : themeProvider.secondaryTextColor
-                                              .withOpacity(0.5),
+                                              .withValues(alpha: 0.5),
                                       size: 20),
                                 ],
                               ),
@@ -1472,7 +1473,7 @@ class _UserAddressesScreenState extends State<UserAddressesScreen> {
                               child: Container(
                                 decoration: BoxDecoration(
                                   color: _selectedIcon == iconData['icon']
-                                      ? const Color(0xFF78BF32).withOpacity(0.2)
+                                      ? const Color(0xFF78BF32).withValues(alpha: 0.2)
                                       : Colors.transparent,
                                   borderRadius: BorderRadius.circular(6),
                                   border: Border.all(
@@ -1842,7 +1843,7 @@ class _UserAddressesScreenState extends State<UserAddressesScreen> {
                             decoration: BoxDecoration(
                               color: _selectedDepartmentId != null
                                   ? themeProvider.cardBgColor
-                                  : themeProvider.cardBgColor.withOpacity(0.5),
+                                  : themeProvider.cardBgColor.withValues(alpha: 0.5),
                               borderRadius: BorderRadius.circular(12),
                               boxShadow: [
                                 BoxShadow(
@@ -1911,7 +1912,7 @@ class _UserAddressesScreenState extends State<UserAddressesScreen> {
                                       color: _selectedDepartmentId != null
                                           ? const Color(0xFF78BF32)
                                           : themeProvider.secondaryTextColor
-                                              .withOpacity(0.5),
+                                              .withValues(alpha: 0.5),
                                       size: 20),
                                 ],
                               ),
@@ -2378,7 +2379,7 @@ class _UserAddressesScreenState extends State<UserAddressesScreen> {
                               child: Container(
                                 decoration: BoxDecoration(
                                   color: _selectedIcon == iconData['icon']
-                                      ? const Color(0xFF78BF32).withOpacity(0.2)
+                                      ? const Color(0xFF78BF32).withValues(alpha: 0.2)
                                       : Colors.transparent,
                                   borderRadius: BorderRadius.circular(6),
                                   border: Border.all(
@@ -2551,7 +2552,7 @@ class _UserAddressesScreenState extends State<UserAddressesScreen> {
                       width: 48,
                       height: 48,
                       decoration: BoxDecoration(
-                        color: const Color(0xFF78BF32).withOpacity(0.1),
+                        color: const Color(0xFF78BF32).withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Icon(
@@ -2799,9 +2800,9 @@ class _UserAddressesScreenState extends State<UserAddressesScreen> {
     print(
         'Info adicional: ${_additionalInfoController.text} vs ${_originalAddress!['additional_info']}');
     print(
-        'Departamento: ${_selectedDepartmentId} vs ${_originalAddress!['department_id']}');
-    print('Ciudad: ${_selectedCityId} vs ${_originalAddress!['city_id']}');
-    print('Tipo vía: ${_selectedTypeVia} vs ${_originalAddress!['type_via']}');
+        'Departamento: $_selectedDepartmentId vs ${_originalAddress!['department_id']}');
+    print('Ciudad: $_selectedCityId vs ${_originalAddress!['city_id']}');
+    print('Tipo vía: $_selectedTypeVia vs ${_originalAddress!['type_via']}');
 
     // Comparar campos de texto
     if (_addressNameController.text != _originalAddress!['address_name']) {
@@ -2959,7 +2960,7 @@ class _UserAddressesScreenState extends State<UserAddressesScreen> {
                               borderRadius: BorderRadius.circular(30),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.grey.withOpacity(0.2),
+                                  color: Colors.grey.withValues(alpha: 0.2),
                                   spreadRadius: 2,
                                   blurRadius: 8,
                                   offset: const Offset(0, 4),

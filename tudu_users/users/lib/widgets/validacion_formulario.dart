@@ -24,9 +24,9 @@ class Validacion {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: colorError.withOpacity(0.08),
+        color: colorError.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: colorError.withOpacity(0.4)),
+        border: Border.all(color: colorError.withValues(alpha: 0.4)),
       ),
       child: Row(
         children: [

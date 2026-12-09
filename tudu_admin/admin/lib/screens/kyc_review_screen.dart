@@ -190,7 +190,7 @@ class _KycReviewScreenState extends State<KycReviewScreen> {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
           side: BorderSide(
-            color: sinRevisar ? Colors.red.withOpacity(0.6) : Colors.transparent,
+            color: sinRevisar ? Colors.red.withValues(alpha: 0.6) : Colors.transparent,
             width: 2,
           ),
         ),
@@ -614,9 +614,9 @@ class _DetalleKycScreenState extends State<_DetalleKycScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.orange.withOpacity(0.08),
+        color: Colors.orange.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.orange.withOpacity(0.4)),
+        border: Border.all(color: Colors.orange.withValues(alpha: 0.4)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

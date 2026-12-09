@@ -186,7 +186,7 @@ class _ServiceFixScreenState extends State<ServiceFixScreen> with CameraCaptureM
             _marcado('portfolio')
                 ? context.tr('fix_photos_replace_help')
                 : context.tr('fix_photos_optional_help'),
-            style: TextStyle(fontSize: 12, color: Colors.black.withOpacity(0.5), height: 1.4),
+            style: TextStyle(fontSize: 12, color: Colors.black.withValues(alpha: 0.5), height: 1.4),
           ),
           const SizedBox(height: 10),
           _grillaFotos(),
@@ -223,9 +223,9 @@ class _ServiceFixScreenState extends State<ServiceFixScreen> with CameraCaptureM
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.red.withOpacity(0.06),
+        color: Colors.red.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.red.withOpacity(0.3)),
+        border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -241,7 +241,7 @@ class _ServiceFixScreenState extends State<ServiceFixScreen> with CameraCaptureM
           ),
           const SizedBox(height: 8),
           Text(nota,
-              style: TextStyle(fontSize: 14, color: Colors.black.withOpacity(0.75), height: 1.4)),
+              style: TextStyle(fontSize: 14, color: Colors.black.withValues(alpha: 0.75), height: 1.4)),
         ],
       ),
     );
@@ -260,7 +260,7 @@ class _ServiceFixScreenState extends State<ServiceFixScreen> with CameraCaptureM
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
-              color: Colors.red.withOpacity(0.12),
+              color: Colors.red.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(context.tr('fix_this_field'),

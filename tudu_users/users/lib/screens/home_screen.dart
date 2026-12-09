@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:provider/provider.dart';
-import 'package:socket_io_client/socket_io_client.dart' as IO;
+import 'package:socket_io_client/socket_io_client.dart' as io;
 import '../config.dart';
 import '../models/service.dart';
 import '../providers/theme_provider.dart';
@@ -40,7 +40,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   List<Service> _newServices = [];
   Timer? _sessionCheckTimer;
   bool _isCheckingSession = false;
-  late IO.Socket _socket;
+  late io.Socket _socket;
   bool _isDialogShowing = false;
 
   @override
@@ -76,7 +76,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   void _connectSocket() {
     final sessionService = Provider.of<SessionService>(context, listen: false);
-    _socket = IO.io(
+    _socket = io.io(
       Config.baseUrl.replaceAll('http://', 'ws://').replaceAll('https://', 'wss://'),
       {
         'transports': ['websocket'], 
@@ -189,8 +189,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: isApproved
-                        ? Colors.green.withOpacity(0.1)
-                        : Colors.red.withOpacity(0.1),
+                        ? Colors.green.withValues(alpha: 0.1)
+                        : Colors.red.withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
@@ -364,7 +364,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF78BF32).withOpacity(0.1),
+                  color: const Color(0xFF78BF32).withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -396,7 +396,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     'Tu sesión ha sido cerrada porque iniciaste sesión en otro dispositivo.\n\nPara usar la aplicación en este dispositivo, debes verificar tu identidad nuevamente.',
                 style: TextStyle(
                   fontSize: 15,
-                  color: Colors.black.withOpacity(0.7),
+                  color: Colors.black.withValues(alpha: 0.7),
                   height: 1.4,
                 ),
                 textAlign: TextAlign.center,
@@ -490,6 +490,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
     // Navegación para el botón de Perfil
     if (index == 3) {
+      if (!mounted) return;
       await Navigator.push(
         context,
         PageRouteBuilder(
@@ -914,7 +915,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         builder: (context, themeProvider, child) {
           return Theme(
             data: Theme.of(context).copyWith(
-              hoverColor: ThemeProvider.primaryColor.withOpacity(0.1),
+              hoverColor: ThemeProvider.primaryColor.withValues(alpha: 0.1),
             ),
             // `removeBottom` saca el hueco que el sistema reserva bajo la barra
             // para el indicador de inicio. Sin esto quedaba una franja vacía

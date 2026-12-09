@@ -202,14 +202,14 @@ class _UserServicesScreenState extends State<UserServicesScreen>
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [color, color.withOpacity(0.7)],
+          colors: [color, color.withValues(alpha: 0.7)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(15),
         boxShadow: [
           BoxShadow(
-            color: color.withOpacity(0.4),
+            color: color.withValues(alpha: 0.4),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
@@ -416,7 +416,7 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                             boxShadow: [
                               BoxShadow(
                                 color: const Color(0xFF78BF32)
-                                    .withOpacity(_filtersExpanded ? 0.6 : 0.4),
+                                    .withValues(alpha: _filtersExpanded ? 0.6 : 0.4),
                                 blurRadius: _filtersExpanded ? 12 : 8,
                                 offset: const Offset(0, 4),
                               ),
@@ -487,9 +487,9 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                                       boxShadow: [
                                         BoxShadow(
                                           color: themeProvider.isDarkMode
-                                              ? Colors.black.withOpacity(0.3)
+                                              ? Colors.black.withValues(alpha: 0.3)
                                               : const Color(0xFF78BF32)
-                                                  .withOpacity(0.2),
+                                                  .withValues(alpha: 0.2),
                                           spreadRadius: 2,
                                           blurRadius: 8,
                                           offset: const Offset(0, 4),
@@ -640,9 +640,9 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                                       boxShadow: [
                                         BoxShadow(
                                           color: themeProvider.isDarkMode
-                                              ? Colors.black.withOpacity(0.3)
+                                              ? Colors.black.withValues(alpha: 0.3)
                                               : const Color(0xFF78BF32)
-                                                  .withOpacity(0.15),
+                                                  .withValues(alpha: 0.15),
                                           spreadRadius: 2,
                                           blurRadius: 8,
                                           offset: const Offset(0, 4),
@@ -694,7 +694,7 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                             boxShadow: [
                               BoxShadow(
                                 color: const Color(0xFF78BF32)
-                                    .withOpacity(_isSearching ? 0.6 : 0.4),
+                                    .withValues(alpha: _isSearching ? 0.6 : 0.4),
                                 blurRadius: _isSearching ? 12 : 8,
                                 offset: const Offset(0, 4),
                               ),
@@ -760,9 +760,9 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                                 boxShadow: [
                                   BoxShadow(
                                     color: themeProvider.isDarkMode
-                                        ? Colors.black.withOpacity(0.3)
+                                        ? Colors.black.withValues(alpha: 0.3)
                                         : const Color(0xFF78BF32)
-                                            .withOpacity(0.15),
+                                            .withValues(alpha: 0.15),
                                     spreadRadius: 2,
                                     blurRadius: 8,
                                     offset: const Offset(0, 4),
@@ -780,7 +780,7 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                                         Container(
                                           padding: const EdgeInsets.all(6),
                                           decoration: BoxDecoration(
-                                            color: Colors.blue.withOpacity(0.1),
+                                            color: Colors.blue.withValues(alpha: 0.1),
                                             borderRadius:
                                                 BorderRadius.circular(8),
                                           ),
@@ -849,7 +849,7 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                                           padding: const EdgeInsets.all(6),
                                           decoration: BoxDecoration(
                                             color:
-                                                Colors.purple.withOpacity(0.1),
+                                                Colors.purple.withValues(alpha: 0.1),
                                             borderRadius:
                                                 BorderRadius.circular(8),
                                           ),
@@ -1193,7 +1193,7 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                                                           const SizedBox(
                                                               width: 4),
                                                           Text(
-                                                            '${service.createdAt.substring(0, 10)}',
+                                                            service.createdAt.substring(0, 10),
                                                             style: TextStyle(
                                                               fontSize: 12,
                                                               color: themeProvider
@@ -1286,7 +1286,7 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                   ? LinearGradient(
                       colors: [
                         selectedColor,
-                        selectedColor.withOpacity(0.8),
+                        selectedColor.withValues(alpha: 0.8),
                       ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
@@ -1301,7 +1301,7 @@ class _UserServicesScreenState extends State<UserServicesScreen>
               boxShadow: isSelected
                   ? [
                       BoxShadow(
-                        color: selectedColor.withOpacity(0.4),
+                        color: selectedColor.withValues(alpha: 0.4),
                         blurRadius: 6,
                         offset: const Offset(0, 3),
                       ),

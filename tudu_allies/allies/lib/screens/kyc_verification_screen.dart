@@ -233,9 +233,9 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: Colors.red.withOpacity(0.06),
+                    color: Colors.red.withValues(alpha: 0.06),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.red.withOpacity(0.3)),
+                    border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -257,7 +257,7 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
                       Text(widget.motivoRechazo!,
                           style: TextStyle(
                               fontSize: 13,
-                              color: Colors.black.withOpacity(0.75),
+                              color: Colors.black.withValues(alpha: 0.75),
                               height: 1.4)),
                     ],
                   ),
@@ -278,7 +278,7 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
                 context.tr('kyc_intro'),
                 style: TextStyle(
                   fontSize: 14,
-                  color: Colors.black.withOpacity(0.55),
+                  color: Colors.black.withValues(alpha: 0.55),
                   height: 1.5,
                 ),
                 textAlign: TextAlign.center,
@@ -287,9 +287,9 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.orange.withOpacity(0.08),
+                  color: Colors.orange.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: Colors.orange.withOpacity(0.3)),
+                  border: Border.all(color: Colors.orange.withValues(alpha: 0.3)),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -356,9 +356,9 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: _brandColor.withOpacity(0.08),
+                  color: _brandColor.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: _brandColor.withOpacity(0.25)),
+                  border: Border.all(color: _brandColor.withValues(alpha: 0.25)),
                 ),
                 child: Row(
                   children: [
@@ -369,7 +369,7 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
                         context.tr('documents_safe'),
                         style: TextStyle(
                           fontSize: 12,
-                          color: Colors.black.withOpacity(0.65),
+                          color: Colors.black.withValues(alpha: 0.65),
                           height: 1.4,
                         ),
                       ),
@@ -394,7 +394,7 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
                       borderRadius: BorderRadius.circular(12),
                     ),
                     elevation: 4,
-                    disabledBackgroundColor: _brandColor.withOpacity(0.5),
+                    disabledBackgroundColor: _brandColor.withValues(alpha: 0.5),
                   ),
                   child: _isUploading
                       ? const SizedBox(
@@ -443,12 +443,12 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
                 ? Validacion.colorError
                 : hasFile
                     ? _brandColor
-                    : Colors.black.withOpacity(0.15),
+                    : Colors.black.withValues(alpha: 0.15),
             width: (hasFile || falta) ? 2 : 1,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.06),
+              color: Colors.black.withValues(alpha: 0.06),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -477,13 +477,13 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(icon, size: 44, color: Colors.black.withOpacity(0.2)),
+                      Icon(icon, size: 44, color: Colors.black.withValues(alpha: 0.2)),
                       const SizedBox(height: 8),
                       Text(
                         context.tr('tap_to_add'),
                         style: TextStyle(
                           fontSize: 13,
-                          color: Colors.black.withOpacity(0.4),
+                          color: Colors.black.withValues(alpha: 0.4),
                         ),
                       ),
                     ],
@@ -496,7 +496,7 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
                 children: [
                   Icon(
                     hasFile ? Icons.check_circle : icon,
-                    color: hasFile ? _brandColor : Colors.black.withOpacity(0.35),
+                    color: hasFile ? _brandColor : Colors.black.withValues(alpha: 0.35),
                     size: 20,
                   ),
                   const SizedBox(width: 10),
@@ -517,7 +517,7 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
                             subtitle,
                             style: TextStyle(
                               fontSize: 12,
-                              color: Colors.black.withOpacity(0.45),
+                              color: Colors.black.withValues(alpha: 0.45),
                             ),
                           ),
                         if (hasFile)
@@ -525,7 +525,7 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
                             context.tr('photo_added'),
                             style: TextStyle(
                               fontSize: 12,
-                              color: _brandColor.withOpacity(0.8),
+                              color: _brandColor.withValues(alpha: 0.8),
                             ),
                           ),
                       ],
@@ -533,7 +533,7 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
                   ),
                   Icon(
                     Icons.chevron_right,
-                    color: Colors.black.withOpacity(0.3),
+                    color: Colors.black.withValues(alpha: 0.3),
                   ),
                 ],
               ),
@@ -568,12 +568,12 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
                 ? Validacion.colorError
                 : hasFile
                     ? _brandColor
-                    : Colors.black.withOpacity(0.15),
+                    : Colors.black.withValues(alpha: 0.15),
             width: (hasFile || _faltaSelfie) ? 2 : 1,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.06),
+              color: Colors.black.withValues(alpha: 0.06),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -591,7 +591,7 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
                   shape: BoxShape.circle,
                   color: const Color(0xFFF0F0F0),
                   border: Border.all(
-                    color: hasFile ? _brandColor : Colors.black.withOpacity(0.15),
+                    color: hasFile ? _brandColor : Colors.black.withValues(alpha: 0.15),
                     width: 2,
                   ),
                   image: hasFile
@@ -610,7 +610,7 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
                             child: Icon(
                               Icons.face_outlined,
                               size: 34,
-                              color: Colors.black.withOpacity(0.2),
+                              color: Colors.black.withValues(alpha: 0.2),
                             ),
                           ),
                         ),
@@ -636,8 +636,8 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
                       style: TextStyle(
                         fontSize: 12,
                         color: hasFile
-                            ? _brandColor.withOpacity(0.8)
-                            : Colors.black.withOpacity(0.45),
+                            ? _brandColor.withValues(alpha: 0.8)
+                            : Colors.black.withValues(alpha: 0.45),
                         height: 1.4,
                       ),
                     ),
@@ -646,7 +646,7 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                          color: _brandColor.withOpacity(0.1),
+                          color: _brandColor.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Row(
@@ -671,7 +671,7 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
               ),
               Icon(
                 hasFile ? Icons.check_circle : Icons.camera_alt_outlined,
-                color: hasFile ? _brandColor : Colors.black.withOpacity(0.35),
+                color: hasFile ? _brandColor : Colors.black.withValues(alpha: 0.35),
               ),
             ],
           ),
@@ -696,7 +696,7 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
                       decoration: BoxDecoration(
                         color: completed || active
                             ? _brandColor
-                            : Colors.black.withOpacity(0.15),
+                            : Colors.black.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -727,7 +727,7 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
       style: TextStyle(
         fontSize: 11,
         fontWeight: active ? FontWeight.w600 : FontWeight.normal,
-        color: active ? _brandColor : Colors.black.withOpacity(0.4),
+        color: active ? _brandColor : Colors.black.withValues(alpha: 0.4),
       ),
     );
   }

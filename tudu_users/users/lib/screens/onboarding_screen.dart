@@ -186,7 +186,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                       height: 3,
                       child: Stack(
                         children: [
-                          Container(color: _brandColor.withOpacity(0.25)),
+                          Container(color: _brandColor.withValues(alpha: 0.25)),
                           FractionallySizedBox(
                             alignment: Alignment(
                                 _shimmerAnimation.value.clamp(-1.0, 1.0), 0),
@@ -195,9 +195,9 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
                                   colors: [
-                                    _brandColor.withOpacity(0.0),
+                                    _brandColor.withValues(alpha: 0.0),
                                     _brandColor,
-                                    _brandColor.withOpacity(0.0),
+                                    _brandColor.withValues(alpha: 0.0),
                                   ],
                                 ),
                               ),

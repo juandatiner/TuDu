@@ -177,7 +177,7 @@ class _DialogoOtpTelefonoState extends State<_DialogoOtpTelefono> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFF78BF32).withOpacity(0.12),
+                color: const Color(0xFF78BF32).withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
               child: const Icon(Icons.sms_outlined,

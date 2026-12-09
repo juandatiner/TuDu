@@ -386,7 +386,7 @@ class _AllyBusinessProfileScreenState extends State<AllyBusinessProfileScreen> {
       decoration: BoxDecoration(
         color: fondo,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: borde.withOpacity(0.6)),
+        border: Border.all(color: borde.withValues(alpha: 0.6)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

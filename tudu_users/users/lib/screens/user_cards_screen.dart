@@ -500,7 +500,7 @@ class _MyCardsScreenState extends State<MyCardsScreen>
                 borderRadius: BorderRadius.circular(30),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.grey.withOpacity(0.2),
+                    color: Colors.grey.withValues(alpha: 0.2),
                     spreadRadius: 2,
                     blurRadius: 8,
                     offset: const Offset(0, 4),
@@ -677,11 +677,18 @@ class _MyCardsScreenState extends State<MyCardsScreen>
       duration: const Duration(milliseconds: 500),
       curve: Curves.easeInOutCubic,
       transform: Matrix4.identity()
-        ..translate(
+        ..translateByDouble(
           0.0,
           isAnimating ? (isMovingUp ? -30.0 : 30.0) : 0.0,
+          0.0,
+          1.0,
         )
-        ..scale(isAnimating ? 0.95 : scale),
+        ..scaleByDouble(
+          isAnimating ? 0.95 : scale,
+          isAnimating ? 0.95 : scale,
+          isAnimating ? 0.95 : scale,
+          1.0,
+        ),
       transformAlignment: Alignment.center,
       margin: EdgeInsets.only(bottom: isAnimating ? 40.0 : 0.0),
       child: AnimatedOpacity(
@@ -777,7 +784,7 @@ class _MyCardsScreenState extends State<MyCardsScreen>
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.2),
+                              color: Colors.white.withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
@@ -1282,7 +1289,7 @@ class _AddCardDialogState extends State<_AddCardDialog> {
                       ),
                     ),
                   );
-                }).toList(),
+                }),
                 const SizedBox(height: 20),
               ],
             ),
@@ -1395,7 +1402,7 @@ class _AddCardDialogState extends State<_AddCardDialog> {
                       ),
                     ),
                   );
-                }).toList(),
+                }),
                 const SizedBox(height: 20),
               ],
             ),
@@ -1481,7 +1488,7 @@ class _AddCardDialogState extends State<_AddCardDialog> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 10, vertical: 5),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.2),
+                        color: Colors.white.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
@@ -1623,7 +1630,7 @@ class _AddCardDialogState extends State<_AddCardDialog> {
         ),
       ),
       contentPadding: const EdgeInsets.all(24),
-      content: Container(
+      content: SizedBox(
         width: double.maxFinite,
         child: SingleChildScrollView(
           child: Form(
@@ -2247,7 +2254,7 @@ class _CreditCardWidgetState extends State<_CreditCardWidget> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.2),
+                              color: Colors.white.withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(

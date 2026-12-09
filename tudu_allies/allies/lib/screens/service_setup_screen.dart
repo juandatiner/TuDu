@@ -418,7 +418,7 @@ class _ServiceSetupScreenState extends State<ServiceSetupScreen>
                 height: 72,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: _brandColor.withOpacity(0.12),
+                  color: _brandColor.withValues(alpha: 0.12),
                 ),
                 child: const Icon(Icons.hourglass_top_rounded,
                     size: 36, color: _brandColor),
@@ -435,7 +435,7 @@ class _ServiceSetupScreenState extends State<ServiceSetupScreen>
                 context.tr('service_sent_body'),
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                    fontSize: 14, height: 1.5, color: Colors.black.withOpacity(0.6)),
+                    fontSize: 14, height: 1.5, color: Colors.black.withValues(alpha: 0.6)),
               ),
               const SizedBox(height: 22),
               SizedBox(
@@ -504,19 +504,19 @@ class _ServiceSetupScreenState extends State<ServiceSetupScreen>
       labelText: label,
       hintText: hint,
       hintStyle: TextStyle(
-        color: Colors.black.withOpacity(0.35),
+        color: Colors.black.withValues(alpha: 0.35),
         fontSize: 13,
       ),
-      labelStyle: TextStyle(color: Colors.black.withOpacity(0.6)),
+      labelStyle: TextStyle(color: Colors.black.withValues(alpha: 0.6)),
       filled: true,
       fillColor: Colors.white,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.black.withOpacity(0.3)),
+        borderSide: BorderSide(color: Colors.black.withValues(alpha: 0.3)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.black.withOpacity(0.3)),
+        borderSide: BorderSide(color: Colors.black.withValues(alpha: 0.3)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
@@ -612,7 +612,7 @@ class _ServiceSetupScreenState extends State<ServiceSetupScreen>
                       context.tr('service_setup_intro'),
                       style: TextStyle(
                         fontSize: 14,
-                        color: Colors.black.withOpacity(0.55),
+                        color: Colors.black.withValues(alpha: 0.55),
                         height: 1.5,
                       ),
                       textAlign: TextAlign.center,
@@ -701,16 +701,16 @@ class _ServiceSetupScreenState extends State<ServiceSetupScreen>
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: _brandColor.withOpacity(0.08),
+                        color: _brandColor.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(12),
                         border:
-                            Border.all(color: _brandColor.withOpacity(0.25)),
+                            Border.all(color: _brandColor.withValues(alpha: 0.25)),
                       ),
                       child: Text(
                         context.tr('service_setup_tip'),
                         style: TextStyle(
                           fontSize: 12,
-                          color: Colors.black.withOpacity(0.6),
+                          color: Colors.black.withValues(alpha: 0.6),
                           height: 1.4,
                         ),
                       ),
@@ -760,7 +760,11 @@ class _ServiceSetupScreenState extends State<ServiceSetupScreen>
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
-                        onPressed: _isSaving ? null : _guardarYContinuar,
+                        // También bloqueado mientras se crea el servicio:
+                        // un doble toque lo duplicaba en el catálogo.
+                        onPressed: (_isSaving || _enviandoServicio)
+                            ? null
+                            : _guardarYContinuar,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: _brandColor,
                           foregroundColor: Colors.white,
@@ -770,7 +774,7 @@ class _ServiceSetupScreenState extends State<ServiceSetupScreen>
                           ),
                           elevation: 4,
                         ),
-                        child: _isSaving
+                        child: (_isSaving || _enviandoServicio)
                             ? const SizedBox(
                                 height: 20,
                                 width: 20,
@@ -818,7 +822,7 @@ class _ServiceSetupScreenState extends State<ServiceSetupScreen>
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.12),
+        color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(30),
         border: Border.all(color: color, width: 1.5),
       ),
@@ -867,11 +871,11 @@ class _ServiceSetupScreenState extends State<ServiceSetupScreen>
       decoration: Validacion.decorar(
         InputDecoration(
           hintText: hint,
-          hintStyle: TextStyle(color: Colors.black.withOpacity(0.4)),
-          prefixIcon: Icon(Icons.search, color: Colors.black.withOpacity(0.4)),
+          hintStyle: TextStyle(color: Colors.black.withValues(alpha: 0.4)),
+          prefixIcon: Icon(Icons.search, color: Colors.black.withValues(alpha: 0.4)),
           suffixIcon: controller.text.isNotEmpty
               ? IconButton(
-                  icon: Icon(Icons.clear, color: Colors.black.withOpacity(0.4)),
+                  icon: Icon(Icons.clear, color: Colors.black.withValues(alpha: 0.4)),
                   onPressed: () {
                     controller.clear();
                     onClear();
@@ -882,11 +886,11 @@ class _ServiceSetupScreenState extends State<ServiceSetupScreen>
           fillColor: Colors.white,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: Colors.black.withOpacity(0.25)),
+            borderSide: BorderSide(color: Colors.black.withValues(alpha: 0.25)),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: Colors.black.withOpacity(0.25)),
+            borderSide: BorderSide(color: Colors.black.withValues(alpha: 0.25)),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
@@ -917,10 +921,10 @@ class _ServiceSetupScreenState extends State<ServiceSetupScreen>
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.black.withOpacity(0.15)),
+        border: Border.all(color: Colors.black.withValues(alpha: 0.15)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
+            color: Colors.black.withValues(alpha: 0.06),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -931,7 +935,7 @@ class _ServiceSetupScreenState extends State<ServiceSetupScreen>
         padding: const EdgeInsets.symmetric(vertical: 6),
         itemCount: items.length,
         separatorBuilder: (_, __) =>
-            Divider(height: 1, color: Colors.black.withOpacity(0.07)),
+            Divider(height: 1, color: Colors.black.withValues(alpha: 0.07)),
         itemBuilder: (_, i) {
           final item = items[i];
           return ListTile(
@@ -958,7 +962,7 @@ class _ServiceSetupScreenState extends State<ServiceSetupScreen>
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.black.withOpacity(0.15)),
+            border: Border.all(color: Colors.black.withValues(alpha: 0.15)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1030,7 +1034,7 @@ class _ServiceSetupScreenState extends State<ServiceSetupScreen>
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.black.withOpacity(0.15)),
+            border: Border.all(color: Colors.black.withValues(alpha: 0.15)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1121,7 +1125,7 @@ class _ServiceSetupScreenState extends State<ServiceSetupScreen>
             ),
             Text(
               '${_fotosPortafolio.length}/5',
-              style: TextStyle(fontSize: 12, color: Colors.black.withOpacity(0.4)),
+              style: TextStyle(fontSize: 12, color: Colors.black.withValues(alpha: 0.4)),
             ),
           ],
         ),
@@ -1195,9 +1199,9 @@ class _ServiceSetupScreenState extends State<ServiceSetupScreen>
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: Colors.orange.withOpacity(0.08),
+            color: Colors.orange.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: Colors.orange.withOpacity(0.3)),
+            border: Border.all(color: Colors.orange.withValues(alpha: 0.3)),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1234,13 +1238,13 @@ class _ServiceSetupScreenState extends State<ServiceSetupScreen>
         padding: const EdgeInsets.symmetric(vertical: 14),
         decoration: BoxDecoration(
           color: deshabilitado
-              ? Colors.black.withOpacity(0.04)
-              : _brandColor.withOpacity(0.06),
+              ? Colors.black.withValues(alpha: 0.04)
+              : _brandColor.withValues(alpha: 0.06),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: deshabilitado
-                ? Colors.black.withOpacity(0.1)
-                : _brandColor.withOpacity(0.4),
+                ? Colors.black.withValues(alpha: 0.1)
+                : _brandColor.withValues(alpha: 0.4),
             width: 1.3,
           ),
         ),
@@ -1279,7 +1283,7 @@ class _ServiceSetupScreenState extends State<ServiceSetupScreen>
                       decoration: BoxDecoration(
                         color: completed || active
                             ? _brandColor
-                            : Colors.black.withOpacity(0.15),
+                            : Colors.black.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -1310,7 +1314,7 @@ class _ServiceSetupScreenState extends State<ServiceSetupScreen>
       style: TextStyle(
         fontSize: 11,
         fontWeight: active ? FontWeight.w600 : FontWeight.normal,
-        color: active ? _brandColor : Colors.black.withOpacity(0.4),
+        color: active ? _brandColor : Colors.black.withValues(alpha: 0.4),
       ),
     );
   }
@@ -1355,7 +1359,7 @@ class _ServiceSetupScreenState extends State<ServiceSetupScreen>
         child: Text(
           etiqueta,
           textAlign: TextAlign.right,
-          style: TextStyle(fontSize: 11.5, color: Colors.black.withOpacity(0.45)),
+          style: TextStyle(fontSize: 11.5, color: Colors.black.withValues(alpha: 0.45)),
         ),
       ),
     );

@@ -104,18 +104,18 @@ class _LoginScreenState extends State<LoginScreen> {
                   autofocus: true,
                   decoration: InputDecoration(
                     labelText: 'Nombre de usuario',
-                    labelStyle: TextStyle(color: Colors.black.withOpacity(0.7)),
+                    labelStyle: TextStyle(color: Colors.black.withValues(alpha: 0.7)),
                     filled: true,
                     fillColor: Colors.white,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide:
-                          BorderSide(color: Colors.black.withOpacity(0.3)),
+                          BorderSide(color: Colors.black.withValues(alpha: 0.3)),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide:
-                          BorderSide(color: Colors.black.withOpacity(0.3)),
+                          BorderSide(color: Colors.black.withValues(alpha: 0.3)),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -134,18 +134,18 @@ class _LoginScreenState extends State<LoginScreen> {
                   controller: _passwordController,
                   decoration: InputDecoration(
                     labelText: 'Contraseña',
-                    labelStyle: TextStyle(color: Colors.black.withOpacity(0.7)),
+                    labelStyle: TextStyle(color: Colors.black.withValues(alpha: 0.7)),
                     filled: true,
                     fillColor: Colors.white,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide:
-                          BorderSide(color: Colors.black.withOpacity(0.3)),
+                          BorderSide(color: Colors.black.withValues(alpha: 0.3)),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide:
-                          BorderSide(color: Colors.black.withOpacity(0.3)),
+                          BorderSide(color: Colors.black.withValues(alpha: 0.3)),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),

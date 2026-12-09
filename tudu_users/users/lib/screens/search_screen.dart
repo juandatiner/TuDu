@@ -215,8 +215,8 @@ class _SearchScreenState extends State<SearchScreen> {
             boxShadow: [
               BoxShadow(
                 color: themeProvider.isDarkMode
-                    ? Colors.black.withOpacity(0.3)
-                    : const Color(0xFF78BF32).withOpacity(0.15),
+                    ? Colors.black.withValues(alpha: 0.3)
+                    : const Color(0xFF78BF32).withValues(alpha: 0.15),
                 spreadRadius: 2,
                 blurRadius: 5,
                 offset: const Offset(0, 3),
@@ -335,11 +335,11 @@ class _SearchScreenState extends State<SearchScreen> {
                   },
                 );
               },
-              child: const Icon(Icons.question_mark,
-                  color: Color(0xFF78BF32), size: 36),
               backgroundColor: themeProvider.isDarkMode
                   ? const Color(0xFF3A3A3C)
                   : const Color(0xFFE7E7E7),
+              child: const Icon(Icons.question_mark,
+                  color: Color(0xFF78BF32), size: 36),
             )
           : null,
     );
@@ -416,8 +416,8 @@ class _SearchScreenState extends State<SearchScreen> {
             boxShadow: [
               BoxShadow(
                 color: themeProvider.isDarkMode
-                    ? Colors.black.withOpacity(0.3)
-                    : Colors.grey.withOpacity(0.15),
+                    ? Colors.black.withValues(alpha: 0.3)
+                    : Colors.grey.withValues(alpha: 0.15),
                 spreadRadius: 1,
                 blurRadius: 5,
                 offset: const Offset(0, 2),
@@ -502,7 +502,7 @@ class _SearchScreenState extends State<SearchScreen> {
                                 vertical: 8,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF78BF32).withOpacity(0.1),
+                                color: const Color(0xFF78BF32).withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(20),
                                 border: Border.all(color: const Color(0xFF78BF32)),
                               ),
@@ -539,7 +539,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF2196F3).withOpacity(0.15),
+                        color: const Color(0xFF2196F3).withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: const Icon(
@@ -642,7 +642,7 @@ class _SearchScreenState extends State<SearchScreen> {
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
                           color: const Color.fromARGB(255, 85, 88, 220)
-                              .withOpacity(0.15),
+                              .withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Icon(
@@ -711,8 +711,8 @@ class _SearchScreenState extends State<SearchScreen> {
                                 boxShadow: [
                                   BoxShadow(
                                     color: themeProvider.isDarkMode
-                                        ? Colors.black.withOpacity(0.3)
-                                        : Colors.grey.withOpacity(0.1),
+                                        ? Colors.black.withValues(alpha: 0.3)
+                                        : Colors.grey.withValues(alpha: 0.1),
                                     spreadRadius: 1,
                                     blurRadius: 4,
                                     offset: const Offset(0, 2),
@@ -741,7 +741,7 @@ class _SearchScreenState extends State<SearchScreen> {
                                           padding: const EdgeInsets.all(8),
                                           decoration: BoxDecoration(
                                             color: const Color(0xFF78BF32)
-                                                .withOpacity(0.1),
+                                                .withValues(alpha: 0.1),
                                             shape: BoxShape.circle,
                                           ),
                                           child: const Icon(

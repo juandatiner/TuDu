@@ -290,17 +290,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   void _logout() async {
     // Cerrar sesión en el servidor y limpiar datos locales
+    // Los providers se leen antes del await: después el context puede ya no ser válido.
     final sessionService = Provider.of<SessionService>(context, listen: false);
-    await sessionService.logout();
-
-    // Limpiar el usuario del ThemeProvider
     final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
-    themeProvider.clearUser();
-
-    // Limpiar el usuario del LanguageProvider
     final languageProvider =
         Provider.of<LanguageProvider>(context, listen: false);
+    await sessionService.logout();
+
+    // Limpiar el usuario del ThemeProvider y del LanguageProvider
+    themeProvider.clearUser();
     languageProvider.clearUser();
+    if (!mounted) return;
 
     // Navegar a la pantalla de login limpiando todo el historial de navegación
     Navigator.pushAndRemoveUntil(
@@ -369,7 +369,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             height: 250,
             decoration: BoxDecoration(
               color: ThemeProvider.primaryColor
-                  .withOpacity(themeProvider.isDarkMode ? 0.22 : 0.16),
+                  .withValues(alpha: themeProvider.isDarkMode ? 0.22 : 0.16),
               borderRadius: const BorderRadius.only(
                 bottomLeft: Radius.circular(32),
                 bottomRight: Radius.circular(32),

@@ -37,17 +37,17 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   InputDecoration _inputDecoration(String label, {IconData? icon}) {
     return InputDecoration(
       labelText: label,
-      labelStyle: TextStyle(color: Colors.black.withOpacity(0.6)),
+      labelStyle: TextStyle(color: Colors.black.withValues(alpha: 0.6)),
       prefixIcon: icon != null ? Icon(icon, color: _brandColor, size: 20) : null,
       filled: true,
       fillColor: Colors.white,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.black.withOpacity(0.3)),
+        borderSide: BorderSide(color: Colors.black.withValues(alpha: 0.3)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.black.withOpacity(0.3)),
+        borderSide: BorderSide(color: Colors.black.withValues(alpha: 0.3)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
@@ -341,7 +341,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                 context.tr('tell_us_about_you'),
                 style: TextStyle(
                   fontSize: 15,
-                  color: Colors.black.withOpacity(0.55),
+                  color: Colors.black.withValues(alpha: 0.55),
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -400,7 +400,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                           ? Validacion.colorError
                           : _fechaNacimiento != null
                               ? _brandColor
-                              : Colors.black.withOpacity(0.3),
+                              : Colors.black.withValues(alpha: 0.3),
                       width: (_errorFecha != null || _fechaNacimiento != null) ? 2 : 1,
                     ),
                   ),
@@ -423,13 +423,13 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                             fontSize: 16,
                             color: _fechaNacimiento != null
                                 ? Colors.black87
-                                : Colors.black.withOpacity(0.5),
+                                : Colors.black.withValues(alpha: 0.5),
                           ),
                         ),
                       ),
                       Icon(
                         Icons.arrow_drop_down,
-                        color: Colors.black.withOpacity(0.4),
+                        color: Colors.black.withValues(alpha: 0.4),
                       ),
                     ],
                   ),
@@ -443,7 +443,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                   context.tr('must_be_18'),
                   style: TextStyle(
                     fontSize: 12,
-                    color: Colors.black.withOpacity(0.45),
+                    color: Colors.black.withValues(alpha: 0.45),
                   ),
                 ),
               ),
@@ -505,7 +505,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                     child: Container(
                       height: 4,
                       decoration: BoxDecoration(
-                        color: completed || active ? _brandColor : Colors.black.withOpacity(0.15),
+                        color: completed || active ? _brandColor : Colors.black.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -536,7 +536,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       style: TextStyle(
         fontSize: 11,
         fontWeight: active ? FontWeight.w600 : FontWeight.normal,
-        color: active ? _brandColor : Colors.black.withOpacity(0.4),
+        color: active ? _brandColor : Colors.black.withValues(alpha: 0.4),
       ),
     );
   }
