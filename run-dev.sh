@@ -101,6 +101,8 @@ show_help() {
   echo "  all       Inicia los 3 backends + muestra comandos Flutter"
   echo "  backend   Solo inicia los 3 backends (sin Flutter)"
   echo "  ip        Solo muestra tu IP local actual"
+  echo "  sims      3 backends + las 3 apps en 3 simuladores + pantalla dividida en tres"
+  echo "  tile      Solo divide la pantalla: users izq · admin mitad · aliados der"
   echo ""
   echo -e "${BOLD}Ejemplos:${NC}"
   echo "  ./run-dev.sh users"
@@ -171,6 +173,35 @@ case "$CMD" in
     echo ""
     echo "Comandos Flutter equivalentes:"
     echo -e "  ${CYAN}flutter run --dart-define=LOCAL_IP=$LOCAL_IP${NC}"
+    ;;
+
+  sims)
+    # users → iPhone 17 (izq) · admin → iPhone 17 Pro (mitad) · aliados → iPhone 17 Pro Max (der)
+    start_backend "tudu_users"  "$USERS_BACKEND"  "3000"
+    start_backend "tudu_allies" "$ALLIES_BACKEND" "3002"
+    start_backend "tudu_admin"  "$ADMIN_BACKEND"  "3003" "server.js"
+    LOGS="${TMPDIR:-/tmp}/tudu-logs"; mkdir -p "$LOGS"
+    launch_sim() { # <app> <dir> <nombre del simulador>
+      local udid
+      udid=$(xcrun simctl list devices available | grep -E "^ +$3 \(" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+      [[ -z "$udid" ]] && { echo -e "${RED}✗ No existe el simulador '$3'${NC}"; return 1; }
+      xcrun simctl boot "$udid" 2>/dev/null || true
+      (cd "$2" && nohup flutter run -d "$udid" --dart-define=LOCAL_IP="$LOCAL_IP" \
+        --pid-file="/tmp/tudu_$1.pid" > "$LOGS/$1.log" 2>&1 &)
+      echo -e "${GREEN}✓ $1 → $3${NC} (log: $LOGS/$1.log)"
+    }
+    launch_sim users  "$USERS_FLUTTER"  "iPhone 17"
+    launch_sim admin  "$ADMIN_FLUTTER"  "iPhone 17 Pro"
+    launch_sim allies "$ALLIES_FLUTTER" "iPhone 17 Pro Max"
+    open -a "$(xcode-select -p)/../Applications/DeviceHub.app" 2>/dev/null || open -a Simulator
+    sleep 3
+    osascript "$SCRIPT_DIR/scripts/tile-simulators.applescript" || \
+      echo -e "${YELLOW}⚠ No se pudo dividir la pantalla (¿permiso de Accesibilidad?). Corre: ./run-dev.sh tile${NC}"
+    echo -e "Hot reload: ${CYAN}kill -USR1 \$(cat /tmp/tudu_users.pid)${NC}  ·  restart: ${CYAN}-USR2${NC}"
+    ;;
+
+  tile)
+    osascript "$SCRIPT_DIR/scripts/tile-simulators.applescript"
     ;;
 
   help|--help|-h|"")
