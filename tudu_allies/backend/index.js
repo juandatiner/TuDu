@@ -1638,7 +1638,9 @@ app.put('/services/:id/resubmit', async (req, res) => {
 app.get('/services-in-search', async (req, res) => {
   const { data, error } = await supabase.from('services_in_search').select('*').eq('assigned', 0).order('created_at', { ascending: false });
   if (error) return res.status(500).json({ error: 'Error obteniendo' });
-  res.json({ services_in_search: data || [] });
+  // El aliado no ve el correo del cliente en el tablón: antes de aceptar no
+  // tiene por qué tenerlo.
+  res.json({ services_in_search: (data || []).map(({ user_email: _, ...resto }) => resto) });
 });
 
 app.put('/services-in-search/:id/assign', async (req, res) => {

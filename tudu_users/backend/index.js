@@ -1184,17 +1184,16 @@ app.get('/services-in-search', async (req, res) => {
   query = user_email ? query.eq('user_email', user_email) : query.eq('assigned', 0);
 
   const { data, error } = await query;
-  res.json({ services_in_search: data || [] });
+  if (error) return res.status(500).json({ error: 'Error obteniendo' });
+  // En el tablón no va el correo de quien publicó: cualquier cuenta lo veía.
+  const filas = user_email ? data : (data || []).map(({ user_email: _, ...resto }) => resto);
+  res.json({ services_in_search: filas || [] });
 });
 
-app.put('/services-in-search/:id/assign', async (req, res) => {
-  // Los estados van en MAYÚSCULAS. Aquí se escribía 'En Proceso' mientras el
-  // backend de allies escribía 'EN PROCESO' sobre la misma columna, así que
-  // cualquier filtro por igualdad exacta se saltaba la mitad de las filas.
-  const { error } = await supabase.from('services_in_search').update({ assigned: 1, status: 'EN PROCESO' }).eq('id', req.params.id);
-  if (error) return res.status(500).json({ error: 'Error asignando' });
-  res.json({ message: 'Asignado exitosamente' });
-});
+// Aquí había un PUT /services-in-search/:id/assign que dejaba a cualquier
+// usuario marcar como asignada una solicitud ajena (y sacarla del tablón).
+// Nadie lo llamaba: tomar solicitudes es del backend de aliados, que valida
+// KYC y que siga libre.
 
 app.delete('/services-in-search/:id', requireOwnRow('services_in_search'), async (req, res) => {
   const { user_email } = req.query;
