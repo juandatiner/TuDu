@@ -56,11 +56,11 @@ Los 3 backends hablan con **la misma instancia de Supabase** vía `@supabase/sup
 
 ### Socket.io
 
-- **Users backend (3000)** — emite `newPhotoChangeRequest` y `photoRequestUpdated`. El admin Flutter se conecta acá, no al admin backend.
-- **Allies backend (3002)** — solo loguea conexiones/desconexiones para monitoreo. No emite eventos de negocio.
+- **Users backend (3000)** — emite `newPhotoChangeRequest` y `photoRequestUpdated`. El admin Flutter se conecta acá, no al admin backend. Los aliados también se conectan acá y entran a la sala `aliados`, donde reciben `serviceRequestsChanged` al publicarse o borrarse una solicitud.
+- **Allies backend (3002)** — emite `kycUpdated` (sala `ally:<email>`) al revisar el KYC y `serviceRequestsChanged` cuando un aliado toma una solicitud.
 - **Admin backend (3003)** — no tiene Socket.io.
 
-Handshake: `auth.token` (el mismo JWT de acceso de la API REST — `io.use(authenticateSocket)` lo exige y de ahí sale `socket.data.auth.email`) + `auth.device` (JSON string con `model` / `name` / `platform`) + `auth.device_id`. Sin token válido, la conexión se rechaza (`unauthorized`).
+Handshake: en Flutter siempre con `firmaSocket()` + `renovarSiVence()` (`services/socket_sesion.dart` en cada app): el token se firma en cada (re)conexión y se renueva ante `unauthorized`. Un token fijo en el handshake deja de servir a los 30 min. `auth.token` (el mismo JWT de acceso de la API REST — `io.use(authenticateSocket)` lo exige y de ahí sale `socket.data.auth.email`) + `auth.device` (JSON string con `model` / `name` / `platform`) + `auth.device_id`. Sin token válido, la conexión se rechaza (`unauthorized`).
 
 ### Config Flutter (`config.dart` — una por app)
 
@@ -261,7 +261,7 @@ El script detecta la IP con `ipconfig getifaddr en0` y la pasa como `--dart-defi
 
 4. **Roles en BD — strings exactos:** `'user'`, `'ally'`, `'admin'` (minúsculas, inglés).
 
-5. **Estados de servicio — strings exactos:** `'EN ESPERA'`, `'EN PROCESO'`. El bug de case-sensitivity (`'En Proceso'` en users vs `'EN PROCESO'` en allies) **está corregido** — ambos backends escriben `'EN PROCESO'` ahora.
+5. **Estados de servicio — strings exactos:** `'EN ESPERA'` (publicada) → `'EN PROCESO'` (un aliado la tomó; `assign` solo si sigue `assigned = 0`, si no `409 ALREADY_TAKEN`) → `'TERMINADO'` (el aliado asignado la marca). El aliado solo puede poner `EN PROCESO`/`TERMINADO` en trabajos suyos; el cliente solo `CANCELADO`/`FINALIZADO` en los suyos. Mayúsculas siempre.
 
 6. **Socket.io de negocio vive solo en el users backend (3000).** El admin Flutter se conecta ahí. El allies backend tiene Socket.io pero solo para logging.
 

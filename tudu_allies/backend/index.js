@@ -1654,24 +1654,45 @@ app.put('/services-in-search/:id/assign', async (req, res) => {
   }
 
   // Actualizar en services_in_search (asignando el email del aliado en vez de su ID)
-  const { error } = await supabase.from('services_in_search').update({ 
-    assigned: 1, 
-    status: 'EN PROCESO', 
-    ally_email: ally_email 
-  }).eq('id', id);
+  // Solo si sigue libre: antes no se miraba y, si dos aliados aceptaban la
+  // misma solicitud, el segundo le quitaba el trabajo al primero.
+  const { data: tomadas, error } = await supabase.from('services_in_search').update({
+    assigned: 1,
+    status: 'EN PROCESO',
+    ally_email: ally_email
+  }).eq('id', id).eq('assigned', 0).select('id');
 
   if (error) return res.status(500).json({ error: 'Error asignando servicio' });
+  if (!tomadas || tomadas.length === 0) {
+    return res.status(409).json({ error: 'Otro aliado ya tomó esta solicitud', code: 'ALREADY_TAKEN' });
+  }
   // Sale del tablón de los demás aliados en el acto.
   io.emit('serviceRequestsChanged', { id: Number(req.params.id) });
   res.json({ message: 'Servicio asignado exitosamente' });
 });
 
+// Estados que el aliado puede poner en un trabajo suyo.
+const ESTADOS_DEL_ALIADO = ['EN PROCESO', 'TERMINADO'];
+
 app.put('/services-in-search/:id/status', async (req, res) => {
   const { status } = req.body;
   if (!status) return res.status(400).json({ error: 'Estado requerido' });
 
-  const { error } = await supabase.from('services_in_search').update({ status }).eq('id', req.params.id);
+  // Antes cualquier aliado podía cambiar el estado de cualquier solicitud, y
+  // a cualquier texto. Ahora solo el aliado asignado (o el admin), y solo a
+  // un estado conocido.
+  const esAdmin = req.auth?.role === 'admin';
+  if (!esAdmin && !ESTADOS_DEL_ALIADO.includes(status)) {
+    return res.status(400).json({ error: 'Estado no permitido' });
+  }
+
+  let consulta = supabase.from('services_in_search').update({ status }).eq('id', req.params.id);
+  if (!esAdmin) consulta = consulta.eq('ally_email', String(req.auth?.email || '').toLowerCase());
+  const { data: cambiadas, error } = await consulta.select('id');
   if (error) return res.status(500).json({ error: 'Error actualizando estado' });
+  if (!cambiadas || cambiadas.length === 0) {
+    return res.status(404).json({ error: 'No es un trabajo tuyo', code: 'NOT_YOURS' });
+  }
 
   res.json({ message: 'Estado actualizado exitosamente' });
 });

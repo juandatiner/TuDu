@@ -259,8 +259,17 @@ class _InicioTabState extends State<_InicioTab> {
   static const Color _brandColor = Color(0xFF78BF32);
 
   List<Map<String, dynamic>> _solicitudes = [];
+  List<Map<String, dynamic>> _trabajos = [];
   bool _cargando = true;
   int? _aceptando;
+  int? _terminando;
+
+  /// Trabajos que el aliado tomó y siguen abiertos.
+  List<Map<String, dynamic>> get _enCurso =>
+      _trabajos.where((t) => t['status'] == 'EN PROCESO').toList();
+
+  int get _completados =>
+      _trabajos.where((t) => t['status'] == 'TERMINADO').length;
 
   @override
   void initState() {
@@ -282,10 +291,14 @@ class _InicioTabState extends State<_InicioTab> {
   Future<void> _cargar({bool silencioso = false}) async {
     if (!silencioso) setState(() => _cargando = true);
     try {
-      final solicitudes = await ServicioApi.disponibles();
+      final resultados = await Future.wait([
+        ServicioApi.disponibles(),
+        ServicioApi.misServicios(widget.allyEmail),
+      ]);
       if (!mounted) return;
       setState(() {
-        _solicitudes = solicitudes;
+        _solicitudes = resultados[0];
+        _trabajos = resultados[1];
         _cargando = false;
       });
     } catch (e) {
@@ -312,6 +325,50 @@ class _InicioTabState extends State<_InicioTab> {
         SnackBar(content: Text(mensaje), backgroundColor: AvisoColor.error),
       );
       setState(() => _aceptando = null);
+      // Si otro aliado la tomó primero, que desaparezca de la lista.
+      _cargar(silencioso: true);
+    }
+  }
+
+  Future<void> _terminar(Map<String, dynamic> trabajo) async {
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(ctx.tr('confirm_done_title')),
+        content: Text(ctx.tr('confirm_done_body')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(ctx.tr('cancel'),
+                style: const TextStyle(color: Colors.black54)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(ctx.tr('confirm'),
+                style: const TextStyle(
+                    color: _brandColor, fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+    if (confirmado != true || !mounted) return;
+
+    setState(() => _terminando = trabajo['id']);
+    try {
+      await ServicioApi.cambiarEstado(trabajo['id'], 'TERMINADO');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.tr('job_done')), backgroundColor: AvisoColor.exito),
+      );
+      await _cargar(silencioso: true);
+    } catch (e) {
+      if (!mounted) return;
+      final mensaje = e is ApiException ? e.message : context.tr('connection_error');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(mensaje), backgroundColor: AvisoColor.error),
+      );
+    } finally {
+      if (mounted) setState(() => _terminando = null);
     }
   }
 
@@ -386,12 +443,33 @@ class _InicioTabState extends State<_InicioTab> {
           // Resumen métricas
           Row(
             children: [
-              Expanded(child: _MetricCard(value: '0', label: 'Servicios\ncompletados', icon: Icons.check_circle_outline)),
+              Expanded(child: _MetricCard(value: '$_completados', label: context.tr('completed_services'), icon: Icons.check_circle_outline)),
               const SizedBox(width: 12),
-              Expanded(child: _MetricCard(value: '\$0', label: 'Ganancias\neste mes', icon: Icons.account_balance_wallet_outlined)),
+              // Sin pagos reales todavía: no hay ganancias que sumar.
+              Expanded(child: _MetricCard(value: '\$0', label: context.tr('earnings_month'), icon: Icons.account_balance_wallet_outlined)),
             ],
           ),
           const SizedBox(height: 20),
+
+          // Trabajos tomados y abiertos. Antes no se veían en ninguna parte:
+          // el aliado aceptaba una solicitud y le desaparecía de la app.
+          if (_enCurso.isNotEmpty) ...[
+            Text(context.tr('my_jobs'),
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: Colors.black87,
+              ),
+            ),
+            const SizedBox(height: 12),
+            ..._enCurso.map((t) => _SolicitudCard(
+                  solicitud: t,
+                  cargando: _terminando == t['id'],
+                  textoBoton: context.tr('mark_done'),
+                  onAceptar: () => _terminar(t),
+                )),
+            const SizedBox(height: 8),
+          ],
 
           // Sección solicitudes
           Text(context.tr('available_requests'),
@@ -590,6 +668,10 @@ class _SolicitudCard extends StatelessWidget {
   final bool bloqueado;
   final VoidCallback onAceptar;
 
+  /// Texto del botón cuando la tarjeta es un trabajo propio, no una solicitud
+  /// por aceptar.
+  final String? textoBoton;
+
   static const Color _brandColor = Color(0xFF78BF32);
 
   const _SolicitudCard({
@@ -597,6 +679,7 @@ class _SolicitudCard extends StatelessWidget {
     required this.cargando,
     this.bloqueado = false,
     required this.onAceptar,
+    this.textoBoton,
   });
 
   @override
@@ -665,7 +748,7 @@ class _SolicitudCard extends StatelessWidget {
                       width: 18,
                       child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                     )
-                  : Text(bloqueado ? 'Cuenta en revisión' : 'Aceptar solicitud',
+                  : Text(bloqueado ? 'Cuenta en revisión' : textoBoton ?? 'Aceptar solicitud',
                       style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
             ),
           ),

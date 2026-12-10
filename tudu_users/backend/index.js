@@ -1208,6 +1208,12 @@ app.delete('/services-in-search/:id', requireOwnRow('services_in_search'), async
 
 app.put('/services-in-search/:id/status', requireOwnRow('services_in_search'), async (req, res) => {
   const { status } = req.body;
+  // El cliente solo puede cancelar su solicitud o darla por finalizada. Antes
+  // aceptaba cualquier texto: podía marcarla TERMINADO sin aliado, o volverla
+  // EN ESPERA estando asignada. El admin no tiene ese límite.
+  if (req.auth?.role !== 'admin' && !['CANCELADO', 'FINALIZADO'].includes(status)) {
+    return res.status(400).json({ error: 'Estado no permitido' });
+  }
   const { error } = await supabase.from('services_in_search').update({ status }).eq('id', req.params.id);
   if (error) return res.status(500).json({ error: 'Error actualizando estado' });
   res.json({ message: 'Estado actualizado' });
