@@ -5,8 +5,8 @@ import 'profile_changes_review_screen.dart';
 import 'services_review_screen.dart';
 import 'services_catalog_screen.dart';
 import '../services/admin_api.dart';
-import '../services/auth_store.dart';
 import 'photo_change_requests_screen.dart';
+import '../services/socket_sesion.dart';
 import 'package:socket_io_client/socket_io_client.dart' as io;
 
 class DashboardScreen extends StatefulWidget {
@@ -68,12 +68,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
         'transports': ['websocket'],
         'autoConnect': true,
         'forceNew': true,
-        'auth': {'token': AuthStore.token},
+        'auth': firmaSocket(),
       },
     );
 
     socket.onConnect((_) => debugPrint('Socket.io conectado ($nombre)'));
     socket.onConnectError((e) => debugPrint('Socket.io error ($nombre): $e'));
+    renovarSiVence(socket);
     socket.onDisconnect((_) => debugPrint('Socket.io desconectado ($nombre)'));
 
     return socket;

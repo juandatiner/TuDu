@@ -1,19 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/theme_provider.dart';
+import '../l10n/app_localizations.dart';
+import '../services/session_service.dart';
 import '../services/user_api.dart';
+import 'publish_service_screen.dart';
 
-/// Ofertas de aliados dentro de una categoría — un item por (aliado, servicio),
-/// ej: dentro de "Aseo de hogar": lavar baños de Juan, limpiar cocina de Pablo.
+/// Ofertas de aliados — un item por (aliado, servicio). Sirve para una
+/// categoría entera (ej. "Aseo de hogar": lavar baños de Juan, limpiar cocina
+/// de Pablo) o para un solo servicio del catálogo ([serviceId]).
 class CategoryOffersScreen extends StatefulWidget {
-  final int categoryId;
+  final int? categoryId;
+  final int? serviceId;
   final String categoryName;
+
+  /// Descripción del servicio, cuando la pantalla es de uno solo.
+  final String? description;
 
   const CategoryOffersScreen({
     super.key,
-    required this.categoryId,
+    this.categoryId,
+    this.serviceId,
     required this.categoryName,
-  });
+    this.description,
+  }) : assert(categoryId != null || serviceId != null);
 
   @override
   State<CategoryOffersScreen> createState() => _CategoryOffersScreenState();
@@ -32,7 +42,8 @@ class _CategoryOffersScreenState extends State<CategoryOffersScreen> {
   Future<void> _cargar() async {
     setState(() => _cargando = true);
     try {
-      final ofertas = await CategoriaService.ofertas(widget.categoryId);
+      final ofertas = await CategoriaService.ofertas(
+          categoryId: widget.categoryId, serviceId: widget.serviceId);
       if (!mounted) return;
       setState(() {
         _ofertas = ofertas;
@@ -91,7 +102,7 @@ class _CategoryOffersScreenState extends State<CategoryOffersScreen> {
             ],
             if (fotos.isNotEmpty) ...[
               const SizedBox(height: 18),
-              Text('Trabajos anteriores',
+              Text(context.tr('previous_work'),
                   style: TextStyle(
                       fontSize: 14, fontWeight: FontWeight.bold, color: themeProvider.textColor)),
               const SizedBox(height: 10),
@@ -114,19 +125,60 @@ class _CategoryOffersScreenState extends State<CategoryOffersScreen> {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: () {},
+                // Todavía no hay contratación directa a un aliado: se publica
+                // una solicitud con el servicio ya escrito, que es lo que los
+                // aliados ven y toman. Antes el botón no hacía nada.
+                onPressed: () => _pedirServicio(oferta['service_name']),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF78BF32),
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
                 ),
-                child: const Text('Contratar',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                child: Text(context.tr('request_this_service'),
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// En la pantalla de un servicio: su descripción arriba de la lista.
+  bool get _encabezado =>
+      widget.serviceId != null && (widget.description ?? '').isNotEmpty;
+
+  Widget _buildEncabezado(ThemeProvider themeProvider) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(widget.description!,
+              style: TextStyle(
+                  fontSize: 15, height: 1.4, color: themeProvider.textColor)),
+          const SizedBox(height: 18),
+          Text(context.tr('allies_offering'),
+              style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: themeProvider.textColor)),
+        ],
+      ),
+    );
+  }
+
+  void _pedirServicio(String? nombreServicio) {
+    final email =
+        Provider.of<SessionService>(context, listen: false).userEmail;
+    if (email == null) return;
+    Navigator.of(context).popUntil((r) => r is! PopupRoute);
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PublishServiceScreen(
+            userEmail: email, tituloInicial: nombreServicio),
       ),
     );
   }
@@ -153,10 +205,37 @@ class _CategoryOffersScreenState extends State<CategoryOffersScreen> {
               ? Center(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 32),
-                    child: Text(
-                      'Todavía no hay aliados ofreciendo servicios en esta categoría.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: themeProvider.secondaryTextColor, fontSize: 15),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          context.tr(widget.serviceId != null
+                              ? 'offers_empty_service'
+                              : 'offers_empty_category'),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              color: themeProvider.secondaryTextColor,
+                              fontSize: 15,
+                              height: 1.4),
+                        ),
+                        if (widget.serviceId != null) ...[
+                          const SizedBox(height: 20),
+                          ElevatedButton(
+                            onPressed: () => _pedirServicio(widget.categoryName),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF78BF32),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 28, vertical: 12),
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(30)),
+                            ),
+                            child: Text(context.tr('request_this_service'),
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold)),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 )
@@ -165,10 +244,13 @@ class _CategoryOffersScreenState extends State<CategoryOffersScreen> {
                   onRefresh: _cargar,
                   child: ListView.separated(
                     padding: const EdgeInsets.all(16),
-                    itemCount: _ofertas.length,
+                    itemCount: _ofertas.length + (_encabezado ? 1 : 0),
                     separatorBuilder: (_, __) => const SizedBox(height: 10),
-                    itemBuilder: (_, i) {
-                      final oferta = _ofertas[i];
+                    itemBuilder: (_, indice) {
+                      if (_encabezado && indice == 0) {
+                        return _buildEncabezado(themeProvider);
+                      }
+                      final oferta = _ofertas[indice - (_encabezado ? 1 : 0)];
                       final fotos = (oferta['photos'] as List?) ?? [];
                       final nombre = (oferta['nombre_comercial'] as String?)?.isNotEmpty == true
                           ? oferta['nombre_comercial']
@@ -186,7 +268,10 @@ class _CategoryOffersScreenState extends State<CategoryOffersScreen> {
                               children: [
                                 ClipRRect(
                                   borderRadius: BorderRadius.circular(10),
-                                  child: fotos.isNotEmpty
+                                  child: oferta['ally_avatar'] != null
+                                      ? Image.network(oferta['ally_avatar'],
+                                          width: 56, height: 56, fit: BoxFit.cover)
+                                      : fotos.isNotEmpty
                                       ? Image.network(fotos.first,
                                           width: 56, height: 56, fit: BoxFit.cover)
                                       : Container(
@@ -202,19 +287,26 @@ class _CategoryOffersScreenState extends State<CategoryOffersScreen> {
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
+                                      // En la pantalla de un servicio el
+                                      // nombre del servicio ya es el título:
+                                      // la tarjeta lleva primero al aliado.
                                       Text(
-                                        oferta['service_name'] ?? '',
+                                        widget.serviceId != null
+                                            ? nombre
+                                            : oferta['service_name'] ?? '',
                                         style: TextStyle(
                                             fontSize: 15,
                                             fontWeight: FontWeight.w600,
                                             color: themeProvider.textColor),
                                       ),
+                                      if (widget.serviceId == null) ...[
                                       const SizedBox(height: 2),
                                       Text(
                                         nombre,
                                         style: TextStyle(
                                             fontSize: 13, color: themeProvider.secondaryTextColor),
                                       ),
+                                      ],
                                       if ((oferta['frase_presentacion'] as String?)?.isNotEmpty ==
                                           true) ...[
                                         const SizedBox(height: 4),

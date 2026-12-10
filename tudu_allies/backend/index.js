@@ -1661,6 +1661,8 @@ app.put('/services-in-search/:id/assign', async (req, res) => {
   }).eq('id', id);
 
   if (error) return res.status(500).json({ error: 'Error asignando servicio' });
+  // Sale del tablón de los demás aliados en el acto.
+  io.emit('serviceRequestsChanged', { id: Number(req.params.id) });
   res.json({ message: 'Servicio asignado exitosamente' });
 });
 

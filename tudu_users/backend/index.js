@@ -157,6 +157,9 @@ io.on('connection', (socket) => {
   // Sala por cuenta (avisos generales) y sala por dispositivo (cierre de sesión).
   socket.join(`user:${String(email).toLowerCase()}`);
   if (deviceId) socket.join(salaDispositivo(email, deviceId));
+  // Los aliados también se conectan acá (fotos de perfil). En su sala reciben
+  // el aviso de que el tablón de solicitudes cambió.
+  if (socket.data.auth.role === 'ally') socket.join('aliados');
 
   console.log(`📱 Conexión en vivo -> Usuario: [${email}] | Equipo: [${deviceName}] | Rol: ${socket.data.auth.role}`);
 
@@ -1076,15 +1079,24 @@ app.get('/categories', async (req, res) => {
 
 // Ofertas de aliados dentro de una categoría: un item por (aliado, servicio)
 // — "dentro de Aseo de hogar: lavar baños de Juan, limpiar cocina de Pablo".
+// Ofertas de aliados aprobados por categoría (`category_id`) o por un servicio
+// concreto (`service_id`, la pantalla de un servicio del catálogo). Es ruta
+// pública como el catálogo, así que no expone el correo del aliado: solo su
+// perfil comercial y sus fotos de trabajos.
 app.get('/category-offers', async (req, res) => {
-  const { category_id } = req.query;
-  if (!category_id) return res.status(400).json({ error: 'category_id requerido' });
+  const { category_id, service_id } = req.query;
+  if (!category_id && !service_id) {
+    return res.status(400).json({ error: 'category_id o service_id requerido' });
+  }
 
-  const { data: servicios, error: errorServicios } = await supabase
+  let consultaServicios = supabase
     .from('services')
     .select('id, name, description')
-    .eq('category_id', category_id)
     .eq('review_status', 'approved');
+  consultaServicios = service_id
+    ? consultaServicios.eq('id', service_id)
+    : consultaServicios.eq('category_id', category_id);
+  const { data: servicios, error: errorServicios } = await consultaServicios;
 
   if (errorServicios) return res.status(500).json({ error: 'Error obteniendo servicios' });
 
@@ -1102,7 +1114,7 @@ app.get('/category-offers', async (req, res) => {
   const emails = [...new Set(perfiles.map(p => p.ally_email))];
   const { data: aliados, error: errorAliados } = await supabase
     .from('allies')
-    .select('email, nombre, apellido')
+    .select('id, email, nombre, apellido, avatar_image, nombre_comercial, frase_presentacion, resumen')
     .eq('kyc_status', 'approved')
     .in('email', emails);
 
@@ -1127,12 +1139,16 @@ app.get('/category-offers', async (req, res) => {
       service_id: p.service_id,
       service_name: servicio?.name || null,
       service_description: servicio?.description || null,
-      ally_email: p.ally_email,
+      ally_id: aliado?.id || null,
       ally_nombre: aliado?.nombre || null,
       ally_apellido: aliado?.apellido || null,
-      nombre_comercial: p.nombre_comercial,
-      frase_presentacion: p.frase_presentacion,
-      resumen: p.resumen,
+      ally_avatar: aliado?.avatar_image || null,
+      // El registro actual guarda el perfil comercial una sola vez en `allies`;
+      // las filas viejas lo tenían por servicio. Se toma el del servicio si
+      // existe y si no el del aliado (antes salía vacío para todo aliado nuevo).
+      nombre_comercial: p.nombre_comercial || aliado?.nombre_comercial || null,
+      frase_presentacion: p.frase_presentacion || aliado?.frase_presentacion || null,
+      resumen: p.resumen || aliado?.resumen || null,
       photos: fotosPorServicioYAliado[`${p.service_id}::${p.ally_email}`] || []
     };
   }).filter(o => o.service_name); // por si algún servicio quedó en otro estado luego de la propuesta
@@ -1153,6 +1169,8 @@ app.post('/publish-service', async (req, res) => {
   }]).select('id').single();
 
   if (error) return res.status(500).json({ error: 'Error publicando' });
+  // Solo el id: el aliado recarga su tablón por la API, que ya filtra.
+  io.to('aliados').emit('serviceRequestsChanged', { id: data.id });
   res.json({ message: 'Servicio publicado', id: data.id });
 });
 
@@ -1184,6 +1202,7 @@ app.delete('/services-in-search/:id', requireOwnRow('services_in_search'), async
 
   const { error } = await supabase.from('services_in_search').delete().eq('id', req.params.id).eq('user_email', user_email);
   if (error) return res.status(500).json({ error: 'Error borrando' });
+  io.to('aliados').emit('serviceRequestsChanged', { id: Number(req.params.id) });
   res.json({ message: 'Eliminado exitosamente' });
 });
 

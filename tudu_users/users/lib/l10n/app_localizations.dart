@@ -59,6 +59,13 @@ class AppLocalizations {
       'no_requests_title': 'Sin solicitudes',
       'no_hired_title': 'Sin servicios contratados',
       'no_hired_body': 'Aquí verás los trabajos que un aliado haga para ti.',
+      'offers_empty_category':
+          'Todavía no hay aliados ofreciendo servicios en esta categoría.',
+      'offers_empty_service':
+          'Todavía no hay aliados aprobados para este servicio. Publica tu solicitud y te encontrarán.',
+      'previous_work': 'Trabajos anteriores',
+      'request_this_service': 'Pedir este servicio',
+      'allies_offering': 'Aliados que lo ofrecen',
       'no_requests_body':
           'Publica lo que necesitas y los aliados te encontrarán.',
       'publish_request_btn': 'Publicar solicitud',
@@ -560,7 +567,7 @@ class AppLocalizations {
       'title_min_3_words': 'El título debe tener al menos 3 palabras',
       'description_min_20_words':
           'La descripción debe tener al menos 20 palabras',
-      'service_published_success': 'Servicio publicado exitosamente!',
+      'service_published_success': '¡Servicio publicado!',
       'error_publishing_service': 'Error al publicar el servicio',
       'connection_error': 'Error de conexión',
 
@@ -615,6 +622,12 @@ class AppLocalizations {
       'no_hired_title': 'No hired services',
       'no_hired_body': 'Jobs an ally does for you will show up here.',
       'no_requests_body': 'Post what you need and allies will find you.',
+      'offers_empty_category': 'No allies are offering services in this category yet.',
+      'offers_empty_service':
+          'No approved allies for this service yet. Post your request and they will find you.',
+      'previous_work': 'Previous work',
+      'request_this_service': 'Request this service',
+      'allies_offering': 'Allies offering it',
       'publish_request_btn': 'Post a request',
       'no_conversations_title': 'No conversations yet',
       'no_conversations_body':

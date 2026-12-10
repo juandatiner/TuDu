@@ -11,7 +11,11 @@ import '../widgets/validacion_formulario.dart';
 class PublishServiceScreen extends StatefulWidget {
   final String userEmail;
 
-  const PublishServiceScreen({super.key, required this.userEmail});
+  /// Título ya escrito cuando se llega desde un servicio del catálogo.
+  final String? tituloInicial;
+
+  const PublishServiceScreen(
+      {super.key, required this.userEmail, this.tituloInicial});
 
   @override
   State<PublishServiceScreen> createState() => _PublishServiceScreenState();
@@ -31,6 +35,9 @@ class _PublishServiceScreenState extends State<PublishServiceScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.tituloInicial != null) {
+      _titleController.text = widget.tituloInicial!;
+    }
     for (final f in [_focoTitulo, _focoDescripcion, _focoInfo]) {
       f.addListener(() => setState(() {}));
     }
@@ -187,7 +194,7 @@ class _PublishServiceScreenState extends State<PublishServiceScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(loc?.translate('service_published_success') ??
-              'Servicio publicado exitosamente!'),
+              '¡Servicio publicado!'),
           backgroundColor: AvisoColor.exito,
         ),
       );

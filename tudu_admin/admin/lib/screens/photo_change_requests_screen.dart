@@ -3,6 +3,7 @@ import 'package:admin/widgets/avisos.dart';
 import 'dart:convert';
 import '../config.dart';
 import '../services/admin_api.dart';
+import '../services/socket_sesion.dart';
 import 'package:socket_io_client/socket_io_client.dart' as io;
 
 class PhotoChangeRequestsScreen extends StatefulWidget {
@@ -35,7 +36,11 @@ class _PhotoChangeRequestsScreenState extends State<PhotoChangeRequestsScreen> {
           'transports': ['websocket'],
           'autoConnect': true,
           'forceNew': true,
+          // Sin token el backend rechazaba siempre el handshake y esta
+          // pantalla nunca recibía solicitudes en vivo.
+          'auth': firmaSocket(),
         });
+    renovarSiVence(_socket);
 
     _socket.onConnect((_) {
       debugPrint('Conectado al servidor Socket.io');

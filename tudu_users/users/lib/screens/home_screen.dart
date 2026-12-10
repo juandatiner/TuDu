@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:provider/provider.dart';
+import '../services/socket_sesion.dart';
 import 'package:socket_io_client/socket_io_client.dart' as io;
 import '../config.dart';
 import '../models/service.dart';
 import '../providers/theme_provider.dart';
 import '../providers/language_provider.dart';
 import '../providers/user_avatar_provider.dart';
-import '../services/auth_store.dart';
 import '../services/user_api.dart';
 import '../services/session_service.dart';
 import '../l10n/app_localizations.dart';
@@ -72,6 +72,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // al sondeo permanente.
     if (state == AppLifecycleState.resumed) {
       _checkSessionStatus();
+      // El catálogo cambia cuando el admin aprueba servicios: sin esto el
+      // home seguía en «No hay servicios disponibles» hasta reabrir la app.
+      _fetchServices();
     }
   }
 
@@ -83,12 +86,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         'transports': ['websocket'], 
         'autoConnect': true, 
         'forceNew': true,
-        'auth': {
-          'token': AuthStore.token,
+        'auth': firmaSocket({
           'email': widget.userEmail,
           'device_id': sessionService.deviceId,
           'device': sessionService.deviceInfo ?? '{}'
-        }
+        })
       },
     );
 
@@ -533,6 +535,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _fetchServices() async {
     try {
       final servicesJson = await ServicioService.catalogo();
+      if (!mounted) return;
       {
         setState(() {
           _services =
@@ -611,20 +614,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       Expanded(
                         flex: 1,
                         child: Container(
+                          // Los servicios todavía no tienen foto propia: un
+                          // ícono sobre el tono de la marca en vez del bloque
+                          // de color con la palabra «Imagen».
                           decoration: BoxDecoration(
-                            color: colorAcento, // Placeholder
+                            color: colorAcento.withValues(alpha: 0.12),
                             borderRadius: const BorderRadius.only(
                               topLeft: Radius.circular(10),
                               bottomLeft: Radius.circular(10),
                             ),
                           ),
                           child: Center(
-                            child: Text(
-                              AppLocalizations.of(context)
-                                      ?.translate('image') ??
-                                  'Imagen',
-                              style: const TextStyle(color: Colors.white),
-                            ),
+                            child: Icon(Icons.handyman_outlined,
+                                size: 44, color: colorAcento),
                           ),
                         ),
                       ),
@@ -683,7 +685,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return Scaffold(
       backgroundColor: themeProvider.scaffoldBgColor,
       body: SafeArea(
-        child: SingleChildScrollView(
+        child: RefreshIndicator(
+          color: ThemeProvider.primaryColor,
+          onRefresh: _fetchServices,
+          child: SingleChildScrollView(
+          // Necesario para poder tirar hacia abajo aunque el contenido quepa.
+          physics: const AlwaysScrollableScrollPhysics(),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16.0, 4.0, 16.0, 16.0),
             child: Column(
@@ -805,7 +812,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   themeProvider: themeProvider,
                   servicios: _suggestedServices,
                   controller: _suggestionsController,
-                  colorAcento: Colors.blue,
+                  colorAcento: ThemeProvider.primaryColor,
                   paginaActual: _suggestionsCurrentPage,
                 ),
                 const SizedBox(height: 10),
@@ -831,7 +838,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   themeProvider: themeProvider,
                   servicios: _newServices,
                   controller: _newServicesController,
-                  colorAcento: Colors.green,
+                  colorAcento: ThemeProvider.primaryColor,
                   paginaActual: _newServicesCurrentPage,
                 ),
                 const SizedBox(height: 10),
@@ -923,6 +930,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ],
             ),
           ),
+        ),
         ),
       ),
       bottomNavigationBar: Consumer<ThemeProvider>(

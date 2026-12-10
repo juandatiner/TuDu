@@ -1,10 +1,11 @@
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:allies/widgets/avisos.dart';
 
 import '../l10n/app_localizations.dart';
-import '../services/auth_store.dart';
 import 'package:provider/provider.dart';
+import '../services/socket_sesion.dart';
 import 'package:socket_io_client/socket_io_client.dart' as io;
 import '../services/session_service.dart';
 import '../services/ally_api.dart';
@@ -54,6 +55,10 @@ class _AllyHomeScreenState extends State<AllyHomeScreen> {
   /// pintarla sin que el aliado tenga que recargar.
   final ValueNotifier<String?> _avatarEnVivo = ValueNotifier<String?>(null);
 
+  /// Sube cada vez que el tablón de solicitudes cambia en el servidor (una
+  /// publicada, borrada o tomada por otro aliado): la pestaña Inicio recarga.
+  final ValueNotifier<int> _cambiosTablon = ValueNotifier<int>(0);
+
   @override
   void initState() {
     super.initState();
@@ -71,15 +76,13 @@ class _AllyHomeScreenState extends State<AllyHomeScreen> {
           // `token` es obligatorio: el backend hace `io.use(authenticateSocket)`
           // y rechaza el handshake sin él. Antes solo se mandaba el correo, así
           // que la conexión venía fallando en silencio con `unauthorized`.
-          .setAuth({
-            'token': AuthStore.token,
+          .setAuthFn(firmaSocket({
             'device': sessionService.deviceInfo ?? '{}',
             'device_id': sessionService.deviceId,
-          })
+          }))
           // Conexión nueva siempre: socket_io_client reutiliza la de la misma
           // URL, y tras cerrar sesión y entrar con otra cuenta seguía
           // autenticada con el token de la anterior.
-          .enableForceNew()
           .enableForceNew()
           .enableAutoConnect()
           .build(),
@@ -92,6 +95,7 @@ class _AllyHomeScreenState extends State<AllyHomeScreen> {
     _socket.onConnectError((e) {
       debugPrint('Socket de aliados rechazado: $e');
     });
+    renovarSiVence(_socket);
 
     // El admin aprobó o rechazó la cédula: el backend avisa por socket. Antes
     // nadie escuchaba este evento y el aliado seguía viendo «Estamos
@@ -99,6 +103,7 @@ class _AllyHomeScreenState extends State<AllyHomeScreen> {
     // destino: un rechazo lleva a corregir documentos con el motivo, una
     // aprobación deja el Home sin el aviso.
     _socket.on('kycUpdated', (_) => _alCambiarKyc());
+    _socket.on('serviceRequestsChanged', (_) => _cambiosTablon.value++);
 
     _socket.onDisconnect((_) {
       debugPrint('Desconectado del servidor de sockets');
@@ -126,11 +131,11 @@ class _AllyHomeScreenState extends State<AllyHomeScreen> {
       Config.usersBaseUrl,
       io.OptionBuilder()
           .setTransports(['websocket'])
-          .setAuth({
-            'token': AuthStore.token,
+          .setAuthFn(firmaSocket({
             'device': sessionService.deviceInfo ?? '{}',
             'device_id': sessionService.deviceId,
-          })
+          }))
+          .enableForceNew()
           .enableAutoConnect()
           .build(),
     );
@@ -138,6 +143,11 @@ class _AllyHomeScreenState extends State<AllyHomeScreen> {
     _socketFotos!.onConnectError((e) {
       debugPrint('Socket de fotos rechazado: $e');
     });
+    renovarSiVence(_socketFotos!);
+
+    // Las solicitudes se publican en el backend de users: el aviso llega por
+    // esta conexión.
+    _socketFotos!.on('serviceRequestsChanged', (_) => _cambiosTablon.value++);
 
     _socketFotos!.on('photoRequestUpdated', (data) {
       if (data is! Map) return;
@@ -164,6 +174,7 @@ class _AllyHomeScreenState extends State<AllyHomeScreen> {
     _socket.dispose();
     _socketFotos?.dispose();
     _avatarEnVivo.dispose();
+    _cambiosTablon.dispose();
     super.dispose();
   }
 
@@ -175,7 +186,10 @@ class _AllyHomeScreenState extends State<AllyHomeScreen> {
         index: _selectedIndex,
         children: [
           SafeArea(
-            child: _InicioTab(allyEmail: widget.allyEmail, kycStatus: widget.kycStatus),
+            child: _InicioTab(
+                allyEmail: widget.allyEmail,
+                kycStatus: widget.kycStatus,
+                cambios: _cambiosTablon),
           ),
           SafeArea(child: _MensajesTab()),
           SafeArea(child: _MisServiciosTab(allyEmail: widget.allyEmail)),
@@ -232,8 +246,10 @@ class _AllyHomeScreenState extends State<AllyHomeScreen> {
 class _InicioTab extends StatefulWidget {
   final String allyEmail;
   final String kycStatus;
+  final ValueListenable<int> cambios;
 
-  const _InicioTab({required this.allyEmail, required this.kycStatus});
+  const _InicioTab(
+      {required this.allyEmail, required this.kycStatus, required this.cambios});
 
   @override
   State<_InicioTab> createState() => _InicioTabState();
@@ -250,10 +266,21 @@ class _InicioTabState extends State<_InicioTab> {
   void initState() {
     super.initState();
     _cargar();
+    widget.cambios.addListener(_recargarEnSilencio);
   }
 
-  Future<void> _cargar() async {
-    setState(() => _cargando = true);
+  @override
+  void dispose() {
+    widget.cambios.removeListener(_recargarEnSilencio);
+    super.dispose();
+  }
+
+  /// Recarga sin el indicador de carga: que la lista no parpadee cuando llega
+  /// un aviso mientras el aliado la está mirando.
+  Future<void> _recargarEnSilencio() => _cargar(silencioso: true);
+
+  Future<void> _cargar({bool silencioso = false}) async {
+    if (!silencioso) setState(() => _cargando = true);
     try {
       final solicitudes = await ServicioApi.disponibles();
       if (!mounted) return;
@@ -291,7 +318,11 @@ class _InicioTabState extends State<_InicioTab> {
   @override
   Widget build(BuildContext context) {
     final allyEmail = widget.allyEmail;
-    return SingleChildScrollView(
+    return RefreshIndicator(
+      color: _brandColor,
+      onRefresh: _cargar,
+      child: SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -391,6 +422,7 @@ class _InicioTabState extends State<_InicioTab> {
                   onAceptar: () => _aceptar(s),
                 )),
         ],
+      ),
       ),
     );
   }
@@ -609,7 +641,7 @@ class _SolicitudCard extends StatelessWidget {
               if (solicitud['time_quantity'] != null) ...[
                 Icon(Icons.schedule, size: 16, color: Colors.black.withValues(alpha: 0.4)),
                 const SizedBox(width: 4),
-                Text('${solicitud['time_quantity']} ${solicitud['time_unit'] ?? ''}',
+                Text(_duracion(solicitud['time_quantity'], solicitud['time_unit']),
                     style: TextStyle(fontSize: 13, color: Colors.black.withValues(alpha: 0.55))),
               ],
             ],
@@ -1380,4 +1412,17 @@ class _PerfilTabState extends State<_PerfilTab> {
       ),
     );
   }
+}
+
+/// «1 hora», «2 días». La app de usuarios guarda la unidad siempre en plural,
+/// así que con cantidad 1 se veía «1 horas».
+String _duracion(dynamic cantidad, dynamic unidad) {
+  final u = '${unidad ?? ''}'.trim();
+  if ('$cantidad' != '1') return '$cantidad $u';
+  const singular = {
+    'horas': 'hora', 'días': 'día', 'dias': 'día', 'semanas': 'semana',
+    'meses': 'mes', 'años': 'año', 'hours': 'hour', 'days': 'day',
+    'weeks': 'week', 'months': 'month', 'years': 'year',
+  };
+  return '1 ${singular[u.toLowerCase()] ?? u}';
 }
