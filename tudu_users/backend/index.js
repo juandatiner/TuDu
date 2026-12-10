@@ -1158,8 +1158,12 @@ app.post('/publish-service', async (req, res) => {
 
 app.get('/services-in-search', async (req, res) => {
   const { user_email } = req.query;
-  let query = supabase.from('services_in_search').select('*').eq('assigned', 0).order('created_at', { ascending: false });
-  if (user_email) query = query.eq('user_email', user_email);
+  let query = supabase.from('services_in_search').select('*').order('created_at', { ascending: false });
+  // Con user_email es "Mis Servicios": el dueño ve TODOS los suyos, también los
+  // que un aliado ya tomó (pestaña Contratados). Antes se filtraba assigned=0
+  // siempre y el servicio desaparecía de la app en cuanto un aliado lo tomaba.
+  // Sin user_email es el tablón: solo los que siguen libres.
+  query = user_email ? query.eq('user_email', user_email) : query.eq('assigned', 0);
 
   const { data, error } = await query;
   res.json({ services_in_search: data || [] });

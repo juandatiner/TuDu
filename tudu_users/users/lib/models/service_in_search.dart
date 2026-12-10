@@ -7,6 +7,9 @@ class ServiceInSearch {
   final String budget;
   final String workerInfo;
   final bool assigned;
+
+  /// Aliado que tomó el servicio (null mientras nadie lo toma).
+  final String? allyEmail;
   final String status;
   final String createdAt;
 
@@ -19,6 +22,7 @@ class ServiceInSearch {
     required this.budget,
     required this.workerInfo,
     required this.assigned,
+    this.allyEmail,
     required this.status,
     required this.createdAt,
   });
@@ -52,6 +56,7 @@ class ServiceInSearch {
       budget: _formatBudget(json['budget']?.toString() ?? '0'),
       workerInfo: json['worker_info'],
       assigned: json['assigned'] == 1,
+      allyEmail: json['ally_email'],
       status: json['status'] ??
           (json['assigned'] == 1 ? 'En Proceso' : 'En Espera'),
       createdAt: json['created_at'],

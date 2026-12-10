@@ -37,6 +37,25 @@ class _UserServicesScreenState extends State<UserServicesScreen>
   // Navegación
   int _selectedIndex = 2; // Servicios es el índice 2
 
+  // Pestañas: 0 = Solicitudes (publicadas, esperando aliado),
+  //           1 = Contratados (un aliado ya los tomó).
+  int _pestana = 0;
+
+  List<ServiceInSearch> get _enPestana =>
+      _userServices.where((s) => s.assigned == (_pestana == 1)).toList();
+
+  int get _totalSolicitudes => _userServices.where((s) => !s.assigned).length;
+  int get _totalContratados => _userServices.where((s) => s.assigned).length;
+
+  void _cambiarPestana(int pestana) {
+    if (pestana == _pestana) return;
+    setState(() {
+      _pestana = pestana;
+      _selectedStatusFilter = null; // los estados de una pestaña no aplican a la otra
+    });
+    _applyFilters();
+  }
+
   // Animación
   late AnimationController _animationController;
 
@@ -132,7 +151,7 @@ class _UserServicesScreenState extends State<UserServicesScreen>
   }
 
   void _applyFilters() {
-    List<ServiceInSearch> result = List.from(_userServices);
+    List<ServiceInSearch> result = List.from(_enPestana);
 
     // Filtrar por búsqueda
     if (_searchQuery.isNotEmpty) {
@@ -400,6 +419,8 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                 padding: const EdgeInsets.fromLTRB(16.0, 12.0, 16.0, 12.0),
                 child: Column(
                   children: [
+                    _buildPestanas(themeProvider),
+                    const SizedBox(height: 12),
                     // Fila con filtros/barra de búsqueda y botones
                     Row(
                       children: [
@@ -596,7 +617,7 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                                                 BorderRadius.circular(15),
                                           ),
                                           child: Text(
-                                            '${_filteredServices.length}/${_userServices.length}',
+                                            '${_filteredServices.length}/${_enPestana.length}',
                                             style: const TextStyle(
                                               fontSize: 11,
                                               fontWeight: FontWeight.bold,
@@ -668,7 +689,7 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                                         ),
                                         const SizedBox(width: 8),
                                         Text(
-                                          '${_filteredServices.length} ${AppLocalizations.of(context)?.translate('of') ?? 'de'} ${_userServices.length} ${AppLocalizations.of(context)?.translate('services_count') ?? 'servicios'}',
+                                          '${_filteredServices.length} ${AppLocalizations.of(context)?.translate('of') ?? 'de'} ${_enPestana.length} ${AppLocalizations.of(context)?.translate('services_count') ?? 'servicios'}',
                                           style: TextStyle(
                                             fontSize: 14,
                                             fontWeight: FontWeight.w600,
@@ -933,7 +954,7 @@ class _UserServicesScreenState extends State<UserServicesScreen>
               Expanded(
                 child: _isLoading
                     ? const Center(child: CircularProgressIndicator())
-                    : _userServices.isEmpty
+                    : _enPestana.isEmpty
                         ? Center(
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
@@ -945,9 +966,9 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                                 ),
                                 const SizedBox(height: 20),
                                 Text(
-                                  AppLocalizations.of(context)
-                                          ?.translate('no_services_assigned') ??
-                                      'No tienes servicios asignados',
+                                  context.tr(_pestana == 0
+                                      ? 'no_requests_title'
+                                      : 'no_hired_title'),
                                   style: TextStyle(
                                     fontSize: 20,
                                     fontWeight: FontWeight.bold,
@@ -957,9 +978,9 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                                 ),
                                 const SizedBox(height: 10),
                                 Text(
-                                  AppLocalizations.of(context)
-                                          ?.translate('search_or_publish') ??
-                                      'Busca o publica que necesitas',
+                                  context.tr(_pestana == 0
+                                      ? 'search_or_publish'
+                                      : 'no_hired_body'),
                                   style: TextStyle(
                                       fontSize: 14,
                                       color: themeProvider.secondaryTextColor),
@@ -1258,6 +1279,59 @@ class _UserServicesScreenState extends State<UserServicesScreen>
         type: BottomNavigationBarType.fixed,
         backgroundColor: themeProvider.cardBgColor,
         elevation: 10,
+      ),
+    );
+  }
+
+  /// Selector Solicitudes / Contratados, con el total de cada uno.
+  Widget _buildPestanas(ThemeProvider themeProvider) {
+    Widget pestana(int indice, String clave, int total, IconData icono) {
+      final activa = _pestana == indice;
+      return Expanded(
+        child: GestureDetector(
+          onTap: () => _cambiarPestana(indice),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            decoration: BoxDecoration(
+              color: activa ? ThemeProvider.primaryColor : Colors.transparent,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icono,
+                    size: 18,
+                    color: activa
+                        ? Colors.white
+                        : themeProvider.secondaryTextColor),
+                const SizedBox(width: 6),
+                Text(
+                  '${context.tr(clave)} ($total)',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color:
+                        activa ? Colors.white : themeProvider.secondaryTextColor,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: themeProvider.cardBgColor,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          pestana(0, 'tab_requests', _totalSolicitudes, Icons.campaign_outlined),
+          pestana(1, 'tab_hired', _totalContratados, Icons.handshake_outlined),
+        ],
       ),
     );
   }

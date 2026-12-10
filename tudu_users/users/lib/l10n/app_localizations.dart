@@ -54,6 +54,12 @@ class AppLocalizations {
       'welcome_start': 'Empezar',
       'upload_marked_documents': 'Sube los documentos marcados en rojo',
       'tap_to_add': 'Toca para agregar',
+      'tab_requests': 'Solicitudes',
+      'tab_hired': 'Contratados',
+      'no_requests_title': 'Aún no has publicado solicitudes',
+      'no_hired_title': 'Aún no has contratado servicios',
+      'no_hired_body':
+          'Cuando un aliado tome una de tus solicitudes, la verás aquí.',
       'no_conversations_title': 'Aún no tienes conversaciones',
       'no_conversations_body':
           'Busca un aliado para tu servicio y aquí verás tus chats con él.',
@@ -601,6 +607,12 @@ class AppLocalizations {
       'welcome_start': 'Get started',
       'upload_marked_documents': 'Upload the documents marked in red',
       'tap_to_add': 'Tap to add',
+      'tab_requests': 'Requests',
+      'tab_hired': 'Hired',
+      'no_requests_title': "You haven't posted any requests yet",
+      'no_hired_title': "You haven't hired any services yet",
+      'no_hired_body':
+          'When an ally takes one of your requests, it will show up here.',
       'no_conversations_title': 'No conversations yet',
       'no_conversations_body':
           'Find an ally for your service and your chats with them will show up here.',
