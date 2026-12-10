@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:allies/widgets/avisos.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../l10n/app_localizations.dart';
@@ -249,7 +250,7 @@ class _AllyPersonalDataScreenState extends State<AllyPersonalDataScreen>
   void _avisar(String mensaje, {bool esError = false}) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(mensaje),
-      backgroundColor: esError ? Colors.red : CampoColores.marca,
+      backgroundColor: esError ? AvisoColor.error : AvisoColor.exito,
     ));
   }
 

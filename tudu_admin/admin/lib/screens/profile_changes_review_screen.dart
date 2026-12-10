@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:admin/widgets/avisos.dart';
 
 import '../config.dart';
 import '../services/api.dart';
@@ -419,21 +420,21 @@ class _CambiosPerfilReviewScreenState extends State<CambiosPerfilReviewScreen> {
             ? 'Cambio aprobado y publicado'
             : 'Cambio rechazado'),
         backgroundColor:
-            estado == 'approved' ? Config.primaryColor : Colors.red,
+            estado == 'approved' ? AvisoColor.exito : AvisoColor.error,
       ));
 
       _cargar();
     } on ApiException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message), backgroundColor: Colors.red),
+        SnackBar(content: Text(e.message), backgroundColor: AvisoColor.error),
       );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('No se pudo conectar con el servidor'),
-          backgroundColor: Colors.red,
+          backgroundColor: AvisoColor.error,
         ),
       );
     }

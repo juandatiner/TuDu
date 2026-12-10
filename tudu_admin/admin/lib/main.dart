@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'widgets/avisos.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'config.dart';
@@ -38,6 +39,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'TuDu Admin',
       theme: ThemeData(
+        snackBarTheme: temaAvisos,
         primaryColor: Config.primaryColor,
         colorScheme: ColorScheme.fromSwatch().copyWith(
           secondary: Config.secondaryColor,

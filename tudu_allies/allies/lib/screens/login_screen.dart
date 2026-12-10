@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:allies/widgets/avisos.dart';
 
 import '../l10n/app_localizations.dart';
 
@@ -47,16 +48,9 @@ class _LoginScreenState extends State<LoginScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          msg,
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w500,
-            color: Colors.white,
-          ),
+          msg
         ),
-        backgroundColor: isError ? Colors.red : const Color(0xFF78BF32),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        backgroundColor: isError ? AvisoColor.error : AvisoColor.exito,
       ),
     );
   }
@@ -142,7 +136,7 @@ class _LoginScreenState extends State<LoginScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text("Google - ${context.tr('social_soon')}"),
-        backgroundColor: Colors.blue,
+        backgroundColor: AvisoColor.info,
       ),
     );
   }
@@ -152,7 +146,7 @@ class _LoginScreenState extends State<LoginScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text("Facebook - ${context.tr('social_soon')}"),
-        backgroundColor: Colors.blue,
+        backgroundColor: AvisoColor.info,
       ),
     );
   }

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:allies/widgets/avisos.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../l10n/app_localizations.dart';
@@ -476,7 +477,7 @@ class _ServiceSetupScreenState extends State<ServiceSetupScreen>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(msg),
-        backgroundColor: isError ? Colors.red : _brandColor,
+        backgroundColor: isError ? AvisoColor.error : AvisoColor.exito,
         duration: const Duration(seconds: 4),
       ),
     );

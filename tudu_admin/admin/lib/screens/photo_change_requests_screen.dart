@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:admin/widgets/avisos.dart';
 import 'dart:convert';
 import '../config.dart';
 import '../services/admin_api.dart';
@@ -54,7 +55,7 @@ class _PhotoChangeRequestsScreenState extends State<PhotoChangeRequestsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: const Text('Nueva solicitud de cambio de foto'),
-          backgroundColor: Config.primaryColor,
+          backgroundColor: AvisoColor.exito,
           duration: const Duration(seconds: 3),
         ),
       );
@@ -118,7 +119,7 @@ class _PhotoChangeRequestsScreenState extends State<PhotoChangeRequestsScreen> {
           content: Text(status == 'approved'
               ? 'Solicitud aprobada'
               : 'Solicitud rechazada'),
-          backgroundColor: status == 'approved' ? Colors.green : Colors.red,
+          backgroundColor: status == 'approved' ? AvisoColor.exito : AvisoColor.error,
         ),
       );
       _loadRequests();
@@ -127,7 +128,7 @@ class _PhotoChangeRequestsScreenState extends State<PhotoChangeRequestsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Error de conexión'),
-          backgroundColor: Colors.red,
+          backgroundColor: AvisoColor.error,
         ),
       );
     }

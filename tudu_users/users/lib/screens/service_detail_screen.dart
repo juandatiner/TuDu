@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:users/widgets/avisos.dart';
 import 'package:provider/provider.dart';
 import '../models/service_in_search.dart';
 import '../providers/theme_provider.dart';
@@ -250,7 +251,7 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
             SnackBar(
               content: Text(loc?.translate('service_deleted_success') ??
                   'Servicio eliminado exitosamente'),
-              backgroundColor: Colors.green,
+              backgroundColor: AvisoColor.exito,
             ),
           );
           Navigator.pop(context, true); // Regresar con resultado true
@@ -262,7 +263,7 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
           SnackBar(
             content: Text(loc?.translate('error_deleting_service') ??
                 'Error al eliminar el servicio'),
-            backgroundColor: Colors.red,
+            backgroundColor: AvisoColor.error,
           ),
         );
       }

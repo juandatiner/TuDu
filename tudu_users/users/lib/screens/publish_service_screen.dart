@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:users/widgets/avisos.dart';
 import '../widgets/contador_campo.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -187,7 +188,7 @@ class _PublishServiceScreenState extends State<PublishServiceScreen> {
         SnackBar(
           content: Text(loc?.translate('service_published_success') ??
               'Servicio publicado exitosamente!'),
-          backgroundColor: Colors.green,
+          backgroundColor: AvisoColor.exito,
         ),
       );
       Navigator.pop(context);
@@ -198,7 +199,7 @@ class _PublishServiceScreenState extends State<PublishServiceScreen> {
         SnackBar(
           content: Text(
               '${loc?.translate('connection_error') ?? 'Error de conexión'}: $e'),
-          backgroundColor: Colors.red,
+          backgroundColor: AvisoColor.error,
         ),
       );
     }
@@ -744,7 +745,7 @@ class _PublishServiceScreenState extends State<PublishServiceScreen> {
                       SnackBar(
                         content: Text(loc?.translate('max_budget_error') ??
                             'El presupuesto máximo es de \$100.000.000 pesos'),
-                        backgroundColor: Colors.red,
+                        backgroundColor: AvisoColor.error,
                       ),
                     );
                   } else if (_budgetError) {
@@ -752,7 +753,7 @@ class _PublishServiceScreenState extends State<PublishServiceScreen> {
                       SnackBar(
                         content: Text(loc?.translate('min_budget_error') ??
                             'El presupuesto mínimo es de \$5.000 pesos'),
-                        backgroundColor: Colors.red,
+                        backgroundColor: AvisoColor.error,
                       ),
                     );
                   }

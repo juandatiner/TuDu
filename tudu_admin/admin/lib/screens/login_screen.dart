@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:admin/widgets/avisos.dart';
 import '../services/api.dart';
 import '../services/admin_api.dart';
 
@@ -42,7 +43,7 @@ class _LoginScreenState extends State<LoginScreen> {
           content: Text(e.statusCode == 401
               ? 'Nombre de usuario o contraseña incorrectos'
               : e.message),
-          backgroundColor: Colors.red,
+          backgroundColor: AvisoColor.error,
         ),
       );
     } catch (e) {
@@ -50,7 +51,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('No se pudo conectar con el servidor'),
-          backgroundColor: Colors.red,
+          backgroundColor: AvisoColor.error,
         ),
       );
     } finally {

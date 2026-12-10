@@ -58,6 +58,9 @@ class AppLocalizations {
       'tab_hired': 'Contratados',
       'no_requests_title': 'Sin solicitudes',
       'no_hired_title': 'Sin servicios contratados',
+      'no_hired_body': 'Aquí verás los trabajos que un aliado haga para ti.',
+      'no_requests_body':
+          'Publica lo que necesitas y los aliados te encontrarán.',
       'publish_request_btn': 'Publicar solicitud',
       'no_conversations_title': 'Aún no tienes conversaciones',
       'no_conversations_body':
@@ -610,6 +613,8 @@ class AppLocalizations {
       'tab_hired': 'Hired',
       'no_requests_title': 'No requests',
       'no_hired_title': 'No hired services',
+      'no_hired_body': 'Jobs an ally does for you will show up here.',
+      'no_requests_body': 'Post what you need and allies will find you.',
       'publish_request_btn': 'Post a request',
       'no_conversations_title': 'No conversations yet',
       'no_conversations_body':

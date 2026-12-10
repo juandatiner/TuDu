@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/avisos.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/api.dart';
 
@@ -154,16 +155,7 @@ class ThemeProvider with ChangeNotifier {
         selectedItemColor: Colors.blue,
         unselectedItemColor: Colors.grey,
       ),
-      snackBarTheme: SnackBarThemeData(
-        backgroundColor: Colors.red,
-        contentTextStyle: const TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.w500,
-          color: Colors.white,
-        ),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      ),
+      snackBarTheme: temaAvisos,
       inputDecorationTheme: InputDecorationTheme(
         fillColor: lightCardBg,
         filled: true,
@@ -220,16 +212,7 @@ class ThemeProvider with ChangeNotifier {
         selectedItemColor: Colors.blue,
         unselectedItemColor: Colors.grey[600],
       ),
-      snackBarTheme: SnackBarThemeData(
-        backgroundColor: Colors.red,
-        contentTextStyle: const TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.w500,
-          color: Colors.white,
-        ),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      ),
+      snackBarTheme: temaAvisos,
       inputDecorationTheme: InputDecorationTheme(
         fillColor: darkCardBg,
         filled: true,

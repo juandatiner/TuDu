@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:admin/widgets/avisos.dart';
 
 import '../config.dart';
 import '../services/admin_api.dart';
@@ -108,7 +109,7 @@ class _ServiciosCatalogoScreenState extends State<ServiciosCatalogoScreen> {
       await CategoriasAdminApi.crear(nombre);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Categoría "$nombre" creada'), backgroundColor: Config.primaryColor),
+        SnackBar(content: Text('Categoría "$nombre" creada'), backgroundColor: AvisoColor.exito),
       );
       _nuevaCategoriaController.clear();
       setState(() {
@@ -119,7 +120,7 @@ class _ServiciosCatalogoScreenState extends State<ServiciosCatalogoScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No se pudo crear la categoría'), backgroundColor: Colors.red),
+        const SnackBar(content: Text('No se pudo crear la categoría'), backgroundColor: AvisoColor.error),
       );
     } finally {
       if (mounted) setState(() => _creandoCategoria = false);

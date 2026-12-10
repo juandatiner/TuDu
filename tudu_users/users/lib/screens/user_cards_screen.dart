@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:users/widgets/avisos.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
@@ -186,7 +187,7 @@ class _MyCardsScreenState extends State<MyCardsScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(AppLocalizations.of(context)!.t('card_saved')),
-          backgroundColor: const Color(0xFF78BF32),
+          backgroundColor: AvisoColor.exito,
         ),
       );
     } catch (e) {
@@ -196,7 +197,7 @@ class _MyCardsScreenState extends State<MyCardsScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(AppLocalizations.of(context)!.t('error_saving_card')),
-          backgroundColor: Colors.red,
+          backgroundColor: AvisoColor.error,
         ),
       );
     }
@@ -337,7 +338,7 @@ class _MyCardsScreenState extends State<MyCardsScreen>
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(loc.t('card_deleted')),
-              backgroundColor: const Color(0xFF78BF32),
+              backgroundColor: AvisoColor.exito,
             ),
           );
         }
@@ -352,7 +353,7 @@ class _MyCardsScreenState extends State<MyCardsScreen>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(loc.t('error_saving_card')),
-            backgroundColor: Colors.red,
+            backgroundColor: AvisoColor.error,
           ),
         );
       }
@@ -385,7 +386,7 @@ class _MyCardsScreenState extends State<MyCardsScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(loc.t('max_cards_reached')),
-          backgroundColor: Colors.red,
+          backgroundColor: AvisoColor.error,
           duration: const Duration(seconds: 4),
         ),
       );

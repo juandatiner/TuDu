@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:allies/widgets/avisos.dart';
 
 import '../l10n/app_localizations.dart';
 
@@ -260,16 +261,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          msg,
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w500,
-            color: Colors.white,
-          ),
+          msg
         ),
-        backgroundColor: isError ? Colors.red : _brandColor,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        backgroundColor: isError ? AvisoColor.error : AvisoColor.exito,
       ),
     );
   }

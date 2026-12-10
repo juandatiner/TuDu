@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:users/widgets/avisos.dart';
 import '../l10n/app_localizations.dart';
 import '../services/auth_api.dart';
 import '../widgets/contador_campo.dart';
@@ -167,7 +168,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(context.tr('otp_connection_error')),
-          backgroundColor: Colors.red,
+          backgroundColor: AvisoColor.error,
         ),
       );
     } finally {

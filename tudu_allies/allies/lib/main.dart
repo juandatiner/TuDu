@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'widgets/avisos.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
@@ -42,6 +43,7 @@ class MyApp extends StatelessWidget {
       title: 'TuDu Aliados',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
+        snackBarTheme: temaAvisos,
         colorScheme: const ColorScheme.light(
           primary: Color(0xFF78BF32),
           secondary: Color(0xFF78BF32),
@@ -59,17 +61,6 @@ class MyApp extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
             borderSide: const BorderSide(color: Color(0xFFF44336), width: 2),
           ),
-        ),
-        snackBarTheme: SnackBarThemeData(
-          backgroundColor: Colors.red,
-          contentTextStyle: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w500,
-            color: Colors.white,
-          ),
-          behavior: SnackBarBehavior.floating,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
       ),
       // El idioma sale del dispositivo: antes estaba fijado a español y en un

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:allies/widgets/avisos.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../l10n/app_localizations.dart';
@@ -71,7 +72,7 @@ class _ServiceFixScreenState extends State<ServiceFixScreen> with CameraCaptureM
       noRepetirDe: _fotos,
       onRepetida: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(context.tr('photo_duplicated')),
-        backgroundColor: Colors.red,
+        backgroundColor: AvisoColor.error,
       )),
       onListo: (f) {
         _fotos.add(f);
@@ -122,7 +123,7 @@ class _ServiceFixScreenState extends State<ServiceFixScreen> with CameraCaptureM
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(context.tr('service_suggested')),
-        backgroundColor: _brandColor,
+        backgroundColor: AvisoColor.exito,
       ));
       Navigator.pop(context, true);
     } catch (e) {
@@ -130,7 +131,7 @@ class _ServiceFixScreenState extends State<ServiceFixScreen> with CameraCaptureM
       setState(() => _enviando = false);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(_mensajeError(e)),
-        backgroundColor: Colors.red,
+        backgroundColor: AvisoColor.error,
       ));
     }
   }

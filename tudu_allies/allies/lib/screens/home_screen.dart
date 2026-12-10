@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:allies/widgets/avisos.dart';
 
 import '../l10n/app_localizations.dart';
 import '../services/auth_store.dart';
@@ -252,14 +253,14 @@ class _InicioTabState extends State<_InicioTab> {
       await ServicioApi.asignar(solicitud['id'], widget.allyEmail);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Solicitud aceptada'), backgroundColor: _brandColor),
+        const SnackBar(content: Text('Solicitud aceptada'), backgroundColor: AvisoColor.exito),
       );
       _cargar();
     } catch (e) {
       if (!mounted) return;
       final mensaje = e is ApiException ? e.message : 'No se pudo aceptar la solicitud';
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(mensaje), backgroundColor: Colors.red),
+        SnackBar(content: Text(mensaje), backgroundColor: AvisoColor.error),
       );
       setState(() => _aceptando = null);
     }
@@ -1051,9 +1052,7 @@ class _PerfilTabState extends State<_PerfilTab> {
   void _avisar(String mensaje, {bool esError = false}) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(mensaje),
-      backgroundColor: esError ? Colors.red : _brandColor,
-      behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      backgroundColor: esError ? AvisoColor.error : AvisoColor.exito,
     ));
   }
 

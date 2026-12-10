@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:users/widgets/avisos.dart';
 import 'package:provider/provider.dart';
 import '../providers/theme_provider.dart';
 import '../providers/language_provider.dart';
@@ -91,11 +92,7 @@ class _LanguageScreenState extends State<LanguageScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(loc.translate('language_changed')),
-          backgroundColor: ThemeProvider.primaryColor,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
+          backgroundColor: AvisoColor.exito,
           duration: const Duration(seconds: 2),
         ),
       );

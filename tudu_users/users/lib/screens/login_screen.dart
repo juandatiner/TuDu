@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:users/widgets/avisos.dart';
 
 import '../l10n/app_localizations.dart';
 import 'package:flutter/foundation.dart';
@@ -54,7 +55,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(context.tr('enter_email_prompt')),
-            backgroundColor: Colors.red,
+            backgroundColor: AvisoColor.error,
           ),
         );
         return;
@@ -108,7 +109,7 @@ class _LoginScreenState extends State<LoginScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(context.tr('otp_connection_error')),
-              backgroundColor: Colors.red,
+              backgroundColor: AvisoColor.error,
             ),
           );
         }
@@ -130,7 +131,7 @@ class _LoginScreenState extends State<LoginScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('$provider - ${context.tr('social_soon')}'),
-        backgroundColor: Colors.blue,
+        backgroundColor: AvisoColor.info,
       ),
     );
   }

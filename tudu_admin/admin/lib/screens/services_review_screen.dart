@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:admin/widgets/avisos.dart';
 
 import '../config.dart';
 import '../services/api.dart';
@@ -585,7 +586,7 @@ class _DetalleServicioScreenState extends State<_DetalleServicioScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(estado == 'approved' ? 'Servicio aprobado' : 'Servicio rechazado'),
-          backgroundColor: estado == 'approved' ? Colors.green : Colors.red,
+          backgroundColor: estado == 'approved' ? AvisoColor.exito : AvisoColor.error,
         ),
       );
       Navigator.pop(context, true);
@@ -593,12 +594,12 @@ class _DetalleServicioScreenState extends State<_DetalleServicioScreen> {
       if (!mounted) return;
       setState(() => _enviando = false);
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(e.message), backgroundColor: Colors.red));
+          .showSnackBar(SnackBar(content: Text(e.message), backgroundColor: AvisoColor.error));
     } catch (e) {
       if (!mounted) return;
       setState(() => _enviando = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No se pudo guardar la revisión'), backgroundColor: Colors.red),
+        const SnackBar(content: Text('No se pudo guardar la revisión'), backgroundColor: AvisoColor.error),
       );
     }
   }
@@ -606,7 +607,7 @@ class _DetalleServicioScreenState extends State<_DetalleServicioScreen> {
   void _avisar(String mensaje, {bool esError = false}) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(mensaje),
-      backgroundColor: esError ? Colors.red : Colors.green,
+      backgroundColor: esError ? AvisoColor.error : AvisoColor.exito,
     ));
   }
 
@@ -681,7 +682,7 @@ class _DetalleServicioScreenState extends State<_DetalleServicioScreen> {
                 if (texto.isEmpty || seleccionados.isEmpty) {
                   ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(
                     content: Text('Marcá al menos un campo y escribí el motivo'),
-                    backgroundColor: Colors.red,
+                    backgroundColor: AvisoColor.error,
                   ));
                   return;
                 }

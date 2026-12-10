@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:admin/widgets/avisos.dart';
 
 import '../config.dart';
 import '../services/api.dart';
@@ -361,7 +362,7 @@ class _DetalleKycScreenState extends State<_DetalleKycScreen> {
           content: Text(estado == 'approved'
               ? 'Aliado aprobado'
               : 'Verificación rechazada'),
-          backgroundColor: estado == 'approved' ? Colors.green : Colors.red,
+          backgroundColor: estado == 'approved' ? AvisoColor.exito : AvisoColor.error,
         ),
       );
       Navigator.pop(context, true);
@@ -369,7 +370,7 @@ class _DetalleKycScreenState extends State<_DetalleKycScreen> {
       if (!mounted) return;
       setState(() => _enviando = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message), backgroundColor: Colors.red),
+        SnackBar(content: Text(e.message), backgroundColor: AvisoColor.error),
       );
     } catch (e) {
       if (!mounted) return;
@@ -377,7 +378,7 @@ class _DetalleKycScreenState extends State<_DetalleKycScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('No se pudo guardar la revisión'),
-          backgroundColor: Colors.red,
+          backgroundColor: AvisoColor.error,
         ),
       );
     }

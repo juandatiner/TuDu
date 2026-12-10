@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:users/widgets/avisos.dart';
 import 'package:flutter/cupertino.dart';
 import 'dart:convert';
 import 'dart:io';
@@ -370,7 +371,7 @@ class _MyDataScreenState extends State<MyDataScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(loc.t('data_updated_success')),
-          backgroundColor: const Color(0xFF78BF32),
+          backgroundColor: AvisoColor.exito,
         ),
       );
       Navigator.pop(context, true); // true indica que hubo cambios
@@ -382,7 +383,7 @@ class _MyDataScreenState extends State<MyDataScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(e.message),
-          backgroundColor: Colors.red,
+          backgroundColor: AvisoColor.error,
         ),
       );
     } catch (e) {
@@ -393,7 +394,7 @@ class _MyDataScreenState extends State<MyDataScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(loc.t('error_connection')),
-          backgroundColor: Colors.red,
+          backgroundColor: AvisoColor.error,
         ),
       );
     }
@@ -858,7 +859,7 @@ class _MyDataScreenState extends State<MyDataScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(loc.t('image_too_heavy')),
-            backgroundColor: Colors.red,
+            backgroundColor: AvisoColor.error,
           ),
         );
         return;
@@ -871,7 +872,7 @@ class _MyDataScreenState extends State<MyDataScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(loc.t('image_too_large')),
-            backgroundColor: Colors.red,
+            backgroundColor: AvisoColor.error,
           ),
         );
         return;
@@ -892,7 +893,7 @@ class _MyDataScreenState extends State<MyDataScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(loc.t('same_photo_selected')),
-              backgroundColor: Colors.orange,
+              backgroundColor: AvisoColor.alerta,
             ),
           );
           return;
@@ -912,9 +913,8 @@ class _MyDataScreenState extends State<MyDataScreen> {
             SnackBar(
               content: Text(
                   'Solicitud de cambio de foto enviada. Esperando aprobación'),
-              backgroundColor: const Color(0xFF78BF32),
+              backgroundColor: AvisoColor.exito,
               duration: const Duration(seconds: 3),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             ),
           );
         }
@@ -923,7 +923,7 @@ class _MyDataScreenState extends State<MyDataScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(e.message),
-            backgroundColor: Colors.red,
+            backgroundColor: AvisoColor.error,
           ),
         );
       } catch (e) {
@@ -931,7 +931,7 @@ class _MyDataScreenState extends State<MyDataScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(loc.t('error_connection')),
-            backgroundColor: Colors.red,
+            backgroundColor: AvisoColor.error,
           ),
         );
       }

@@ -43,12 +43,7 @@ class _UserServicesScreenState extends State<UserServicesScreen>
   // el añadido: lo que publicaste para que los aliados te encuentren.
   static const int _contratados = 0;
   static const int _solicitudes = 1;
-  int _pestanaElegida = _contratados;
-
-  /// Si no hay solicitudes no hay selector: siempre se ve Contratados
-  /// (también si se borra la última solicitud estando en esa pestaña).
-  int get _pestana => _hayPestanas ? _pestanaElegida : _contratados;
-  bool get _hayPestanas => _totalSolicitudes > 0;
+  int _pestana = _contratados;
 
   List<ServiceInSearch> get _enPestana => _userServices
       .where((s) => s.assigned == (_pestana == _contratados))
@@ -82,7 +77,7 @@ class _UserServicesScreenState extends State<UserServicesScreen>
   void _cambiarPestana(int pestana) {
     if (pestana == _pestana) return;
     setState(() {
-      _pestanaElegida = pestana;
+      _pestana = pestana;
       _selectedStatusFilter = null; // los estados de una pestaña no aplican a la otra
     });
     _applyFilters();
@@ -451,10 +446,10 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                 padding: const EdgeInsets.fromLTRB(16.0, 12.0, 16.0, 12.0),
                 child: Column(
                   children: [
-                    if (_hayPestanas) ...[
-                      _buildPestanas(themeProvider),
-                      const SizedBox(height: 12),
-                    ],
+                    // Siempre visibles, también vacías: Solicitudes vacía
+                    // invita a publicar.
+                    _buildPestanas(themeProvider),
+                    const SizedBox(height: 12),
                     // Fila con filtros/barra de búsqueda y botones
                     Row(
                       children: [
@@ -1011,6 +1006,22 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                                     color: themeProvider.textColor,
                                   ),
                                   textAlign: TextAlign.center,
+                                ),
+                                const SizedBox(height: 8),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 40),
+                                  child: Text(
+                                    context.tr(_pestana == _contratados
+                                        ? 'no_hired_body'
+                                        : 'no_requests_body'),
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      height: 1.4,
+                                      color: themeProvider.secondaryTextColor,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
                                 ),
                                 const SizedBox(height: 28),
                                 ElevatedButton(

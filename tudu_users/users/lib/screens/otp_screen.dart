@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:users/widgets/avisos.dart';
 import 'package:provider/provider.dart';
 import 'dart:async';
 import '../l10n/app_localizations.dart';
@@ -103,7 +104,7 @@ class _OtpScreenState extends State<OtpScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(context.tr('otp_incomplete')),
-          backgroundColor: Colors.red,
+          backgroundColor: AvisoColor.error,
         ),
       );
       return;
@@ -129,7 +130,7 @@ class _OtpScreenState extends State<OtpScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(e.message),
-          backgroundColor: Colors.red,
+          backgroundColor: AvisoColor.error,
         ),
       );
     } catch (e) {
@@ -137,7 +138,7 @@ class _OtpScreenState extends State<OtpScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(context.tr('otp_connection_error')),
-          backgroundColor: Colors.red,
+          backgroundColor: AvisoColor.error,
         ),
       );
     } finally {
@@ -165,7 +166,7 @@ class _OtpScreenState extends State<OtpScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(context.tr('otp_resent')),
-          backgroundColor: Colors.green,
+          backgroundColor: AvisoColor.exito,
         ),
       );
       _startResendTimer();
@@ -174,7 +175,7 @@ class _OtpScreenState extends State<OtpScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(context.tr('otp_connection_error')),
-          backgroundColor: Colors.red,
+          backgroundColor: AvisoColor.error,
         ),
       );
       setState(() {
