@@ -1012,17 +1012,7 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                                   ),
                                   textAlign: TextAlign.center,
                                 ),
-                                const SizedBox(height: 10),
-                                Text(
-                                  context.tr(_pestana == _contratados
-                                      ? 'no_hired_body'
-                                      : 'no_requests_body'),
-                                  style: TextStyle(
-                                      fontSize: 14,
-                                      color: themeProvider.secondaryTextColor),
-                                  textAlign: TextAlign.center,
-                                ),
-                                const SizedBox(height: 40),
+                                const SizedBox(height: 28),
                                 ElevatedButton(
                                   // Contratados: la acción principal es buscar
                                   // un aliado. Solicitudes: publicar una.
@@ -1051,21 +1041,6 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                                     ),
                                   ),
                                 ),
-                                // Desde Contratados, publicar queda como
-                                // alternativa secundaria.
-                                if (_pestana == _contratados) ...[
-                                  const SizedBox(height: 12),
-                                  TextButton(
-                                    onPressed: _publicarSolicitud,
-                                    child: Text(
-                                      context.tr('or_publish_request'),
-                                      style: const TextStyle(
-                                        color: ThemeProvider.primaryColor,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                ],
                               ],
                             ),
                           )
@@ -1366,36 +1341,20 @@ class _UserServicesScreenState extends State<UserServicesScreen>
       );
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: themeProvider.cardBgColor,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Row(
-            children: [
-              pestana(_contratados, 'tab_hired', _totalContratados,
-                  Icons.handshake_outlined),
-              pestana(_solicitudes, 'tab_requests', _totalSolicitudes,
-                  Icons.campaign_outlined),
-            ],
-          ),
-        ),
-        // Una línea que dice qué hay en la pestaña activa.
-        Padding(
-          padding: const EdgeInsets.fromLTRB(6, 8, 6, 0),
-          child: Text(
-            context.tr(_pestana == _contratados ? 'hired_desc' : 'requests_desc'),
-            style: TextStyle(
-              fontSize: 13,
-              color: themeProvider.secondaryTextColor,
-            ),
-          ),
-        ),
-      ],
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: themeProvider.cardBgColor,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          pestana(_contratados, 'tab_hired', _totalContratados,
+              Icons.handshake_outlined),
+          pestana(_solicitudes, 'tab_requests', _totalSolicitudes,
+              Icons.campaign_outlined),
+        ],
+      ),
     );
   }
 
