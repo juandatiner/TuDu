@@ -11,6 +11,7 @@ import '../services/auth_store.dart';
 import '../services/user_api.dart';
 import '../services/session_service.dart';
 import '../l10n/app_localizations.dart';
+import 'messages_screen.dart';
 import 'all_services_screen.dart';
 import 'allies_by_service_screen.dart';
 import 'publish_service_screen.dart';
@@ -463,15 +464,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   void _onItemTapped(int index) async {
     if (index == 1) {
-      // Mensajes todavía no existe: se avisa y la pestaña no cambia. Antes se
-      // marcaba "Mensajes" pero seguía viéndose la pantalla anterior.
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-            SnackBar(
-              content: Text(context.tr('messages_coming_soon')),
-              backgroundColor: const Color(0xFF595959), // informativo, no error
-            ));
+      await Navigator.push(
+        context,
+        PageRouteBuilder(
+          pageBuilder: (context, animation, secondaryAnimation) =>
+              MessagesScreen(userEmail: widget.userEmail),
+          transitionsBuilder: (context, animation, secondaryAnimation, child) =>
+              FadeTransition(opacity: animation, child: child),
+          transitionDuration: const Duration(milliseconds: 300),
+        ),
+      );
       return;
     }
     setState(() {

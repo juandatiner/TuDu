@@ -8,6 +8,7 @@ import '../providers/user_avatar_provider.dart';
 import '../services/session_service.dart';
 import '../l10n/app_localizations.dart';
 import 'user_services_screen.dart';
+import 'messages_screen.dart';
 import 'user_personal_data_screen.dart';
 import 'user_addresses_screen.dart';
 import 'user_cards_screen.dart';
@@ -319,15 +320,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
       // Inicio: Volver a la pantalla principal sin apilar múltiples instancias
       Navigator.popUntil(context, (route) => route.isFirst);
     } else if (index == 1) {
-      // Mensajes todavía no existe: se avisa y la pestaña no cambia. Antes se
-      // marcaba "Mensajes" pero seguía viéndose la pantalla anterior.
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-            SnackBar(
-              content: Text(context.tr('messages_coming_soon')),
-              backgroundColor: const Color(0xFF595959), // informativo, no error
-            ));
+      Navigator.pushReplacement(
+        context,
+        PageRouteBuilder(
+          pageBuilder: (context, animation, secondaryAnimation) =>
+              MessagesScreen(userEmail: widget.userEmail),
+          transitionsBuilder: (context, animation, secondaryAnimation, child) =>
+              FadeTransition(opacity: animation, child: child),
+          transitionDuration: const Duration(milliseconds: 300),
+        ),
+      );
     } else if (index == 2) {
       // Servicios
       Navigator.pushReplacement(

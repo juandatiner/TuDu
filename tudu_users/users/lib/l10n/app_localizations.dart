@@ -54,8 +54,10 @@ class AppLocalizations {
       'welcome_start': 'Empezar',
       'upload_marked_documents': 'Sube los documentos marcados en rojo',
       'tap_to_add': 'Toca para agregar',
-      'messages_coming_soon':
-          'Los mensajes llegan muy pronto. Te avisaremos cuando estén listos.',
+      'no_conversations_title': 'Aún no tienes conversaciones',
+      'no_conversations_body':
+          'Busca un aliado para tu servicio y aquí verás tus chats con él.',
+      'find_allies_btn': 'Buscar aliados',
       'support_soon_title': '¿Tienes un problema?',
       'support_soon_body':
           'Muy pronto podrás escribirle directo a nuestro equipo de soporte desde aquí.',
@@ -599,8 +601,10 @@ class AppLocalizations {
       'welcome_start': 'Get started',
       'upload_marked_documents': 'Upload the documents marked in red',
       'tap_to_add': 'Tap to add',
-      'messages_coming_soon':
-          "Messages are coming very soon. We'll let you know when they're ready.",
+      'no_conversations_title': 'No conversations yet',
+      'no_conversations_body':
+          'Find an ally for your service and your chats with them will show up here.',
+      'find_allies_btn': 'Find allies',
       'support_soon_title': 'Having a problem?',
       'support_soon_body':
           'Soon you will be able to message our support team directly from here.',
