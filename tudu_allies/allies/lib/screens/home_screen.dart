@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import 'package:socket_io_client/socket_io_client.dart' as io;
 import '../services/session_service.dart';
 import '../services/ally_api.dart';
+import '../services/ally_routing.dart';
 import '../services/api.dart';
 import '../config.dart';
 import 'login_screen.dart';
@@ -75,6 +76,11 @@ class _AllyHomeScreenState extends State<AllyHomeScreen> {
             'device': sessionService.deviceInfo ?? '{}',
             'device_id': sessionService.deviceId,
           })
+          // Conexión nueva siempre: socket_io_client reutiliza la de la misma
+          // URL, y tras cerrar sesión y entrar con otra cuenta seguía
+          // autenticada con el token de la anterior.
+          .enableForceNew()
+          .enableForceNew()
           .enableAutoConnect()
           .build(),
     );
@@ -87,6 +93,13 @@ class _AllyHomeScreenState extends State<AllyHomeScreen> {
       debugPrint('Socket de aliados rechazado: $e');
     });
 
+    // El admin aprobó o rechazó la cédula: el backend avisa por socket. Antes
+    // nadie escuchaba este evento y el aliado seguía viendo «Estamos
+    // verificando tu cuenta» hasta cerrar y abrir la app. Se recalcula el
+    // destino: un rechazo lleva a corregir documentos con el motivo, una
+    // aprobación deja el Home sin el aviso.
+    _socket.on('kycUpdated', (_) => _alCambiarKyc());
+
     _socket.onDisconnect((_) {
       debugPrint('Desconectado del servidor de sockets');
     });
@@ -97,6 +110,15 @@ class _AllyHomeScreenState extends State<AllyHomeScreen> {
   /// El evento lo emite el backend de users a todos los conectados, así que hay
   /// que filtrar: solo interesa el de este aliado (`owner_role: 'ally'` y su
   /// propio correo).
+  Future<void> _alCambiarKyc() async {
+    final destino = await AllyRouting.resolveDestination(widget.allyEmail);
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => destino),
+      (_) => false,
+    );
+  }
+
   void _conectarSocketFotos() {
     final sessionService = Provider.of<SessionService>(context, listen: false);
 

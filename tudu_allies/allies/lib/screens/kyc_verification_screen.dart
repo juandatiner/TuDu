@@ -9,7 +9,7 @@ import 'dart:io';
 import 'dart:convert';
 import '../services/ally_api.dart';
 import 'registration_screen.dart';
-import 'service_setup_screen.dart';
+import '../services/ally_routing.dart';
 
 class KycVerificationScreen extends StatefulWidget {
   final String email;
@@ -130,31 +130,27 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
         selfie: selfieB64,
       );
 
+      // El siguiente paso lo decide el backend: la primera vez sigue el perfil
+      // comercial (o el servicio); si el aliado reenvía tras un rechazo y ya
+      // tenía todo, vuelve al Home a esperar. Antes siempre iba a «Tu servicio
+      // estrella» y le pedía crear otra vez un servicio que ya existía.
+      final destino = await AllyRouting.resolveDestination(widget.email);
       if (!mounted) return;
-
-      // Sea cual sea la respuesta del servidor, dejamos seguir al aliado
-      // La verificación la revisará el admin más tarde
       Navigator.pushReplacement(
         context,
         PageRouteBuilder(
-          pageBuilder: (_, __, ___) => ServiceSetupScreen(email: widget.email),
+          pageBuilder: (_, __, ___) => destino,
           transitionsBuilder: (_, animation, __, child) =>
               FadeTransition(opacity: animation, child: child),
           transitionDuration: const Duration(milliseconds: 300),
         ),
       );
     } catch (e) {
-      // Si hay error de red, igual dejamos continuar (modo optimista)
+      // Antes se dejaba seguir igual («modo optimista»): los documentos no
+      // llegaban y el aliado quedaba esperando una revisión que nunca iba a
+      // existir. Ahora se queda acá con las fotos puestas para reintentar.
       if (!mounted) return;
-      Navigator.pushReplacement(
-        context,
-        PageRouteBuilder(
-          pageBuilder: (_, __, ___) => ServiceSetupScreen(email: widget.email),
-          transitionsBuilder: (_, animation, __, child) =>
-              FadeTransition(opacity: animation, child: child),
-          transitionDuration: const Duration(milliseconds: 300),
-        ),
-      );
+      setState(() => _avisoGeneral = context.tr('connection_error_check'));
     } finally {
       if (mounted) setState(() => _isUploading = false);
     }
