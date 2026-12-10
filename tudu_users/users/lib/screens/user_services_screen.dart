@@ -8,6 +8,7 @@ import '../l10n/app_localizations.dart';
 import 'all_services_screen.dart';
 import 'service_detail_screen.dart';
 import 'profile_screen.dart';
+import 'publish_service_screen.dart';
 import 'messages_screen.dart';
 
 class UserServicesScreen extends StatefulWidget {
@@ -37,20 +38,51 @@ class _UserServicesScreenState extends State<UserServicesScreen>
   // Navegación
   int _selectedIndex = 2; // Servicios es el índice 2
 
-  // Pestañas: 0 = Solicitudes (publicadas, esperando aliado),
-  //           1 = Contratados (un aliado ya los tomó).
-  int _pestana = 0;
+  // Pestañas. Contratados va primero y es la que abre por defecto: es lo
+  // principal (trabajos que un aliado está haciendo para ti). Solicitudes es
+  // el añadido: lo que publicaste para que los aliados te encuentren.
+  static const int _contratados = 0;
+  static const int _solicitudes = 1;
+  int _pestanaElegida = _contratados;
 
-  List<ServiceInSearch> get _enPestana =>
-      _userServices.where((s) => s.assigned == (_pestana == 1)).toList();
+  /// Si no hay solicitudes no hay selector: siempre se ve Contratados
+  /// (también si se borra la última solicitud estando en esa pestaña).
+  int get _pestana => _hayPestanas ? _pestanaElegida : _contratados;
+  bool get _hayPestanas => _totalSolicitudes > 0;
+
+  List<ServiceInSearch> get _enPestana => _userServices
+      .where((s) => s.assigned == (_pestana == _contratados))
+      .toList();
 
   int get _totalSolicitudes => _userServices.where((s) => !s.assigned).length;
   int get _totalContratados => _userServices.where((s) => s.assigned).length;
 
+  void _irACatalogo() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AllServicesScreen(
+          services: _services,
+          userEmail: widget.userEmail,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _publicarSolicitud() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => PublishServiceScreen(userEmail: widget.userEmail),
+      ),
+    );
+    if (mounted) _fetchUserServices();
+  }
+
   void _cambiarPestana(int pestana) {
     if (pestana == _pestana) return;
     setState(() {
-      _pestana = pestana;
+      _pestanaElegida = pestana;
       _selectedStatusFilter = null; // los estados de una pestaña no aplican a la otra
     });
     _applyFilters();
@@ -419,8 +451,10 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                 padding: const EdgeInsets.fromLTRB(16.0, 12.0, 16.0, 12.0),
                 child: Column(
                   children: [
-                    _buildPestanas(themeProvider),
-                    const SizedBox(height: 12),
+                    if (_hayPestanas) ...[
+                      _buildPestanas(themeProvider),
+                      const SizedBox(height: 12),
+                    ],
                     // Fila con filtros/barra de búsqueda y botones
                     Row(
                       children: [
@@ -960,15 +994,17 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Icon(
-                                  Icons.search_off,
+                                  _pestana == _contratados
+                                      ? Icons.handshake_outlined
+                                      : Icons.campaign_outlined,
                                   size: 80,
                                   color: themeProvider.secondaryTextColor,
                                 ),
                                 const SizedBox(height: 20),
                                 Text(
-                                  context.tr(_pestana == 0
-                                      ? 'no_requests_title'
-                                      : 'no_hired_title'),
+                                  context.tr(_pestana == _contratados
+                                      ? 'no_hired_title'
+                                      : 'no_requests_title'),
                                   style: TextStyle(
                                     fontSize: 20,
                                     fontWeight: FontWeight.bold,
@@ -978,9 +1014,9 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                                 ),
                                 const SizedBox(height: 10),
                                 Text(
-                                  context.tr(_pestana == 0
-                                      ? 'search_or_publish'
-                                      : 'no_hired_body'),
+                                  context.tr(_pestana == _contratados
+                                      ? 'no_hired_body'
+                                      : 'no_requests_body'),
                                   style: TextStyle(
                                       fontSize: 14,
                                       color: themeProvider.secondaryTextColor),
@@ -988,17 +1024,11 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                                 ),
                                 const SizedBox(height: 40),
                                 ElevatedButton(
-                                  onPressed: () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) => AllServicesScreen(
-                                          services: _services,
-                                          userEmail: widget.userEmail,
-                                        ),
-                                      ),
-                                    );
-                                  },
+                                  // Contratados: la acción principal es buscar
+                                  // un aliado. Solicitudes: publicar una.
+                                  onPressed: _pestana == _contratados
+                                      ? _irACatalogo
+                                      : _publicarSolicitud,
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: const Color(0xFF78BF32),
                                     foregroundColor: Colors.white,
@@ -1012,15 +1042,30 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                                     elevation: 5,
                                   ),
                                   child: Text(
-                                    AppLocalizations.of(context)?.translate(
-                                            'search_services_btn') ??
-                                        'Buscar Servicios',
+                                    context.tr(_pestana == _contratados
+                                        ? 'find_allies_btn'
+                                        : 'publish_request_btn'),
                                     style: const TextStyle(
                                       fontSize: 18,
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
                                 ),
+                                // Desde Contratados, publicar queda como
+                                // alternativa secundaria.
+                                if (_pestana == _contratados) ...[
+                                  const SizedBox(height: 12),
+                                  TextButton(
+                                    onPressed: _publicarSolicitud,
+                                    child: Text(
+                                      context.tr('or_publish_request'),
+                                      style: const TextStyle(
+                                        color: ThemeProvider.primaryColor,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ],
                             ),
                           )
@@ -1321,18 +1366,36 @@ class _UserServicesScreenState extends State<UserServicesScreen>
       );
     }
 
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: themeProvider.cardBgColor,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          pestana(0, 'tab_requests', _totalSolicitudes, Icons.campaign_outlined),
-          pestana(1, 'tab_hired', _totalContratados, Icons.handshake_outlined),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: themeProvider.cardBgColor,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Row(
+            children: [
+              pestana(_contratados, 'tab_hired', _totalContratados,
+                  Icons.handshake_outlined),
+              pestana(_solicitudes, 'tab_requests', _totalSolicitudes,
+                  Icons.campaign_outlined),
+            ],
+          ),
+        ),
+        // Una línea que dice qué hay en la pestaña activa.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(6, 8, 6, 0),
+          child: Text(
+            context.tr(_pestana == _contratados ? 'hired_desc' : 'requests_desc'),
+            style: TextStyle(
+              fontSize: 13,
+              color: themeProvider.secondaryTextColor,
+            ),
+          ),
+        ),
+      ],
     );
   }
 

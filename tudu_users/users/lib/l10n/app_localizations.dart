@@ -59,7 +59,14 @@ class AppLocalizations {
       'no_requests_title': 'Aún no has publicado solicitudes',
       'no_hired_title': 'Aún no has contratado servicios',
       'no_hired_body':
-          'Cuando un aliado tome una de tus solicitudes, la verás aquí.',
+          'Busca un aliado para lo que necesitas. Los trabajos que hagan para ti aparecerán aquí.',
+      'no_requests_body':
+          'Publica lo que necesitas y deja que los aliados te encuentren.',
+      'hired_desc': 'Trabajos que un aliado está haciendo para ti.',
+      'requests_desc':
+          'Lo que publicaste para que los aliados te encuentren. Cuando uno lo tome, pasa a Contratados.',
+      'publish_request_btn': 'Publicar solicitud',
+      'or_publish_request': 'o publica una solicitud',
       'no_conversations_title': 'Aún no tienes conversaciones',
       'no_conversations_body':
           'Busca un aliado para tu servicio y aquí verás tus chats con él.',
@@ -612,7 +619,14 @@ class AppLocalizations {
       'no_requests_title': "You haven't posted any requests yet",
       'no_hired_title': "You haven't hired any services yet",
       'no_hired_body':
-          'When an ally takes one of your requests, it will show up here.',
+          'Find an ally for what you need. The jobs they do for you will show up here.',
+      'no_requests_body':
+          'Post what you need and let allies find you.',
+      'hired_desc': 'Jobs an ally is doing for you.',
+      'requests_desc':
+          'What you posted so allies can find you. Once one takes it, it moves to Hired.',
+      'publish_request_btn': 'Post a request',
+      'or_publish_request': 'or post a request',
       'no_conversations_title': 'No conversations yet',
       'no_conversations_body':
           'Find an ally for your service and your chats with them will show up here.',
