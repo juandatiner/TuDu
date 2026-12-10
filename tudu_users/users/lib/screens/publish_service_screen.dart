@@ -510,6 +510,12 @@ class _PublishServiceScreenState extends State<PublishServiceScreen> {
             ),
             const SizedBox(height: 6),
             Row(
+              // Key estable: cuando aparecen los mensajes de error arriba, la
+              // Column cambia de forma y sin key Flutter recreaba esta fila.
+              // Las ruedas nuevas se pegaban al mismo controller antes de que
+              // las viejas se soltaran ("multiple scroll views attached") y
+              // quedaban en blanco.
+              key: const ValueKey('selector_tiempo'),
               children: [
                 Expanded(
                   flex: 1,

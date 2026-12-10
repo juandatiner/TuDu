@@ -462,6 +462,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   void _onItemTapped(int index) async {
+    if (index == 1) {
+      // Mensajes todavía no existe: se avisa y la pestaña no cambia. Antes se
+      // marcaba "Mensajes" pero seguía viéndose la pantalla anterior.
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+            SnackBar(
+              content: Text(context.tr('messages_coming_soon')),
+              backgroundColor: const Color(0xFF595959), // informativo, no error
+            ));
+      return;
+    }
     setState(() {
       _selectedIndex = index;
     });

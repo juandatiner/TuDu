@@ -319,10 +319,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
       // Inicio: Volver a la pantalla principal sin apilar múltiples instancias
       Navigator.popUntil(context, (route) => route.isFirst);
     } else if (index == 1) {
-      // Mensajes - por implementar
-      setState(() {
-        _selectedIndex = index;
-      });
+      // Mensajes todavía no existe: se avisa y la pestaña no cambia. Antes se
+      // marcaba "Mensajes" pero seguía viéndose la pantalla anterior.
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+            SnackBar(
+              content: Text(context.tr('messages_coming_soon')),
+              backgroundColor: const Color(0xFF595959), // informativo, no error
+            ));
     } else if (index == 2) {
       // Servicios
       Navigator.pushReplacement(
@@ -475,9 +480,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       context: context,
                       icon: Icons.support_agent,
                       label: loc.translate('support'),
-                      onTap: () {
-                        // Sin funcionalidad por ahora
-                      },
+                      // Todavía no hay canal de soporte: mismo aviso que en
+                      // la verificación de identidad, en vez de un botón mudo.
+                      onTap: () => showDialog(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16)),
+                          title: Text(ctx.tr('support_soon_title')),
+                          content: Text(ctx.tr('support_soon_body')),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx),
+                              child: Text(ctx.tr('accept')),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                     _buildActionButton(
                       context: context,

@@ -17,7 +17,8 @@ class Validacion {
 
   /// Aviso general que va pegado al botón de enviar.
   static Widget aviso(BuildContext context, String? mensaje) {
-    if (mensaje == null) return const SizedBox.shrink();
+    // Mismo tipo con y sin mensaje (ver mensajeCampo).
+    if (mensaje == null) return Container(height: 0);
 
     return Container(
       width: double.infinity,
@@ -119,15 +120,22 @@ class Validacion {
   }
 
   /// Mensaje corto bajo un campo dibujado a mano.
+  // Con y sin error se devuelve el MISMO tipo de widget. Si cambiara
+  // (SizedBox <-> Padding), la Column que lo contiene no puede emparejar sus
+  // hijos y Flutter recrea todo lo que viene después: los campos pierden el
+  // foco y las ruedas de selección (ListWheelScrollView) se duplicaban sobre
+  // su controller y quedaban en blanco.
   static Widget mensajeCampo(String? error) {
-    if (error == null) return const SizedBox.shrink();
-
     return Padding(
-      padding: const EdgeInsets.only(top: 4, left: 4),
-      child: Text(
-        error,
-        style: const TextStyle(fontSize: 12, color: colorError),
-      ),
+      padding: error == null
+          ? EdgeInsets.zero
+          : const EdgeInsets.only(top: 4, left: 4),
+      child: error == null
+          ? const SizedBox.shrink()
+          : Text(
+              error,
+              style: const TextStyle(fontSize: 12, color: colorError),
+            ),
     );
   }
 }

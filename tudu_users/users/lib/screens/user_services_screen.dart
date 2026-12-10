@@ -329,10 +329,15 @@ class _UserServicesScreenState extends State<UserServicesScreen>
       // Inicio: Volver a la pantalla principal sin apilar múltiples instancias
       Navigator.popUntil(context, (route) => route.isFirst);
     } else if (index == 1) {
-      // Mensajes - por implementar
-      setState(() {
-        _selectedIndex = index;
-      });
+      // Mensajes todavía no existe: se avisa y la pestaña no cambia. Antes se
+      // marcaba "Mensajes" pero seguía viéndose la pantalla anterior.
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+            SnackBar(
+              content: Text(context.tr('messages_coming_soon')),
+              backgroundColor: const Color(0xFF595959), // informativo, no error
+            ));
     } else if (index == 2) {
       // Servicios - ya estamos aquí
       setState(() {
@@ -1244,7 +1249,7 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                   'Perfil'),
         ],
         currentIndex: _selectedIndex,
-        selectedItemColor: Colors.blue,
+        selectedItemColor: ThemeProvider.primaryColor,
         unselectedItemColor:
             themeProvider.isDarkMode ? Colors.grey[600] : Colors.grey,
         onTap: _onItemTapped,

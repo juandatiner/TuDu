@@ -54,6 +54,8 @@ class AppLocalizations {
       'welcome_start': 'Empezar',
       'upload_marked_documents': 'Sube los documentos marcados en rojo',
       'tap_to_add': 'Toca para agregar',
+      'messages_coming_soon':
+          'Los mensajes llegan muy pronto. Te avisaremos cuando estén listos.',
       'support_soon_title': '¿Tienes un problema?',
       'support_soon_body':
           'Muy pronto podrás escribirle directo a nuestro equipo de soporte desde aquí.',
@@ -597,6 +599,8 @@ class AppLocalizations {
       'welcome_start': 'Get started',
       'upload_marked_documents': 'Upload the documents marked in red',
       'tap_to_add': 'Tap to add',
+      'messages_coming_soon':
+          "Messages are coming very soon. We'll let you know when they're ready.",
       'support_soon_title': 'Having a problem?',
       'support_soon_body':
           'Soon you will be able to message our support team directly from here.',
