@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 /// `Colors.green`): el texto blanco se lee bien y no chocan con el verde
 /// tudu del resto de la interfaz.
 class AvisoColor {
-  static const Color exito = Color(0xFF4A8A1F); // verde tudu, más profundo
+  static const Color exito = Color(0xFF78BF32); // verde tudu, el de los botones
   static const Color error = Color(0xFFD9443F); // rojo suave
   static const Color alerta = Color(0xFFB86E12); // naranja tostado
   static const Color info = Color(0xFF3A3A3C); // gris oscuro neutro
