@@ -106,8 +106,16 @@ class AuthenticatedClient extends http.BaseClient {
     return _refrescoEnCurso!;
   }
 
+  /// Solo nuestro backend recibe el token. Antes se firmaba toda petición y
+  /// una llamada a un tercero (MercadoPago, para tokenizar tarjetas) se
+  /// habría llevado el JWT de la sesión.
+  static bool esNuestro(Uri url) {
+    final base = Uri.parse(Config.baseUrl);
+    return url.host == base.host && url.port == base.port;
+  }
+
   void _firmar(http.BaseRequest request) {
-    if (AuthStore.hasToken) {
+    if (AuthStore.hasToken && esNuestro(request.url)) {
       request.headers['Authorization'] = 'Bearer ${AuthStore.token}';
     }
   }
@@ -132,6 +140,10 @@ class AuthenticatedClient extends http.BaseClient {
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    // A terceros, tal cual: ni token ni refresco. Un 401 de ellos no tiene
+    // nada que ver con nuestra sesión y no debe cerrarla.
+    if (!esNuestro(request.url)) return _inner.send(request);
+
     _firmar(request);
 
     // El cuerpo hay que retenerlo ANTES de enviar, por si toca reintentar.

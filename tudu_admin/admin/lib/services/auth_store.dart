@@ -106,8 +106,13 @@ class AuthenticatedClient extends http.BaseClient {
     return _refrescoEnCurso!;
   }
 
+  /// Solo nuestros backends reciben el token; a terceros nunca.
+  static bool esNuestro(Uri url) => [Config.baseUrl, Config.alliesBaseUrl, Config.adminBaseUrl]
+      .map(Uri.parse)
+      .any((b) => b.host == url.host && b.port == url.port);
+
   void _firmar(http.BaseRequest request) {
-    if (AuthStore.hasToken) {
+    if (AuthStore.hasToken && esNuestro(request.url)) {
       request.headers['Authorization'] = 'Bearer ${AuthStore.token}';
     }
   }
@@ -132,6 +137,9 @@ class AuthenticatedClient extends http.BaseClient {
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    // A terceros, tal cual: un 401 de ellos no debe cerrar nuestra sesión.
+    if (!esNuestro(request.url)) return _inner.send(request);
+
     _firmar(request);
 
     // El cuerpo hay que retenerlo ANTES de enviar, por si toca reintentar.
