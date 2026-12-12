@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'dart:convert';
 
@@ -44,16 +45,29 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   void initState() {
     super.initState();
+    _verPresencia();
+    _presencia = Timer.periodic(const Duration(seconds: 30), (_) => _verPresencia());
     _cargar();
     widget.cambios.addListener(_cargar);
   }
 
   @override
   void dispose() {
+    _presencia?.cancel();
     widget.cambios.removeListener(_cargar);
     _texto.dispose();
     _scroll.dispose();
     super.dispose();
+  }
+
+  bool _enLinea = false;
+  Timer? _presencia;
+
+  Future<void> _verPresencia() async {
+    try {
+      final r = await Api.get('/chats/${widget.chatId}/presence');
+      if (mounted) setState(() => _enLinea = r['online'] == true);
+    } catch (_) {}
   }
 
   Future<void> _cargar() async {
@@ -209,9 +223,13 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(widget.nombre,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text(widget.nombre,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
+              Text(context.tr(_enLinea ? 'chat_online' : 'chat_offline'),
+                  style: TextStyle(fontSize: 12, color: _enLinea ? Colors.green : Colors.grey)),
+            ]),
           ),
         ]),
       ),

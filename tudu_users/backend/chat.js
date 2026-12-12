@@ -212,6 +212,15 @@ module.exports = function registrarChat(app, { supabase, io }) {
     res.status(201).json({ id: data.id, created_at: data.created_at });
   });
 
+  // ---------- En línea ----------
+  // La otra parte está en línea si tiene algún socket abierto en su sala.
+  app.get('/chats/:id/presence', async (req, res) => {
+    const conv = await conversacionPropia(req, res); if (!conv) return;
+    const otro = rolDe(req) === 'ally' ? conv.user_email : conv.ally_email;
+    const sockets = await io.in(`user:${otro}`).fetchSockets();
+    res.json({ online: sockets.length > 0 });
+  });
+
   // ---------- Enviar foto ----------
   // Body: { image: base64 (jpeg/png) }. Antes de guardarla se lee su texto y
   // sus QR: con datos de contacto no se envía y queda el intento registrado.
