@@ -5,6 +5,8 @@ import '../l10n/app_localizations.dart';
 import '../services/session_service.dart';
 import '../services/user_api.dart';
 import 'publish_service_screen.dart';
+import 'chat_screen.dart';
+import '../services/chat_api.dart';
 
 /// Ofertas de aliados — un item por (aliado, servicio). Sirve para una
 /// categoría entera (ej. "Aseo de hogar": lavar baños de Juan, limpiar cocina
@@ -124,25 +126,60 @@ class _CategoryOffersScreenState extends State<CategoryOffersScreen> {
             const SizedBox(height: 24),
             SizedBox(
               width: double.infinity,
-              child: ElevatedButton(
-                // Todavía no hay contratación directa a un aliado: se publica
-                // una solicitud con el servicio ya escrito, que es lo que los
-                // aliados ven y toman. Antes el botón no hacía nada.
-                onPressed: () => _pedirServicio(oferta['service_name']),
+              child: ElevatedButton.icon(
+                // El trato se arma por chat con el aliado: propuesta, precio y
+                // plazo. Publicar una solicitud abierta queda como alternativa.
+                onPressed: oferta['ally_id'] == null ? null : () => _escribirAliado(oferta),
+                icon: const Icon(Icons.chat_bubble_outline),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF78BF32),
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
                 ),
-                child: Text(context.tr('request_this_service'),
+                label: Text(context.tr('chat_contact_ally'),
                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Center(
+              child: TextButton(
+                onPressed: () => _pedirServicio(oferta['service_name']),
+                child: Text(context.tr('request_this_service'),
+                    style: const TextStyle(color: Color(0xFF78BF32), fontWeight: FontWeight.w600)),
               ),
             ),
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _escribirAliado(Map<String, dynamic> oferta) async {
+    final email = Provider.of<SessionService>(context, listen: false).userEmail;
+    final nombre = (oferta['nombre_comercial'] as String?)?.isNotEmpty == true
+        ? oferta['nombre_comercial'] as String
+        : '${oferta['ally_nombre'] ?? ''} ${oferta['ally_apellido'] ?? ''}'.trim();
+    try {
+      final id = await ChatApi.abrirConAliado((oferta['ally_id'] as num).toInt(),
+          serviceId: (oferta['service_id'] as num?)?.toInt());
+      if (!mounted) return;
+      Navigator.pop(context); // cierra la hoja del aliado
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ChatScreen(
+            chatId: id,
+            nombre: nombre,
+            avatarUrl: oferta['ally_avatar'] as String?,
+            userEmail: email ?? '',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    }
   }
 
   /// En la pantalla de un servicio: su descripción arriba de la lista.

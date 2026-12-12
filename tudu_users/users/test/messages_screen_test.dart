@@ -28,7 +28,9 @@ void main() {
         ),
       ),
     );
-    await tester.pump();
+    // La lista se pide al backend; en el test la petición falla y queda el
+    // estado vacío.
+    await tester.pumpAndSettle();
 
     // Se puede entrar: título, estado vacío y botón para buscar aliados.
     expect(find.text('Aún no tienes conversaciones'), findsOneWidget);

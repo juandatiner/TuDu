@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../services/user_api.dart';
+import '../services/chat_api.dart';
+import 'chat_screen.dart';
 import '../models/service.dart';
 import '../providers/theme_provider.dart';
 import '../l10n/app_localizations.dart';
@@ -10,11 +12,8 @@ import 'profile_screen.dart';
 
 /// Pestaña Mensajes: la lista de conversaciones con aliados.
 ///
-/// Todavía no existe el backend de mensajería (ni tabla ni endpoints), así que
-/// la lista siempre llega vacía y se muestra el estado vacío, que invita a
-/// buscar aliados. Cuando exista el backend, las conversaciones se cargan en
-/// [_cargarConversaciones] y se pintan en [_buildLista]; el resto de la
-/// pantalla (barra, navegación, estado vacío) ya queda armado.
+/// Sin conversaciones se muestra el estado vacío, que invita a buscar aliados.
+/// Al volver de un chat se recarga la lista (último mensaje y no leídos).
 class MessagesScreen extends StatefulWidget {
   final String userEmail;
 
@@ -27,7 +26,7 @@ class MessagesScreen extends StatefulWidget {
 class _MessagesScreenState extends State<MessagesScreen> {
   static const int _indiceMensajes = 1;
 
-  /// Conversaciones del usuario. Vacía hasta que exista el backend de chat.
+  /// Conversaciones del usuario (GET /chats).
   final List<Map<String, dynamic>> _conversaciones = [];
   bool _cargando = true;
 
@@ -42,8 +41,34 @@ class _MessagesScreenState extends State<MessagesScreen> {
   }
 
   Future<void> _cargarConversaciones() async {
-    // Sin backend de mensajería todavía: no hay nada que pedir.
-    if (mounted) setState(() => _cargando = false);
+    try {
+      final chats = await ChatApi.lista();
+      if (!mounted) return;
+      setState(() {
+        _conversaciones
+          ..clear()
+          ..addAll(chats);
+        _cargando = false;
+      });
+    } catch (e) {
+      debugPrint('Error cargando chats: $e');
+      if (mounted) setState(() => _cargando = false);
+    }
+  }
+
+  Future<void> _abrir(Map<String, dynamic> c) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ChatScreen(
+          chatId: (c['id'] as num).toInt(),
+          nombre: c['name']?.toString() ?? '',
+          avatarUrl: c['avatar_image']?.toString(),
+          userEmail: widget.userEmail,
+        ),
+      ),
+    );
+    _cargarConversaciones();
   }
 
   Future<void> _cargarCatalogo() async {
@@ -216,18 +241,29 @@ class _MessagesScreenState extends State<MessagesScreen> {
       separatorBuilder: (_, __) => const Divider(height: 1, indent: 80),
       itemBuilder: (context, i) {
         final c = _conversaciones[i];
+        final noLeido = c['unread'] == true;
+        final fecha = DateTime.tryParse(c['last_message_at']?.toString() ?? '')?.toLocal();
+        final hoy = DateTime.now();
+        final hora = fecha == null
+            ? ''
+            : (fecha.year == hoy.year && fecha.month == hoy.month && fecha.day == hoy.day)
+                ? '${fecha.hour.toString().padLeft(2, '0')}:${fecha.minute.toString().padLeft(2, '0')}'
+                : '${fecha.day}/${fecha.month}';
+        final avatar = c['avatar_image']?.toString();
         return ListTile(
+          onTap: () => _abrir(c),
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          leading: const CircleAvatar(
+          leading: CircleAvatar(
             radius: 26,
             backgroundColor: ThemeProvider.primaryColor,
-            child: Icon(Icons.person, color: Colors.white),
+            backgroundImage: avatar != null && avatar.startsWith('http') ? NetworkImage(avatar) : null,
+            child: avatar == null ? const Icon(Icons.storefront, color: Colors.white) : null,
           ),
           title: Text(
-            c['ally_name']?.toString() ?? '',
+            c['name']?.toString() ?? '',
             style: TextStyle(
-              fontWeight: FontWeight.w600,
+              fontWeight: noLeido ? FontWeight.bold : FontWeight.w600,
               color: themeProvider.textColor,
             ),
           ),
@@ -237,13 +273,20 @@ class _MessagesScreenState extends State<MessagesScreen> {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: themeProvider.secondaryTextColor),
           ),
-          trailing: Text(
-            c['last_message_time']?.toString() ?? '',
-            style: TextStyle(
-              fontSize: 12,
-              color: themeProvider.secondaryTextColor,
-            ),
+          trailing: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(hora, style: TextStyle(fontSize: 12, color: themeProvider.secondaryTextColor)),
+              if (noLeido)
+                Container(
+                  margin: const EdgeInsets.only(top: 6),
+                  width: 10,
+                  height: 10,
+                  decoration: const BoxDecoration(color: ThemeProvider.primaryColor, shape: BoxShape.circle),
+                ),
+            ],
           ),
+          key: ValueKey(c['id']),
         );
       },
     );
