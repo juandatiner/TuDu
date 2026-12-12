@@ -6,6 +6,7 @@ import '../services/session_service.dart';
 import '../services/user_api.dart';
 import 'publish_service_screen.dart';
 import 'chat_screen.dart';
+import '../services/api.dart';
 import '../services/chat_api.dart';
 import '../widgets/resenas.dart';
 
@@ -36,9 +37,36 @@ class _CategoryOffersScreenState extends State<CategoryOffersScreen> {
   List<Map<String, dynamic>> _ofertas = [];
   bool _cargando = true;
 
+  // Filtro por ciudad: por defecto la de la primera dirección del cliente.
+  int? _ciudadId;
+  String? _ciudadNombre;
+
   @override
   void initState() {
     super.initState();
+    _iniciar();
+  }
+
+  Future<void> _iniciar() async {
+    try {
+      final c = await Api.get('/my-city');
+      _ciudadId = (c['city_id'] as num?)?.toInt();
+      _ciudadNombre = c['city_name'] as String?;
+    } catch (_) {}
+    _cargar();
+  }
+
+  Future<void> _elegirCiudad() async {
+    final r = await showModalBottomSheet<(int?, String?)>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => const _SelectorCiudad(),
+    );
+    if (r == null) return;
+    setState(() {
+      _ciudadId = r.$1;
+      _ciudadNombre = r.$2;
+    });
     _cargar();
   }
 
@@ -46,7 +74,7 @@ class _CategoryOffersScreenState extends State<CategoryOffersScreen> {
     setState(() => _cargando = true);
     try {
       final ofertas = await CategoriaService.ofertas(
-          categoryId: widget.categoryId, serviceId: widget.serviceId);
+          categoryId: widget.categoryId, serviceId: widget.serviceId, cityId: _ciudadId);
       if (!mounted) return;
       setState(() {
         _ofertas = ofertas;
@@ -240,6 +268,14 @@ class _CategoryOffersScreenState extends State<CategoryOffersScreen> {
           icon: const Icon(Icons.arrow_back, color: Color(0xFF78BF32)),
           onPressed: () => Navigator.pop(context),
         ),
+        actions: [
+          TextButton.icon(
+            onPressed: _elegirCiudad,
+            icon: const Icon(Icons.place_outlined, color: Color(0xFF78BF32), size: 18),
+            label: Text(_ciudadNombre ?? context.tr('all_colombia'),
+                style: const TextStyle(color: Color(0xFF78BF32))),
+          ),
+        ],
       ),
       body: _cargando
           ? const Center(child: CircularProgressIndicator(color: Color(0xFF78BF32)))
@@ -349,6 +385,13 @@ class _CategoryOffersScreenState extends State<CategoryOffersScreen> {
                                             fontSize: 13, color: themeProvider.secondaryTextColor),
                                       ),
                                       ],
+                                      if (oferta['ally_city'] != null)
+                                        Text(
+                                          [oferta['ally_neighborhood'], oferta['ally_city']]
+                                              .where((x) => x != null && '$x'.isNotEmpty)
+                                              .join(', '),
+                                          style: TextStyle(fontSize: 12, color: themeProvider.secondaryTextColor),
+                                        ),
                                       if (oferta['rating'] != null)
                                         Padding(
                                           padding: const EdgeInsets.only(top: 2),
@@ -385,6 +428,70 @@ class _CategoryOffersScreenState extends State<CategoryOffersScreen> {
                     },
                   ),
                 ),
+    );
+  }
+}
+
+/// Elegir ciudad para filtrar: departamento → ciudad, o toda Colombia.
+class _SelectorCiudad extends StatefulWidget {
+  const _SelectorCiudad();
+
+  @override
+  State<_SelectorCiudad> createState() => _SelectorCiudadState();
+}
+
+class _SelectorCiudadState extends State<_SelectorCiudad> {
+  List<Map<String, dynamic>> _deptos = [];
+  List<Map<String, dynamic>> _ciudades = [];
+  int? _depto;
+
+  @override
+  void initState() {
+    super.initState();
+    Api.get('/departments').then((r) {
+      if (mounted) setState(() => _deptos = List<Map<String, dynamic>>.from(r['departments'] ?? []));
+    }).catchError((_) {});
+  }
+
+  Future<void> _verCiudades(int depto) async {
+    setState(() {
+      _depto = depto;
+      _ciudades = [];
+    });
+    final r = await Api.get('/cities', query: {'department_id': '$depto'});
+    if (mounted) setState(() => _ciudades = List<Map<String, dynamic>>.from(r['cities'] ?? []));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lista = _depto == null ? _deptos : _ciudades;
+    return SafeArea(
+      child: SizedBox(
+        height: MediaQuery.of(context).size.height * 0.7,
+        child: Column(children: [
+          ListTile(
+            leading: _depto == null
+                ? const Icon(Icons.public, color: Color(0xFF78BF32))
+                : IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => setState(() => _depto = null)),
+            title: Text(_depto == null ? context.tr('all_colombia') : context.tr('city'),
+                style: const TextStyle(fontWeight: FontWeight.bold)),
+            onTap: _depto == null ? () => Navigator.pop(context, (null, null)) : null,
+          ),
+          const Divider(height: 1),
+          Expanded(
+            child: ListView(children: [
+              for (final x in lista)
+                ListTile(
+                  title: Text('${x['name']}'),
+                  trailing: _depto == null ? const Icon(Icons.chevron_right) : null,
+                  onTap: () => _depto == null
+                      ? _verCiudades((x['id'] as num).toInt())
+                      : Navigator.pop(context, ((x['id'] as num).toInt(), x['name'] as String?)),
+                ),
+            ]),
+          ),
+        ]),
+      ),
     );
   }
 }

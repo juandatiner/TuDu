@@ -16,6 +16,7 @@ import '../services/chat_api.dart';
 import 'chat_screen.dart';
 import 'support_screen.dart';
 import 'wallet_screen.dart';
+import 'work_zone_screen.dart';
 import '../services/ally_routing.dart';
 import '../services/api.dart';
 import '../config.dart';
@@ -1478,6 +1479,12 @@ class _PerfilTabState extends State<_PerfilTab> {
               icon: Icons.storefront_outlined,
               label: context.tr('business_profile'),
               onTap: _abrirPerfilComercial,
+            ),
+            _profileOption(
+              icon: Icons.place_outlined,
+              label: context.tr('work_zone'),
+              onTap: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const WorkZoneScreen())),
             ),
             const SizedBox(height: 8),
 

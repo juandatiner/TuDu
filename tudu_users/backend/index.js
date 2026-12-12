@@ -1106,7 +1106,7 @@ app.get('/category-offers', async (req, res) => {
   const emails = [...new Set(perfiles.map(p => p.ally_email))];
   const { data: aliados, error: errorAliados } = await supabase
     .from('allies')
-    .select('id, email, nombre, apellido, avatar_image, nombre_comercial, frase_presentacion, resumen')
+    .select('id, email, nombre, apellido, avatar_image, nombre_comercial, frase_presentacion, resumen, city_id, neighborhood, cities(name)')
     .eq('kyc_status', 'approved')
     .in('email', emails);
 
@@ -1131,7 +1131,13 @@ app.get('/category-offers', async (req, res) => {
     return acc;
   }, {});
 
-  const offers = perfiles.filter(p => aliadoPorEmail[p.ally_email]).map(p => {
+  // Filtro por ciudad (opcional): aliados de esa ciudad primero; los que aún
+  // no definieron su zona también salen, al final. Los de otra ciudad no.
+  const ciudad = Number(req.query.city_id) || null;
+  const rango = (p) => (aliadoPorEmail[p.ally_email].city_id === ciudad ? 0 : 1);
+  const offers = perfiles.filter(p => aliadoPorEmail[p.ally_email])
+    .filter(p => !ciudad || [ciudad, null, undefined].includes(aliadoPorEmail[p.ally_email].city_id))
+    .sort((a, b) => (ciudad ? rango(a) - rango(b) : 0)).map(p => {
     const servicio = servicioPorId[p.service_id];
     const aliado = aliadoPorEmail[p.ally_email];
     return {
@@ -1151,7 +1157,9 @@ app.get('/category-offers', async (req, res) => {
       resumen: p.resumen || aliado?.resumen || null,
       photos: fotosPorServicioYAliado[`${p.service_id}::${p.ally_email}`] || [],
       rating: notas[p.ally_email] ? Math.round((notas[p.ally_email].suma / notas[p.ally_email].n) * 10) / 10 : null,
-      reviews_count: notas[p.ally_email]?.n || 0
+      reviews_count: notas[p.ally_email]?.n || 0,
+      ally_city: aliado?.cities?.name || null,
+      ally_neighborhood: aliado?.neighborhood || null
     };
   }).filter(o => o.service_name); // por si algún servicio quedó en otro estado luego de la propuesta
 
@@ -1234,6 +1242,7 @@ require('./resenas')(app, { supabase, requireOwnRow });
 require('./entregas')(app, { supabase, io });
 require('./soporte')(app, { supabase, io });
 require('./directorio')(app, { supabase });
+require('./ubicacion')(app, { supabase });
 
 // ==========================================
 // 8. BÚSQUEDAS RECIENTES

@@ -160,8 +160,9 @@ class CategoriaService {
   /// Ofertas de aliados dentro de una categoría: un item por (aliado, servicio).
   /// Ofertas de aliados aprobados de una categoría o de un solo servicio.
   static Future<List<Map<String, dynamic>>> ofertas(
-      {int? categoryId, int? serviceId}) async {
+      {int? categoryId, int? serviceId, int? cityId}) async {
     final data = await Api.get('/category-offers', query: {
+      if (cityId != null) 'city_id': '$cityId',
       if (categoryId != null) 'category_id': '$categoryId',
       if (serviceId != null) 'service_id': '$serviceId',
     });

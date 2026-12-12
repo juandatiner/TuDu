@@ -85,7 +85,10 @@ class Api {
               ruta.startsWith('/chats') ||
               ruta.startsWith('/deliveries') ||
               ruta.startsWith('/support') ||
-              ruta.startsWith('/ally-summary')
+              ruta.startsWith('/ally-summary') ||
+              ruta.startsWith('/ally-location') ||
+              ruta.startsWith('/departments') ||
+              ruta.startsWith('/cities')
           ? Config.usersBaseUrl
           : Config.baseUrl;
 
