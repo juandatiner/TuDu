@@ -1219,6 +1219,9 @@ app.put('/services-in-search/:id/status', requireOwnRow('services_in_search'), a
 });
 
 
+// Chat cliente <-> aliado y propuestas (ver chat.js).
+require('./chat')(app, { supabase, io });
+
 // ==========================================
 // 8. BÚSQUEDAS RECIENTES
 // ==========================================
