@@ -64,3 +64,5 @@ Validación: `number_principal` debe contener al menos un dígito; `address_name
 **Entregas (`entregas.js`)** — `POST /deliveries/:id` (aliado asignado, EN PROCESO → TERMINADO, nota + hasta 6 fotos con OCR, bucket `entregas`) · `GET /deliveries/:id` (cliente, aliado o admin; URLs firmadas).
 
 **Soporte (`soporte.js`)** — `GET/POST /support/messages` (hilo propio, cliente o aliado) · `GET /api/admin/support` · `GET/POST /api/admin/support/:email`. Sockets: `supportChanged` a la sala `admins`, `supportMessage` a `user:<email>`.
+
+**Panel y resúmenes** — `GET /services-in-search/:id/chat` (chat del servicio, cliente o aliado) · `GET /ally-summary` (aliado: calificación, reseñas, pagos netos) · `GET /api/admin/directory?type=users|allies&q=` · `GET /api/admin/directory/:email?type=`. `/category-offers` incluye `rating` y `reviews_count`. `chatMessage` lleva `from` (rol que escribe).
