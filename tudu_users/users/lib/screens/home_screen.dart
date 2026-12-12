@@ -105,6 +105,31 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (mounted) _showSessionExpiredDialog();
     });
 
+    // Avisos de negocio: mensaje nuevo del aliado, cambio de estado de un
+    // servicio y respuesta de soporte. Llegan aunque haya otra pantalla
+    // encima: el ScaffoldMessenger es el de la app.
+    _socket.off('chatMessage');
+    _socket.on('chatMessage', (data) {
+      if (!mounted || data is! Map || data['from'] != 'ally') return;
+      setState(() => _sinLeer++);
+    });
+    _socket.off('serviceUpdated');
+    _socket.on('serviceUpdated', (data) {
+      if (!mounted || data is! Map) return;
+      final clave = switch (data['status']) {
+        'EN PROCESO' => 'notif_in_progress',
+        'TERMINADO' => 'notif_delivered',
+        'FINALIZADO' => 'notif_finished',
+        'CANCELADO' => 'notif_cancelled',
+        _ => null,
+      };
+      if (clave != null) _avisoGlobal(context.tr(clave));
+    });
+    _socket.off('supportMessage');
+    _socket.on('supportMessage', (_) {
+      if (mounted) _avisoGlobal(context.tr('notif_support'));
+    });
+
     _socket.off('photoRequestUpdated'); // Prevent duplicate listeners
     _socket.on('photoRequestUpdated', (data) async {
       if (data != null && data['user_email'] == widget.userEmail && mounted) {
@@ -464,8 +489,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     super.dispose();
   }
 
+  int _sinLeer = 0;
+
+  void _avisoGlobal(String texto) => ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(texto), backgroundColor: const Color(0xFF78BF32), behavior: SnackBarBehavior.floating),
+      );
+
   void _onItemTapped(int index) async {
     if (index == 1) {
+      setState(() => _sinLeer = 0);
       await Navigator.push(
         context,
         PageRouteBuilder(
@@ -957,7 +989,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     label: AppLocalizations.of(context)?.translate('home') ??
                         'Inicio'),
                 BottomNavigationBarItem(
-                    icon: const Icon(Icons.message),
+                    icon: Badge(
+                        isLabelVisible: _sinLeer > 0,
+                        label: Text('$_sinLeer'),
+                        child: const Icon(Icons.message)),
                     label:
                         AppLocalizations.of(context)?.translate('messages') ??
                             'Mensajes'),

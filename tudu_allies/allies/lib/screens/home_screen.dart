@@ -161,6 +161,23 @@ class _AllyHomeScreenState extends State<AllyHomeScreen> {
     _socketFotos!.on('serviceRequestsChanged', (_) => _cambiosTablon.value++);
     _socketFotos!.on('chatMessage', (_) => _cambiosChat.value++);
     _socketFotos!.on('chatsChanged', (_) => _cambiosChat.value++);
+    // El cliente pagó, liberó o canceló: se recargan los trabajos y se avisa.
+    _socketFotos!.on('serviceUpdated', (data) {
+      _cambiosTablon.value++;
+      if (!mounted || data is! Map) return;
+      final clave = switch (data['status']) {
+        'EN PROCESO' => 'notif_paid',
+        'FINALIZADO' => 'notif_released',
+        'CANCELADO' => 'notif_cancelled',
+        'EN DISPUTA' => 'notif_dispute',
+        _ => null,
+      };
+      if (clave != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.tr(clave)), backgroundColor: kAzulAliado, behavior: SnackBarBehavior.floating),
+        );
+      }
+    });
 
     _socketFotos!.on('photoRequestUpdated', (data) {
       if (data is! Map) return;

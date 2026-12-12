@@ -226,7 +226,7 @@ module.exports = function registrarChat(app, { supabase, io }) {
     const { data, error } = await supabase.from('messages').insert([{ conversation_id: conv.id, sender_role: rol, kind: 'text', body }]).select('id, created_at').single();
     if (error) return res.status(500).json({ error: 'No se pudo enviar' });
     await supabase.from('conversations').update({ last_message_at: data.created_at }).eq('id', conv.id);
-    avisar(conv, 'chatMessage', { id: data.id });
+    avisar(conv, 'chatMessage', { id: data.id, from: rolDe(req) });
     res.status(201).json({ id: data.id, created_at: data.created_at });
   });
 
@@ -274,7 +274,7 @@ module.exports = function registrarChat(app, { supabase, io }) {
     const { data, error } = await supabase.from('messages').insert([{ conversation_id: conv.id, sender_role: rol, kind: 'image', image_path: ruta }]).select('id, created_at').single();
     if (error) return res.status(500).json({ error: 'No se pudo enviar' });
     await supabase.from('conversations').update({ last_message_at: data.created_at }).eq('id', conv.id);
-    avisar(conv, 'chatMessage', { id: data.id });
+    avisar(conv, 'chatMessage', { id: data.id, from: rolDe(req) });
     res.status(201).json({ id: data.id });
   });
 
@@ -319,7 +319,7 @@ module.exports = function registrarChat(app, { supabase, io }) {
 
     const { data: msg } = await supabase.from('messages').insert([{ conversation_id: conv.id, sender_role: rol, kind: 'proposal', proposal_id: prop.id }]).select('created_at').single();
     await supabase.from('conversations').update({ last_message_at: msg?.created_at || new Date().toISOString() }).eq('id', conv.id);
-    avisar(conv, 'chatMessage', { proposal_id: prop.id });
+    avisar(conv, 'chatMessage', { proposal_id: prop.id, from: rolDe(req) });
     res.status(201).json({ proposal: propuestaPara(prop, rol) });
   });
 
@@ -377,7 +377,7 @@ module.exports = function registrarChat(app, { supabase, io }) {
       body: action === 'accept' ? 'Propuesta aceptada. Falta el pago para empezar.' : 'Propuesta rechazada.',
     }]);
     await supabase.from('conversations').update({ last_message_at: new Date().toISOString() }).eq('id', conv.id);
-    avisar(conv, 'chatMessage', { proposal_id: prop.id, status: nuevo });
+    avisar(conv, 'chatMessage', { proposal_id: prop.id, status: nuevo, from: rolDe(req) });
     res.json({ status: nuevo, service_request_id: requestId });
   });
 
