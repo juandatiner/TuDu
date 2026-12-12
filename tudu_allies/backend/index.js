@@ -1682,7 +1682,8 @@ app.put('/services-in-search/:id/assign', async (req, res) => {
 });
 
 // Estados que el aliado puede poner en un trabajo suyo.
-const ESTADOS_DEL_ALIADO = ['EN PROCESO', 'TERMINADO'];
+// EN PROCESO lo pone el pago (pagos.js), no el aliado: él solo entrega.
+const ESTADOS_DEL_ALIADO = ['TERMINADO'];
 
 app.put('/services-in-search/:id/status', async (req, res) => {
   const { status } = req.body;
@@ -1696,12 +1697,14 @@ app.put('/services-in-search/:id/status', async (req, res) => {
     return res.status(400).json({ error: 'Estado no permitido' });
   }
 
-  let consulta = supabase.from('services_in_search').update({ status }).eq('id', req.params.id);
-  if (!esAdmin) consulta = consulta.eq('ally_email', String(req.auth?.email || '').toLowerCase());
+  const cambios = { status, ...(status === 'TERMINADO' ? { delivered_at: new Date().toISOString() } : {}) };
+  let consulta = supabase.from('services_in_search').update(cambios).eq('id', req.params.id);
+  // Solo se entrega un trabajo pagado y en curso.
+  if (!esAdmin) consulta = consulta.eq('ally_email', String(req.auth?.email || '').toLowerCase()).eq('status', 'EN PROCESO');
   const { data: cambiadas, error } = await consulta.select('id');
   if (error) return res.status(500).json({ error: 'Error actualizando estado' });
   if (!cambiadas || cambiadas.length === 0) {
-    return res.status(404).json({ error: 'No es un trabajo tuyo', code: 'NOT_YOURS' });
+    return res.status(404).json({ error: 'No es un trabajo tuyo o aún no está pagado', code: 'NOT_YOURS' });
   }
 
   res.json({ message: 'Estado actualizado exitosamente' });

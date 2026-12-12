@@ -40,7 +40,9 @@ const RUTAS_PUBLICAS = [
   '/categories',
   '/category-offers',
   '/device-session/check',
-  '/auth/refresh'
+  '/auth/refresh',
+  '/payments/config',
+  '/mp/webhook'
 ];
 
 function esRutaPublica(path) {
@@ -985,40 +987,12 @@ app.get('/users/cards/:userEmail', async (req, res) => {
   res.json(data || []);
 });
 
-app.post('/users/cards', async (req, res) => {
-  const { user_email, card_number, card_holder, expiry_date, card_type, document_type, document_number, card_mode, is_default } = req.body;
-  
-  if (!user_email || !card_number || !card_holder || !expiry_date) return res.status(400).json({ error: 'Faltan campos' });
-
-  const normalizedCard = card_number.replace(/\s+/g, '');
-  const maskedCard = `**** **** **** ${normalizedCard.slice(-4)}`;
-
-  // El duplicado se juzga por los 4 últimos dígitos MÁS el titular y el
-  // vencimiento. Comparar solo los 4 dígitos daba falsos positivos: dos tarjetas
-  // distintas de la misma persona pueden terminar igual y quedaban rechazadas.
-  const { data: exist } = await supabase
-    .from('user_cards')
-    .select('id')
-    .eq('user_email', user_email)
-    .eq('card_number', maskedCard)
-    .eq('card_holder', card_holder)
-    .eq('expiry_date', expiry_date)
-    .maybeSingle();
-
-  if (exist) return res.status(400).json({ error: 'Ya tienes registrada esta tarjeta' });
-
-  const { count } = await supabase.from('user_cards').select('*', { count: 'exact', head: true }).eq('user_email', user_email);
-  const isFirstCard = count === 0;
-  const finalIsDefault = isFirstCard ? 1 : (is_default ? 1 : 0);
-
-  if (finalIsDefault) await supabase.from('user_cards').update({ is_default: 0 }).eq('user_email', user_email);
-
-  const { data, error } = await supabase.from('user_cards').insert([{
-    user_email, card_number: maskedCard, card_holder, expiry_date, card_type: card_type || 'visa', document_type: document_type || 'C.C', document_number, card_mode: card_mode || 'credit', is_default: finalIsDefault
-  }]).select('id').single();
-
-  if (error) return res.status(500).json({ error: 'Error guardando tarjeta' });
-  res.json({ success: true, message: 'Tarjeta guardada', id: data.id, is_first_card: isFirstCard });
+// El número completo de una tarjeta ya no pasa por este servidor (PCI): las
+// tarjetas se tokenizan en MercadoPago desde el celular y se guardan con
+// POST /payments/cards (pagos.js). Esta ruta solo queda para avisarle a una
+// app vieja.
+app.post('/users/cards', (req, res) => {
+  res.status(410).json({ error: 'Actualiza la app para agregar tarjetas', code: 'USE_PAYMENTS_CARDS' });
 });
 
 app.delete('/users/cards/:id', requireOwnRow('user_cards'), async (req, res) => {
@@ -1210,10 +1184,15 @@ app.put('/services-in-search/:id/status', requireOwnRow('services_in_search'), a
   // El cliente solo puede cancelar su solicitud o darla por finalizada. Antes
   // aceptaba cualquier texto: podía marcarla TERMINADO sin aliado, o volverla
   // EN ESPERA estando asignada. El admin no tiene ese límite.
-  if (req.auth?.role !== 'admin' && !['CANCELADO', 'FINALIZADO'].includes(status)) {
+  // Con dinero de por medio, cancelar, liberar y disputar van por sus rutas
+  // de pagos.js (reembolso, payout, admin). Aquí el cliente solo puede
+  // cancelar una solicitud que nadie ha tomado. El admin no tiene ese límite.
+  if (req.auth?.role !== 'admin' && status !== 'CANCELADO') {
     return res.status(400).json({ error: 'Estado no permitido' });
   }
-  const { error } = await supabase.from('services_in_search').update({ status }).eq('id', req.params.id);
+  let q = supabase.from('services_in_search').update({ status }).eq('id', req.params.id);
+  if (req.auth?.role !== 'admin') q = q.eq('status', 'EN ESPERA');
+  const { error } = await q;
   if (error) return res.status(500).json({ error: 'Error actualizando estado' });
   res.json({ message: 'Estado actualizado' });
 });
@@ -1221,6 +1200,8 @@ app.put('/services-in-search/:id/status', requireOwnRow('services_in_search'), a
 
 // Chat cliente <-> aliado y propuestas (ver chat.js).
 require('./chat')(app, { supabase, io });
+// Pagos, cancelación, liberación y disputas (ver pagos.js).
+require('./pagos')(app, { supabase, io, requireOwnRow });
 
 // ==========================================
 // 8. BÚSQUEDAS RECIENTES

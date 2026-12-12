@@ -1,0 +1,368 @@
+// Pagos con MercadoPago (API de Orders) y el dinero retenido de cada servicio.
+//
+// Modelo actual: el cliente paga a la cuenta MercadoPago de tudu. La plata
+// queda retenida ahí; cuando el servicio se libera (el cliente acepta o pasan
+// 7 días) se crea un `payout` con el neto del aliado, que admin le transfiere.
+// El split automático de marketplace no está confirmado en Orders: cuando lo
+// esté, `liberar()` es el único lugar que cambia.
+//
+// Reglas:
+// - Los montos se calculan SIEMPRE aquí (comision.js), nunca se confían al
+//   cliente: él solo manda el token de la tarjeta.
+// - Los datos de la tarjeta van del celular a MercadoPago directo; aquí solo
+//   llegan tokens (un solo uso) y ids de tarjetas guardadas.
+// - Cancelar dentro de la ventana de reembolso devuelve el 100 %.
+
+const crypto = require('crypto');
+const { totalConTarifa } = require('./comision');
+
+const MP_API = 'https://api.mercadopago.com';
+const VENTANA_REEMBOLSO_MIN = Number(process.env.CANCEL_WINDOW_MIN || 20);
+const DIAS_LIBERACION_AUTOMATICA = 7;
+
+module.exports = function registrarPagos(app, { supabase, io, requireOwnRow }) {
+  const TOKEN = process.env.MP_ACCESS_TOKEN;
+  const PUBLIC_KEY = process.env.MP_PUBLIC_KEY;
+  if (!TOKEN || !PUBLIC_KEY) {
+    console.warn('⚠️  MP_ACCESS_TOKEN / MP_PUBLIC_KEY sin configurar: los pagos responderán 503');
+  }
+
+  async function mp(metodo, ruta, cuerpo, idempotencia) {
+    const r = await fetch(MP_API + ruta, {
+      method: metodo,
+      headers: {
+        Authorization: `Bearer ${TOKEN}`,
+        'Content-Type': 'application/json',
+        ...(metodo !== 'GET' ? { 'X-Idempotency-Key': idempotencia || crypto.randomUUID() } : {}),
+      },
+      body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+    });
+    const datos = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      const e = new Error(datos?.errors?.[0]?.message || datos?.message || `MercadoPago ${r.status}`);
+      e.status = r.status; e.mp = datos;
+      throw e;
+    }
+    return datos;
+  }
+
+  const sinPagos = (res) => res.status(503).json({ error: 'Pagos no configurados', code: 'PAYMENTS_OFF' });
+  const avisarServicio = (fila) => {
+    io.to(`user:${fila.user_email}`).emit('serviceUpdated', { id: fila.id, status: fila.status });
+    if (fila.ally_email) io.to(`user:${fila.ally_email}`).emit('serviceUpdated', { id: fila.id, status: fila.status });
+  };
+
+  // ---------- Configuración pública para la app ----------
+  app.get('/payments/config', (req, res) => {
+    if (!PUBLIC_KEY) return sinPagos(res);
+    res.json({ public_key: PUBLIC_KEY, cancel_window_min: VENTANA_REEMBOLSO_MIN });
+  });
+
+  // ---------- Resumen de pago (lo que ve el checkout) ----------
+  app.get('/services-in-search/:id/checkout', requireOwnRow('services_in_search'), async (req, res) => {
+    const { data: s } = await supabase.from('services_in_search')
+      .select('id, title, status, price_gross').eq('id', req.params.id).single();
+    if (!s || s.status !== 'PENDIENTE DE PAGO' || !s.price_gross) {
+      return res.status(409).json({ error: 'Este servicio no está pendiente de pago', code: 'NOT_PAYABLE' });
+    }
+    const t = totalConTarifa(s.price_gross);
+    res.json({ title: s.title, service_price: t.bruto, service_fee: t.tarifa, total: t.total });
+  });
+
+  // Marca el servicio pagado: pasa a EN PROCESO y la fecha de entrega se
+  // cuenta desde el pago con los días de la propuesta aceptada.
+  async function marcarPagado(servicioId, orden) {
+    const { data: s } = await supabase.from('services_in_search').select('*').eq('id', servicioId).single();
+    if (!s || s.status !== 'PENDIENTE DE PAGO') return s;
+    const { data: conv } = await supabase.from('conversations').select('id').eq('service_request_id', servicioId).maybeSingle();
+    let dias = null;
+    if (conv) {
+      const { data: p } = await supabase.from('proposals').select('days').eq('conversation_id', conv.id)
+        .eq('status', 'accepted').order('responded_at', { ascending: false }).limit(1).maybeSingle();
+      dias = p?.days;
+    }
+    const ahora = new Date();
+    const t = totalConTarifa(s.price_gross);
+    const { data: act } = await supabase.from('services_in_search').update({
+      status: 'EN PROCESO', paid_at: ahora.toISOString(), starts_at: ahora.toISOString(),
+      due_at: dias ? new Date(ahora.getTime() + dias * 86400000).toISOString() : s.due_at,
+      service_fee: t.tarifa, paid_total: t.total, mp_order_id: orden.id,
+    }).eq('id', servicioId).eq('status', 'PENDIENTE DE PAGO').select('*').single();
+    if (act) {
+      avisarServicio(act);
+      if (conv) await supabase.from('messages').insert([{ conversation_id: conv.id, sender_role: 'system', kind: 'system', body: 'Pago recibido y protegido. El servicio ya puede empezar.' }]);
+    }
+    return act || s;
+  }
+
+  async function guardarEstadoOrden(orden) {
+    const pago = orden.transactions?.payments?.[0];
+    await supabase.from('payments').update({
+      mp_status: orden.status, mp_status_detail: orden.status_detail || pago?.status_detail || null,
+      updated_at: new Date().toISOString(),
+    }).eq('mp_order_id', orden.id);
+    if (orden.status === 'processed' && orden.external_reference) {
+      await marcarPagado(Number(String(orden.external_reference).replace(/\D/g, '')), orden);
+    }
+  }
+
+  // ---------- Pagar ----------
+  // Tarjeta: { token, payment_method_id, payment_type, installments }.
+  // El token sale del celular (MercadoPago directo), sea de una tarjeta nueva
+  // o de una guardada (card_id + CVV).
+  app.post('/services-in-search/:id/pay', requireOwnRow('services_in_search'), async (req, res) => {
+    if (!TOKEN) return sinPagos(res);
+    const { token, payment_method_id, payment_type, installments } = req.body;
+    if (!token || !payment_method_id) return res.status(400).json({ error: 'Faltan datos de la tarjeta' });
+    if (!['credit_card', 'debit_card'].includes(payment_type)) return res.status(400).json({ error: 'Medio de pago no soportado' });
+    const cuotas = payment_type === 'credit_card' ? Math.min(36, Math.max(1, Number(installments) || 1)) : 1;
+
+    const { data: s } = await supabase.from('services_in_search').select('*').eq('id', req.params.id).single();
+    if (!s || s.status !== 'PENDIENTE DE PAGO' || !s.price_gross) {
+      return res.status(409).json({ error: 'Este servicio no está pendiente de pago', code: 'NOT_PAYABLE' });
+    }
+    const t = totalConTarifa(s.price_gross);
+    const referencia = `srv_${s.id}`;
+
+    let orden;
+    try {
+      orden = await mp('POST', '/v1/orders', {
+        type: 'online',
+        external_reference: referencia,
+        total_amount: String(t.total),
+        description: String(s.title || 'Servicio tudu').slice(0, 120),
+        processing_mode: 'automatic',
+        capture_mode: 'automatic',
+        payer: { email: s.user_email },
+        transactions: { payments: [{
+          amount: String(t.total),
+          payment_method: { id: payment_method_id, type: payment_type, token, installments: cuotas, statement_descriptor: 'TUDU' },
+        }] },
+      }, `pay-${s.id}-${token}`);
+    } catch (e) {
+      console.error('MercadoPago rechazó la orden:', e.message, JSON.stringify(e.mp || {}));
+      return res.status(402).json({ error: 'El pago no se pudo procesar', code: 'PAYMENT_FAILED', detail: e.mp?.errors?.[0]?.code || null });
+    }
+
+    await supabase.from('payments').insert([{
+      service_request_id: s.id, user_email: s.user_email, method: payment_method_id, amount: t.total,
+      mp_order_id: orden.id, mp_status: orden.status, mp_status_detail: orden.status_detail || null,
+    }]);
+    await guardarEstadoOrden(orden);
+
+    const detalle = orden.transactions?.payments?.[0]?.status_detail || orden.status_detail;
+    const estado = orden.status === 'processed' ? 'approved'
+      : ['processing', 'action_required'].includes(orden.status) ? 'pending' : 'rejected';
+    res.json({ status: estado, detail: detalle, total: t.total, receipt: { order: orden.id, date: new Date().toISOString() } });
+  });
+
+  // ---------- Webhook de MercadoPago (ruta pública) ----------
+  // Si hay MP_WEBHOOK_SECRET se verifica la firma (x-signature: ts=..,v1=..).
+  app.post('/mp/webhook', async (req, res) => {
+    const id = req.query['data.id'] || req.body?.data?.id;
+    const secreto = process.env.MP_WEBHOOK_SECRET;
+    if (secreto) {
+      const partes = Object.fromEntries(String(req.headers['x-signature'] || '').split(',').map(p => p.trim().split('=')));
+      const manifiesto = `id:${String(id).toLowerCase()};request-id:${req.headers['x-request-id']};ts:${partes.ts};`;
+      const esperado = crypto.createHmac('sha256', secreto).update(manifiesto).digest('hex');
+      if (!partes.v1 || !crypto.timingSafeEqual(Buffer.from(esperado), Buffer.from(String(partes.v1).padEnd(esperado.length).slice(0, esperado.length)))) {
+        return res.status(401).end();
+      }
+    }
+    res.status(200).end(); // MercadoPago exige respuesta rápida
+    if (!id || !TOKEN) return;
+    try {
+      const orden = await mp('GET', `/v1/orders/${id}`);
+      await guardarEstadoOrden(orden);
+    } catch (e) {
+      console.error('Webhook MP:', e.message);
+    }
+  });
+
+  // ---------- Reembolso ----------
+  async function reembolsar(servicio) {
+    if (!servicio.mp_order_id || !TOKEN) return 0;
+    const orden = await mp('POST', `/v1/orders/${servicio.mp_order_id}/refund`, null, `refund-${servicio.id}`);
+    await supabase.from('payments').update({
+      refunded_amount: servicio.paid_total, mp_status: orden.status || 'refunded', updated_at: new Date().toISOString(),
+    }).eq('mp_order_id', servicio.mp_order_id);
+    return servicio.paid_total || 0;
+  }
+
+  // ---------- Cancelar (cliente) ----------
+  // Antes de pagar: se cancela sin más. Pagado: reembolso del 100 % si está
+  // dentro de la ventana o si el servicio va retrasado; fuera de eso no se
+  // cancela solo: se abre una disputa para que admin decida.
+  app.post('/services-in-search/:id/cancel', requireOwnRow('services_in_search'), async (req, res) => {
+    const motivo = String(req.body.reason || '').trim().slice(0, 500) || null;
+    const { data: s } = await supabase.from('services_in_search').select('*').eq('id', req.params.id).single();
+    if (!s) return res.status(404).json({ error: 'No encontrado' });
+
+    if (['EN ESPERA', 'PENDIENTE DE PAGO'].includes(s.status)) {
+      const { data: act } = await supabase.from('services_in_search')
+        .update({ status: 'CANCELADO', cancel_reason: motivo }).eq('id', s.id).eq('status', s.status).select('*').single();
+      if (act) avisarServicio(act);
+      io.to('aliados').emit('serviceRequestsChanged', { id: s.id });
+      return res.json({ status: 'CANCELADO', refund: 0 });
+    }
+    if (s.status !== 'EN PROCESO') {
+      return res.status(409).json({ error: 'Este servicio ya no se puede cancelar', code: 'NOT_CANCELLABLE' });
+    }
+
+    const minutos = (Date.now() - new Date(s.paid_at).getTime()) / 60000;
+    const retrasado = s.due_at && new Date(s.due_at) < new Date();
+    if (minutos > VENTANA_REEMBOLSO_MIN && !retrasado) {
+      return res.status(409).json({
+        error: 'Pasó el tiempo para cancelar con reembolso. Puedes abrir una disputa y soporte revisará tu caso.',
+        code: 'REFUND_WINDOW_CLOSED',
+      });
+    }
+    try {
+      const devuelto = await reembolsar(s);
+      const { data: act } = await supabase.from('services_in_search')
+        .update({ status: 'CANCELADO', cancel_reason: motivo, refund_amount: devuelto }).eq('id', s.id).select('*').single();
+      if (act) avisarServicio(act);
+      res.json({ status: 'CANCELADO', refund: devuelto });
+    } catch (e) {
+      console.error('Reembolso MP:', e.message);
+      res.status(502).json({ error: 'No se pudo hacer el reembolso. Intenta de nuevo o contacta a soporte.', code: 'REFUND_FAILED' });
+    }
+  });
+
+  // ---------- Liberar pago (cliente acepta el trabajo) ----------
+  async function liberar(s) {
+    const { data: act } = await supabase.from('services_in_search')
+      .update({ status: 'FINALIZADO', released_at: new Date().toISOString() })
+      .eq('id', s.id).eq('status', 'TERMINADO').select('*').single();
+    if (!act) return null;
+    // Lo que tudu le debe al aliado. UNIQUE por servicio: nunca dos veces.
+    await supabase.from('payouts').upsert([{ service_request_id: s.id, ally_email: s.ally_email, amount: s.price_net }],
+      { onConflict: 'service_request_id', ignoreDuplicates: true });
+    avisarServicio(act);
+    return act;
+  }
+
+  app.post('/services-in-search/:id/release', requireOwnRow('services_in_search'), async (req, res) => {
+    const { data: s } = await supabase.from('services_in_search').select('*').eq('id', req.params.id).single();
+    if (!s || s.status !== 'TERMINADO') return res.status(409).json({ error: 'El aliado aún no ha entregado', code: 'NOT_DELIVERED' });
+    const act = await liberar(s);
+    if (!act) return res.status(409).json({ error: 'Ya fue liberado', code: 'ALREADY_RELEASED' });
+    res.json({ status: 'FINALIZADO' });
+  });
+
+  // ---------- Disputa (cliente no acepta la entrega) ----------
+  app.post('/services-in-search/:id/dispute', requireOwnRow('services_in_search'), async (req, res) => {
+    const motivo = String(req.body.reason || '').trim();
+    if (motivo.length < 10) return res.status(400).json({ error: 'Cuéntanos qué pasó (mínimo 10 caracteres)' });
+    const { data: act } = await supabase.from('services_in_search')
+      .update({ status: 'EN DISPUTA', dispute_reason: motivo.slice(0, 2000) })
+      .eq('id', req.params.id).in('status', ['EN PROCESO', 'TERMINADO']).select('*').single();
+    if (!act) return res.status(409).json({ error: 'Este servicio no admite disputa', code: 'NOT_DISPUTABLE' });
+    avisarServicio(act);
+    res.json({ status: 'EN DISPUTA' });
+  });
+
+  // ---------- Admin: disputas y pagos a aliados ----------
+  app.get('/api/admin/disputes', async (req, res) => {
+    const { data, error } = await supabase.from('services_in_search').select('*').eq('status', 'EN DISPUTA').order('created_at');
+    if (error) return res.status(500).json({ error: 'Error obteniendo disputas' });
+    res.json({ disputes: data || [] });
+  });
+
+  // decision: 'release' (paga al aliado) | 'refund' (devuelve al cliente)
+  app.put('/api/admin/disputes/:id', async (req, res) => {
+    const { decision } = req.body;
+    const { data: s } = await supabase.from('services_in_search').select('*').eq('id', req.params.id).single();
+    if (!s || s.status !== 'EN DISPUTA') return res.status(409).json({ error: 'No está en disputa' });
+    try {
+      if (decision === 'release') {
+        await supabase.from('services_in_search').update({ status: 'TERMINADO' }).eq('id', s.id);
+        await liberar({ ...s, status: 'TERMINADO' });
+      } else if (decision === 'refund') {
+        const devuelto = await reembolsar(s);
+        const { data: act } = await supabase.from('services_in_search')
+          .update({ status: 'CANCELADO', refund_amount: devuelto, cancel_reason: 'Disputa resuelta a favor del cliente' })
+          .eq('id', s.id).select('*').single();
+        if (act) avisarServicio(act);
+      } else {
+        return res.status(400).json({ error: 'Decisión no válida' });
+      }
+      res.json({ ok: true });
+    } catch (e) {
+      console.error('Disputa:', e.message);
+      res.status(502).json({ error: 'No se pudo completar (MercadoPago)' });
+    }
+  });
+
+  app.get('/api/admin/payouts', async (req, res) => {
+    const { data, error } = await supabase.from('payouts').select('*').order('created_at', { ascending: false }).limit(300);
+    if (error) return res.status(500).json({ error: 'Error obteniendo pagos a aliados' });
+    res.json({ payouts: data || [] });
+  });
+
+  app.put('/api/admin/payouts/:id/paid', async (req, res) => {
+    const { error } = await supabase.from('payouts').update({ status: 'paid', paid_at: new Date().toISOString() }).eq('id', req.params.id);
+    if (error) return res.status(500).json({ error: 'Error actualizando' });
+    res.json({ ok: true });
+  });
+
+  // ---------- Tarjetas guardadas (tokenizadas en MercadoPago) ----------
+  async function clienteMp(email) {
+    const { data: u } = await supabase.from('users').select('mp_customer_id').eq('email', email).single();
+    if (u?.mp_customer_id) return u.mp_customer_id;
+    const buscado = await mp('GET', `/v1/customers/search?email=${encodeURIComponent(email)}`);
+    const id = buscado.results?.[0]?.id || (await mp('POST', '/v1/customers', { email })).id;
+    await supabase.from('users').update({ mp_customer_id: id }).eq('email', email);
+    return id;
+  }
+
+  const tarjetaPublica = (c) => ({
+    id: c.id, last_four: c.last_four_digits, brand: c.payment_method?.id,
+    type: c.payment_method?.payment_type_id, issuer: c.issuer?.name || null,
+    expiration: `${String(c.expiration_month).padStart(2, '0')}/${String(c.expiration_year).slice(-2)}`,
+  });
+
+  app.get('/payments/cards', async (req, res) => {
+    if (!TOKEN) return sinPagos(res);
+    try {
+      const cid = await clienteMp(String(req.auth.email).toLowerCase());
+      const tarjetas = await mp('GET', `/v1/customers/${cid}/cards`);
+      res.json({ cards: (tarjetas || []).map(tarjetaPublica) });
+    } catch (e) {
+      res.status(502).json({ error: 'No se pudieron traer tus tarjetas' });
+    }
+  });
+
+  // Body: { token } creado en el celular con la public key.
+  app.post('/payments/cards', async (req, res) => {
+    if (!TOKEN) return sinPagos(res);
+    if (!req.body.token) return res.status(400).json({ error: 'Falta el token de la tarjeta' });
+    try {
+      const cid = await clienteMp(String(req.auth.email).toLowerCase());
+      const c = await mp('POST', `/v1/customers/${cid}/cards`, { token: req.body.token });
+      res.status(201).json({ card: tarjetaPublica(c) });
+    } catch (e) {
+      res.status(422).json({ error: 'MercadoPago no aceptó la tarjeta', detail: e.mp?.cause?.[0]?.description || null });
+    }
+  });
+
+  app.delete('/payments/cards/:cardId', async (req, res) => {
+    if (!TOKEN) return sinPagos(res);
+    try {
+      const cid = await clienteMp(String(req.auth.email).toLowerCase());
+      await mp('DELETE', `/v1/customers/${cid}/cards/${encodeURIComponent(req.params.cardId)}`);
+      res.json({ ok: true });
+    } catch (e) {
+      res.status(502).json({ error: 'No se pudo borrar la tarjeta' });
+    }
+  });
+
+  // ---------- Liberación automática a los 7 días ----------
+  async function liberarVencidos() {
+    const limite = new Date(Date.now() - DIAS_LIBERACION_AUTOMATICA * 86400000).toISOString();
+    const { data } = await supabase.from('services_in_search').select('*')
+      .eq('status', 'TERMINADO').lt('delivered_at', limite).limit(50);
+    for (const s of data || []) await liberar(s);
+  }
+  setInterval(() => liberarVencidos().catch(e => console.error('Liberación automática:', e.message)), 60 * 60 * 1000);
+};
