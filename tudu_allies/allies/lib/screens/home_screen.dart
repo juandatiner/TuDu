@@ -840,7 +840,7 @@ class _SolicitudCard extends StatelessWidget {
                       width: 18,
                       child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                     )
-                  : Text(bloqueado ? 'Cuenta en revisión' : textoBoton ?? 'Aceptar solicitud',
+                  : Text(textoBoton ?? (bloqueado ? 'Cuenta en revisión' : 'Aceptar solicitud'),
                       style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
             ),
           ),
