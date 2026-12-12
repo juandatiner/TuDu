@@ -284,8 +284,7 @@ El script detecta la IP con `ipconfig getifaddr en0` y la pasa como `--dart-defi
 ### Todavía abierto
 
 - **Service role key en los 3 backends** — sigue bypasando RLS por completo (es el diseño: los backends necesitan acceso total). Sigue siendo crítico que la key nunca llegue al cliente ni se commitee.
-- **CORS abierto por defecto** — ver arriba, es un flag de configuración pendiente de setear en producción, no un bug de código.
-- **`.env.example` desactualizados** en los 3 backends — todavía piden `MAILGUN_*`, no mencionan `JWT_SECRET`/`SUPABASE_URL`/etc. Ver nota en §7.
+- **CORS abierto por defecto en desarrollo** — en producción (`NODE_ENV=production`) `prod_check.js` no deja arrancar sin `CORS_ORIGINS`.
 - **`search_history` guarda la columna `query`** pero la API la expone como `search_query` — sigue así, es una decisión consciente (regla #11), no un bug.
 
 ### Deuda de frontend (no re-verificada en esta pasada — solo se revisó backend)

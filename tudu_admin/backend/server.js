@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const path = require('path');
 require('dotenv').config();
+require('./prod_check')([]);
 const { createClient } = require('@supabase/supabase-js');
 const { corsOptions, avisarConfiguracion } = require('./cors_config');
 

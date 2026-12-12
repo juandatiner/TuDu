@@ -4,6 +4,7 @@ const compression = require('compression'); // Acelera cargas de Base64 reducien
 const { corsOptions, corsSocket, avisarConfiguracion } = require('./cors_config');
 const { subirImagen, borrarImagen, urlFirmada } = require('./storage');
 require('dotenv').config();
+require('./prod_check')([]);
 const { netoDesdeBruto } = require('./comision');
 const { createClient } = require('@supabase/supabase-js');
 
