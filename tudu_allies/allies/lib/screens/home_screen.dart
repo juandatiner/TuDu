@@ -14,6 +14,7 @@ import '../services/session_service.dart';
 import '../services/ally_api.dart';
 import '../services/chat_api.dart';
 import 'chat_screen.dart';
+import 'support_screen.dart';
 import '../services/ally_routing.dart';
 import '../services/api.dart';
 import '../config.dart';
@@ -1426,7 +1427,8 @@ class _PerfilTabState extends State<_PerfilTab> {
                 _accesoRapido(
                   icon: Icons.support_agent,
                   label: context.tr('support'),
-                  onTap: () {},
+                  onTap: () => Navigator.push(context,
+                      MaterialPageRoute(builder: (_) => const SupportScreen())),
                 ),
                 _accesoRapido(
                   icon: Icons.badge_outlined,

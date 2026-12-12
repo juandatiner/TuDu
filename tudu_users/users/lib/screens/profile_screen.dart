@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'support_screen.dart';
 import 'dart:convert';
 import 'package:provider/provider.dart';
 import '../services/user_api.dart';
@@ -482,23 +483,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       context: context,
                       icon: Icons.support_agent,
                       label: loc.translate('support'),
-                      // Todavía no hay canal de soporte: mismo aviso que en
-                      // la verificación de identidad, en vez de un botón mudo.
-                      onTap: () => showDialog(
-                        context: context,
-                        builder: (ctx) => AlertDialog(
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16)),
-                          title: Text(ctx.tr('support_soon_title')),
-                          content: Text(ctx.tr('support_soon_body')),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(ctx),
-                              child: Text(ctx.tr('accept')),
-                            ),
-                          ],
-                        ),
-                      ),
+                      onTap: () => Navigator.push(context,
+                          MaterialPageRoute(builder: (_) => const SupportScreen())),
                     ),
                     _buildActionButton(
                       context: context,

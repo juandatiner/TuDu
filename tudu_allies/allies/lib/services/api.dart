@@ -83,7 +83,8 @@ class Api {
   static String _baseDe(String ruta) =>
       ruta.startsWith('/api/photo-change-request') ||
               ruta.startsWith('/chats') ||
-              ruta.startsWith('/deliveries')
+              ruta.startsWith('/deliveries') ||
+              ruta.startsWith('/support')
           ? Config.usersBaseUrl
           : Config.baseUrl;
 

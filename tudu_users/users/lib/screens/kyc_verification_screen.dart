@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'support_screen.dart';
 
 import '../l10n/app_localizations.dart';
 
@@ -77,20 +78,7 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
   }
 
   void _mostrarSoporte() {
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(context.tr('support_soon_title')),
-        content: Text(context.tr('support_soon_body')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(context.tr('accept')),
-          ),
-        ],
-      ),
-    );
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportChatScreen()));
   }
 
   bool get _canContinue =>

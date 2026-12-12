@@ -3,6 +3,7 @@ import '../config.dart';
 import 'kyc_review_screen.dart';
 import 'contact_violations_screen.dart';
 import 'money_screen.dart';
+import 'support_admin_screen.dart';
 import 'profile_changes_review_screen.dart';
 import 'services_review_screen.dart';
 import 'services_catalog_screen.dart';
@@ -266,6 +267,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         Icons.account_balance_wallet_outlined,
                         Colors.indigo,
                         const _DineroPage(),
+                        0,
+                      ),
+                      _buildDashboardCard(
+                        'Soporte',
+                        '',
+                        Icons.support_agent,
+                        Colors.teal,
+                        const _SoportePage(),
                         0,
                       ),
                     ],
@@ -616,6 +625,19 @@ class _DineroPage extends StatelessWidget {
       backgroundColor: Config.backgroundColor,
       appBar: AppBar(title: const Text('Disputas y pagos')),
       body: const MoneyScreen(),
+    );
+  }
+}
+
+class _SoportePage extends StatelessWidget {
+  const _SoportePage();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Config.backgroundColor,
+      appBar: AppBar(title: const Text('Soporte')),
+      body: const SupportAdminScreen(),
     );
   }
 }

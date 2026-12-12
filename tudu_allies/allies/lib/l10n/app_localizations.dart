@@ -102,6 +102,21 @@ class AppLocalizations {
       'camera_error':
           'No se pudo acceder a la cámara. Revisa los permisos de la app o intenta de nuevo.',
       'support_soon_title': '¿Tienes un problema?',
+      'faq_title': 'Preguntas frecuentes',
+      'faq_payment_q': '¿Cuándo recibe el pago el aliado?',
+      'faq_payment_a': 'Tu pago queda retenido por tudu. El aliado lo recibe cuando entrega y tú liberas el pago, o 7 días después de la entrega si no abres una disputa.',
+      'faq_refund_q': '¿Puedo cancelar y recuperar mi dinero?',
+      'faq_refund_a': 'Sí. Antes de pagar se cancela sin costo. Ya pagado, te devolvemos el 100 % en los primeros minutos o si el servicio va retrasado.',
+      'faq_delay_q': '¿Qué pasa si el servicio se retrasa?',
+      'faq_delay_a': 'Si pasa la fecha de entrega acordada, el servicio aparece como Retrasado y puedes cancelarlo con reembolso total.',
+      'faq_dispute_q': '¿Y si no quedo conforme?',
+      'faq_dispute_a': 'Toca "No estoy conforme" antes de liberar el pago. Soporte revisa el caso y decide si se paga al aliado o se te devuelve el dinero.',
+      'faq_contact_q': '¿Por qué no puedo compartir mi número en el chat?',
+      'faq_contact_a': 'Para protegerte: dentro de tudu tu pago está garantizado y hay soporte si algo sale mal. Por eso el chat bloquea teléfonos, correos, redes y direcciones.',
+      'faq_fee_q': '¿Qué es la tarifa de servicio?',
+      'faq_fee_a': 'Cubre el procesamiento seguro del pago. Siempre la ves antes de pagar, con los impuestos incluidos.',
+      'support_chat': 'Escribir a soporte',
+      'support_chat_empty': 'Cuéntanos en qué te ayudamos. Te respondemos aquí mismo.',
       'support_soon_body':
           'Muy pronto podrás escribirle directo a nuestro equipo de soporte desde aquí.',
 
@@ -374,6 +389,21 @@ class AppLocalizations {
       'camera_error':
           'Could not access the camera. Check the app permissions or try again.',
       'support_soon_title': 'Having a problem?',
+      'faq_title': 'Frequently asked questions',
+      'support_chat': 'Write to support',
+      'support_chat_empty': 'Tell us how we can help. We reply right here.',
+      'faq_payment_q': 'When does the ally get paid?',
+      'faq_payment_a': 'Your payment is held by tudu. The ally gets it when they deliver and you release the payment, or 7 days after delivery if you do not open a dispute.',
+      'faq_refund_q': 'Can I cancel and get my money back?',
+      'faq_refund_a': 'Yes. Before paying, cancelling is free. Once paid, we refund 100% in the first minutes or if the service is late.',
+      'faq_delay_q': 'What if the service is late?',
+      'faq_delay_a': 'If the agreed delivery date passes, the service shows as Delayed and you can cancel it with a full refund.',
+      'faq_dispute_q': "What if I'm not satisfied?",
+      'faq_dispute_a': "Tap \"I'm not satisfied\" before releasing the payment. Support reviews the case and decides whether the ally gets paid or you get a refund.",
+      'faq_contact_q': "Why can't I share my number in the chat?",
+      'faq_contact_a': 'To protect you: inside tudu your payment is guaranteed and there is support if something goes wrong. That is why the chat blocks phones, emails, social media and addresses.',
+      'faq_fee_q': 'What is the service fee?',
+      'faq_fee_a': 'It covers secure payment processing. You always see it before paying, taxes included.',
       'support_soon_body':
           'Soon you will be able to message our support team directly from here.',
 

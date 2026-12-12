@@ -163,6 +163,7 @@ io.on('connection', (socket) => {
   // Los aliados también se conectan acá (fotos de perfil). En su sala reciben
   // el aviso de que el tablón de solicitudes cambió.
   if (socket.data.auth.role === 'ally') socket.join('aliados');
+  if (socket.data.auth.role === 'admin') socket.join('admins');
 
   console.log(`📱 Conexión en vivo -> Usuario: [${email}] | Equipo: [${deviceName}] | Rol: ${socket.data.auth.role}`);
 
@@ -1205,6 +1206,7 @@ require('./chat')(app, { supabase, io });
 require('./pagos')(app, { supabase, io, requireOwnRow });
 require('./resenas')(app, { supabase, requireOwnRow });
 require('./entregas')(app, { supabase, io });
+require('./soporte')(app, { supabase, io });
 
 // ==========================================
 // 8. BÚSQUEDAS RECIENTES

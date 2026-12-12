@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'support_screen.dart';
 import 'package:allies/widgets/avisos.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -484,20 +485,7 @@ class _ServiceSetupScreenState extends State<ServiceSetupScreen>
   }
 
   void _mostrarSoporte() {
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(context.tr('support_soon_title')),
-        content: Text(context.tr('support_soon_body')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(context.tr('accept')),
-          ),
-        ],
-      ),
-    );
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportChatScreen()));
   }
 
   InputDecoration _inputDeco(String label, {String? hint}) {

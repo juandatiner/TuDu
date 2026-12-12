@@ -60,3 +60,7 @@ Validación: `number_principal` debe contener al menos un dígito; `address_name
 **Fotos en el chat** — `POST /chats/:id/images` (base64). `imagen_contacto.js` corre OCR (tesseract.js) y lectura de QR (jsqr) en este servidor; con datos de contacto responde 422 y no la guarda. Bucket privado `chat`.
 
 **Reseñas (`resenas.js`)** — `POST /services-in-search/:id/review` (solo FINALIZADO, una vez, comentario filtrado) · `GET /my-reviews` · `GET /allies/:allyId/reviews?order=recent|best|worst` (autor como "Ana G.", nunca el correo).
+
+**Entregas (`entregas.js`)** — `POST /deliveries/:id` (aliado asignado, EN PROCESO → TERMINADO, nota + hasta 6 fotos con OCR, bucket `entregas`) · `GET /deliveries/:id` (cliente, aliado o admin; URLs firmadas).
+
+**Soporte (`soporte.js`)** — `GET/POST /support/messages` (hilo propio, cliente o aliado) · `GET /api/admin/support` · `GET/POST /api/admin/support/:email`. Sockets: `supportChanged` a la sala `admins`, `supportMessage` a `user:<email>`.
