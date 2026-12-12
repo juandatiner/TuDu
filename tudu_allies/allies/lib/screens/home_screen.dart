@@ -284,7 +284,9 @@ class _InicioTabState extends State<_InicioTab> {
 
   /// Trabajos que el aliado tomó y siguen abiertos.
   List<Map<String, dynamic>> get _enCurso =>
-      _trabajos.where((t) => t['status'] == 'EN PROCESO').toList();
+      _trabajos
+          .where((t) => const ['PENDIENTE DE PAGO', 'EN PROCESO', 'EN DISPUTA'].contains(t['status']))
+          .toList();
 
   /// Entregados (esperando que el cliente libere) y ya pagados.
   int get _completados => _trabajos
@@ -544,10 +546,17 @@ class _InicioTabState extends State<_InicioTab> {
               ),
             ),
             const SizedBox(height: 12),
+            // Solo se entrega lo pagado: mientras el cliente paga o soporte
+            // revisa una disputa, el botón queda bloqueado con el motivo.
             ..._enCurso.map((t) => _SolicitudCard(
                   solicitud: t,
                   cargando: _terminando == t['id'],
-                  textoBoton: context.tr('mark_done'),
+                  bloqueado: t['status'] != 'EN PROCESO',
+                  textoBoton: context.tr(switch (t['status']) {
+                    'PENDIENTE DE PAGO' => 'waiting_payment',
+                    'EN DISPUTA' => 'job_in_dispute',
+                    _ => 'mark_done',
+                  }),
                   onAceptar: () => _terminar(t),
                 )),
             const SizedBox(height: 8),
