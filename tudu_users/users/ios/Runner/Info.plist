@@ -70,5 +70,9 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<false/>
+	<key>NSCameraUsageDescription</key>
+	<string>tudu usa la cámara para tu foto de perfil, la verificación de identidad y las fotos que envías en el chat.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>tudu usa tu galería para elegir tu foto de perfil y las fotos que envías en el chat.</string>
 </dict>
 </plist>
