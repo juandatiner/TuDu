@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../models/service_in_search.dart';
 import '../screens/checkout_screen.dart';
+import '../screens/receipt_screen.dart';
 import '../services/api.dart';
 import '../services/payments_api.dart';
 import 'avisos.dart';
@@ -52,6 +53,11 @@ class AccionesServicio extends StatelessWidget {
     }
     if (const ['TERMINADO', 'FINALIZADO', 'EN DISPUTA'].contains(estado)) {
       botones.insert(0, EntregaServicio(servicioId: servicio.id));
+    }
+    if (servicio.paidAt != null) {
+      botones.add(_texto(context, context.tr('receipt_view'), () {
+        Navigator.push(context, MaterialPageRoute(builder: (_) => ReceiptScreen(servicioId: servicio.id)));
+      }));
     }
     if (botones.isEmpty) return const SizedBox.shrink();
     return Padding(

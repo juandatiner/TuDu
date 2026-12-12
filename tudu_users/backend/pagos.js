@@ -69,6 +69,33 @@ module.exports = function registrarPagos(app, { supabase, io, requireOwnRow }) {
     res.json({ title: s.title, service_price: t.bruto, service_fee: t.tarifa, total: t.total });
   });
 
+  // Comprobante (mockup "Estado exitoso" → comprobante). Solo lo que el
+  // cliente pagó: nunca la comisión ni el neto del aliado.
+  app.get('/services-in-search/:id/receipt', requireOwnRow('services_in_search'), async (req, res) => {
+    const { data: s } = await supabase.from('services_in_search')
+      .select('id, title, status, price_gross, service_fee, paid_total, paid_at, refund_amount, ally_email, user_email').eq('id', req.params.id).single();
+    if (!s || !s.paid_at) return res.status(404).json({ error: 'Este servicio no tiene un pago registrado', code: 'NO_PAYMENT' });
+    const [{ data: pago }, { data: aliado }] = await Promise.all([
+      supabase.from('payments').select('method, mp_order_id').eq('service_request_id', s.id)
+        .order('created_at', { ascending: false }).limit(1).maybeSingle(),
+      s.ally_email ? supabase.from('allies').select('nombre, apellido').eq('email', s.ally_email).maybeSingle() : { data: null },
+    ]);
+    res.json({
+      receipt_number: `TD-${String(s.id).padStart(6, '0')}`,
+      title: s.title,
+      ally_name: aliado ? [aliado.nombre, aliado.apellido].filter(Boolean).join(' ') : null,
+      status: s.status,
+      paid_at: s.paid_at,
+      service_price: s.price_gross,
+      service_fee: s.service_fee,
+      total: s.paid_total,
+      refund_amount: s.refund_amount,
+      method: pago?.method || null,
+      operation: pago?.mp_order_id || null,
+      payer_email: s.user_email,
+    });
+  });
+
   // Marca el servicio pagado: pasa a EN PROCESO y la fecha de entrega se
   // cuenta desde el pago con los días de la propuesta aceptada.
   async function marcarPagado(servicioId, orden) {
