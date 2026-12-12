@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../config.dart';
 import 'kyc_review_screen.dart';
+import 'contact_violations_screen.dart';
 import 'profile_changes_review_screen.dart';
 import 'services_review_screen.dart';
 import 'services_catalog_screen.dart';
@@ -249,6 +250,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         Colors.teal,
                         const _CambiosPerfilPage(),
                         _pendingPerfilesCount,
+                      ),
+                      _buildDashboardCard(
+                        'Contacto bloqueado',
+                        '',
+                        Icons.block,
+                        Colors.redAccent,
+                        const _ContactoBloqueadoPage(),
+                        0,
                       ),
                     ],
                   );
@@ -570,6 +579,20 @@ class _ServiciosReviewPage extends StatelessWidget {
         title: const Text('Servicios propuestos'),
       ),
       body: const ServiciosReviewScreen(),
+    );
+  }
+}
+
+/// Intentos de compartir datos de contacto en el chat cliente-aliado.
+class _ContactoBloqueadoPage extends StatelessWidget {
+  const _ContactoBloqueadoPage();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Config.backgroundColor,
+      appBar: AppBar(title: const Text('Contacto bloqueado')),
+      body: const ContactViolationsScreen(),
     );
   }
 }
