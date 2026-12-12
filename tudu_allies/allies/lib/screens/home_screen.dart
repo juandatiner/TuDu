@@ -282,8 +282,10 @@ class _InicioTabState extends State<_InicioTab> {
   List<Map<String, dynamic>> get _enCurso =>
       _trabajos.where((t) => t['status'] == 'EN PROCESO').toList();
 
-  int get _completados =>
-      _trabajos.where((t) => t['status'] == 'TERMINADO').length;
+  /// Entregados (esperando que el cliente libere) y ya pagados.
+  int get _completados => _trabajos
+      .where((t) => t['status'] == 'TERMINADO' || t['status'] == 'FINALIZADO')
+      .length;
 
   @override
   void initState() {

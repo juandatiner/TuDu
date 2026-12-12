@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../config.dart';
 import 'kyc_review_screen.dart';
 import 'contact_violations_screen.dart';
+import 'money_screen.dart';
 import 'profile_changes_review_screen.dart';
 import 'services_review_screen.dart';
 import 'services_catalog_screen.dart';
@@ -257,6 +258,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         Icons.block,
                         Colors.redAccent,
                         const _ContactoBloqueadoPage(),
+                        0,
+                      ),
+                      _buildDashboardCard(
+                        'Disputas y pagos',
+                        '',
+                        Icons.account_balance_wallet_outlined,
+                        Colors.indigo,
+                        const _DineroPage(),
                         0,
                       ),
                     ],
@@ -593,6 +602,20 @@ class _ContactoBloqueadoPage extends StatelessWidget {
       backgroundColor: Config.backgroundColor,
       appBar: AppBar(title: const Text('Contacto bloqueado')),
       body: const ContactViolationsScreen(),
+    );
+  }
+}
+
+/// Disputas por resolver y pagos pendientes a aliados.
+class _DineroPage extends StatelessWidget {
+  const _DineroPage();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Config.backgroundColor,
+      appBar: AppBar(title: const Text('Disputas y pagos')),
+      body: const MoneyScreen(),
     );
   }
 }
