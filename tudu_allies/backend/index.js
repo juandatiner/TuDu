@@ -4,6 +4,7 @@ const compression = require('compression'); // Acelera cargas de Base64 reducien
 const { corsOptions, corsSocket, avisarConfiguracion } = require('./cors_config');
 const { subirImagen, borrarImagen, urlFirmada } = require('./storage');
 require('dotenv').config();
+const { netoDesdeBruto } = require('./comision');
 const { createClient } = require('@supabase/supabase-js');
 
 const http = require('http');
@@ -1639,11 +1640,18 @@ app.get('/services-in-search', async (req, res) => {
   const { data, error } = await supabase.from('services_in_search').select('*').eq('assigned', 0).order('created_at', { ascending: false });
   if (error) return res.status(500).json({ error: 'Error obteniendo' });
   // El aliado no ve el correo del cliente en el tablón: antes de aceptar no
-  // tiene por qué tenerlo.
-  res.json({ services_in_search: (data || []).map(({ user_email: _, ...resto }) => resto) });
+  // tiene por qué tenerlo. Tampoco el presupuesto tal cual: ve lo que
+  // recibiría, sin la comisión (comision.js).
+  res.json({ services_in_search: (data || []).map(({ user_email: _, ...resto }) => ({ ...resto, budget: presupuestoNeto(resto.budget) })) });
 });
 
 app.put('/services-in-search/:id/assign', async (req, res) => {
+  // Desde el chat con propuestas (users backend, chat.js), un aliado ya no
+  // toma una solicitud directo: queda asignada cuando el cliente acepta su
+  // propuesta, y pasa a PENDIENTE DE PAGO. Este atajo queda solo para admin.
+  if (req.auth?.role !== 'admin') {
+    return res.status(410).json({ error: 'Envía una propuesta desde el chat', code: 'USE_PROPOSAL' });
+  }
   const { id } = req.params;
   const { ally_email } = req.body;
   if (!ally_email) return res.status(400).json({ error: 'Email del aliado es requerido' });
@@ -1699,6 +1707,14 @@ app.put('/services-in-search/:id/status', async (req, res) => {
   res.json({ message: 'Estado actualizado exitosamente' });
 });
 
+// Presupuesto del cliente ("1,200,000") -> lo que recibiría el aliado, con el
+// mismo formato de miles. Filas sin número quedan igual.
+function presupuestoNeto(budget) {
+  const n = parseInt(String(budget || '').replace(/\D/g, ''), 10);
+  if (!n) return budget;
+  return String(netoDesdeBruto(n).neto).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
 app.get('/my-services', async (req, res) => {
   const { ally_email } = req.query;
   if (!ally_email) return res.status(400).json({ error: 'Email requerido' });
@@ -1707,7 +1723,8 @@ app.get('/my-services', async (req, res) => {
     .eq('ally_email', ally_email).order('created_at', { ascending: false });
 
   if (error) return res.status(500).json({ error: 'Error obteniendo' });
-  res.json({ my_services: data || [] });
+  // El aliado ve su neto; el bruto y la comisión no salen de aquí.
+  res.json({ my_services: (data || []).map(({ user_email: _, price_gross: __, commission: ___, commission_pct: ____, ...r }) => ({ ...r, budget: r.price_net != null ? String(r.price_net).replace(/\B(?=(\d{3})+(?!\d))/g, ',') : presupuestoNeto(r.budget) })) });
 });
 
 // ==========================================

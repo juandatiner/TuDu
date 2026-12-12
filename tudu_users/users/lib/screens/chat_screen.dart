@@ -341,6 +341,11 @@ class _ChatScreenState extends State<ChatScreen> {
       padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
       color: tema.cardBgColor,
       child: Row(children: [
+        IconButton(
+          tooltip: context.tr('chat_new_proposal'),
+          onPressed: () => _negociar(null),
+          icon: Icon(Icons.request_quote_outlined, color: ThemeProvider.primaryColor),
+        ),
         Expanded(
           child: TextField(
             controller: _texto,

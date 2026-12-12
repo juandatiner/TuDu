@@ -9,6 +9,8 @@ import '../services/socket_sesion.dart';
 import 'package:socket_io_client/socket_io_client.dart' as io;
 import '../services/session_service.dart';
 import '../services/ally_api.dart';
+import '../services/chat_api.dart';
+import 'chat_screen.dart';
 import '../services/ally_routing.dart';
 import '../services/api.dart';
 import '../config.dart';
@@ -58,6 +60,10 @@ class _AllyHomeScreenState extends State<AllyHomeScreen> {
   /// Sube cada vez que el tablón de solicitudes cambia en el servidor (una
   /// publicada, borrada o tomada por otro aliado): la pestaña Inicio recarga.
   final ValueNotifier<int> _cambiosTablon = ValueNotifier<int>(0);
+
+  /// Sube con cada aviso del chat (mensaje, propuesta, chat nuevo): la lista
+  /// y el chat abierto recargan por la API.
+  final ValueNotifier<int> _cambiosChat = ValueNotifier<int>(0);
 
   @override
   void initState() {
@@ -148,6 +154,8 @@ class _AllyHomeScreenState extends State<AllyHomeScreen> {
     // Las solicitudes se publican en el backend de users: el aviso llega por
     // esta conexión.
     _socketFotos!.on('serviceRequestsChanged', (_) => _cambiosTablon.value++);
+    _socketFotos!.on('chatMessage', (_) => _cambiosChat.value++);
+    _socketFotos!.on('chatsChanged', (_) => _cambiosChat.value++);
 
     _socketFotos!.on('photoRequestUpdated', (data) {
       if (data is! Map) return;
@@ -175,6 +183,7 @@ class _AllyHomeScreenState extends State<AllyHomeScreen> {
     _socketFotos?.dispose();
     _avatarEnVivo.dispose();
     _cambiosTablon.dispose();
+    _cambiosChat.dispose();
     super.dispose();
   }
 
@@ -189,9 +198,10 @@ class _AllyHomeScreenState extends State<AllyHomeScreen> {
             child: _InicioTab(
                 allyEmail: widget.allyEmail,
                 kycStatus: widget.kycStatus,
-                cambios: _cambiosTablon),
+                cambios: _cambiosTablon,
+                cambiosChat: _cambiosChat),
           ),
-          SafeArea(child: _MensajesTab()),
+          SafeArea(child: _MensajesTab(cambios: _cambiosChat)),
           SafeArea(child: _MisServiciosTab(allyEmail: widget.allyEmail)),
           // Sin SafeArea acá: el degradado tiene que llegar hasta el borde de
           // arriba, y el propio tab lo aplica por dentro sobre su contenido.
@@ -247,9 +257,13 @@ class _InicioTab extends StatefulWidget {
   final String allyEmail;
   final String kycStatus;
   final ValueListenable<int> cambios;
+  final ValueListenable<int> cambiosChat;
 
   const _InicioTab(
-      {required this.allyEmail, required this.kycStatus, required this.cambios});
+      {required this.allyEmail,
+      required this.kycStatus,
+      required this.cambios,
+      required this.cambiosChat});
 
   @override
   State<_InicioTab> createState() => _InicioTabState();
@@ -309,23 +323,32 @@ class _InicioTabState extends State<_InicioTab> {
 
   bool get _aprobado => widget.kycStatus == 'approved';
 
-  Future<void> _aceptar(Map<String, dynamic> solicitud) async {
+  /// Ya no se "toma" la solicitud de una: se abre el chat con el cliente y
+  /// ahí va la propuesta. Queda asignada cuando el cliente la acepta.
+  Future<void> _proponer(Map<String, dynamic> solicitud) async {
     setState(() => _aceptando = solicitud['id']);
     try {
-      await ServicioApi.asignar(solicitud['id'], widget.allyEmail);
+      final id = await ChatApi.abrirDesdeSolicitud((solicitud['id'] as num).toInt());
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Solicitud aceptada'), backgroundColor: AvisoColor.exito),
+      setState(() => _aceptando = null);
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ChatScreen(
+            chatId: id,
+            nombre: '${solicitud['title'] ?? ''}',
+            cambios: widget.cambiosChat,
+          ),
+        ),
       );
-      _cargar();
+      _cargar(silencioso: true);
     } catch (e) {
       if (!mounted) return;
-      final mensaje = e is ApiException ? e.message : 'No se pudo aceptar la solicitud';
+      final mensaje = e is ApiException ? e.message : 'No se pudo abrir el chat';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(mensaje), backgroundColor: AvisoColor.error),
       );
       setState(() => _aceptando = null);
-      // Si otro aliado la tomó primero, que desaparezca de la lista.
       _cargar(silencioso: true);
     }
   }
@@ -497,7 +520,8 @@ class _InicioTabState extends State<_InicioTab> {
                   solicitud: s,
                   cargando: _aceptando == s['id'],
                   bloqueado: !_aprobado,
-                  onAceptar: () => _aceptar(s),
+                  onAceptar: () => _proponer(s),
+                  textoBoton: context.tr('chat_new_proposal'),
                 )),
         ],
       ),
@@ -761,26 +785,95 @@ class _SolicitudCard extends StatelessWidget {
 // ─────────────────────────────────────────────────────────────────────────────
 // Tab: Mensajes
 // ─────────────────────────────────────────────────────────────────────────────
-class _MensajesTab extends StatelessWidget {
+class _MensajesTab extends StatefulWidget {
+  final ValueListenable<int> cambios;
+  const _MensajesTab({required this.cambios});
+
+  @override
+  State<_MensajesTab> createState() => _MensajesTabState();
+}
+
+class _MensajesTabState extends State<_MensajesTab> {
+  List<Map<String, dynamic>> _chats = [];
+  bool _cargando = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _cargar();
+    widget.cambios.addListener(_cargar);
+  }
+
+  @override
+  void dispose() {
+    widget.cambios.removeListener(_cargar);
+    super.dispose();
+  }
+
+  Future<void> _cargar() async {
+    try {
+      final chats = await ChatApi.lista();
+      if (mounted) setState(() { _chats = chats; _cargando = false; });
+    } catch (e) {
+      if (mounted) setState(() => _cargando = false);
+    }
+  }
+
+  Future<void> _abrir(Map<String, dynamic> c) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ChatScreen(
+          chatId: (c['id'] as num).toInt(),
+          nombre: '${c['name'] ?? ''}',
+          avatarUrl: c['avatar_image'] as String?,
+          cambios: widget.cambios,
+        ),
+      ),
+    );
+    _cargar();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return RefreshIndicator(
+      color: kAzulAliado,
+      onRefresh: _cargar,
+      child: ListView(
+        padding: const EdgeInsets.all(20),
         children: [
           Text(context.tr('messages'),
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: Colors.black87,
-            ),
-          ),
-          const SizedBox(height: 20),
-          _EmptyStateCard(
-            icon: Icons.chat_bubble_outline,
-            message: context.tr('no_messages'),
-          ),
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.black87)),
+          const SizedBox(height: 16),
+          if (_cargando)
+            const Center(child: CircularProgressIndicator())
+          else if (_chats.isEmpty)
+            _EmptyStateCard(icon: Icons.chat_bubble_outline, message: context.tr('no_messages'))
+          else
+            for (final c in _chats)
+              Card(
+                elevation: 0,
+                margin: const EdgeInsets.only(bottom: 8),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                child: ListTile(
+                  onTap: () => _abrir(c),
+                  leading: CircleAvatar(
+                    backgroundColor: kAzulAliado,
+                    backgroundImage: '${c['avatar_image'] ?? ''}'.startsWith('http')
+                        ? NetworkImage(c['avatar_image'])
+                        : null,
+                    child: '${c['avatar_image'] ?? ''}'.startsWith('http')
+                        ? null
+                        : const Icon(Icons.person, color: Colors.white),
+                  ),
+                  title: Text('${c['name'] ?? ''}',
+                      style: TextStyle(fontWeight: c['unread'] == true ? FontWeight.bold : FontWeight.w600)),
+                  subtitle: Text('${c['last_message'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis),
+                  trailing: c['unread'] == true
+                      ? const CircleAvatar(radius: 5, backgroundColor: kAzulAliado)
+                      : null,
+                ),
+              ),
         ],
       ),
     );
