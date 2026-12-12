@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../services/session_service.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/service_in_search.dart';
@@ -8,7 +11,10 @@ import '../services/api.dart';
 import '../services/payments_api.dart';
 import 'avisos.dart';
 import 'entrega_servicio.dart';
+import 'pantalla_resultado.dart';
 import 'resenas.dart';
+import '../screens/chat_screen.dart';
+import '../screens/support_screen.dart';
 
 /// Botones del detalle de un servicio según su estado (mockup "Detalles del
 /// servicio" En Proceso / Terminado / Retrasado):
@@ -37,11 +43,12 @@ class AccionesServicio extends StatelessWidget {
       if (estado == 'RETRASADO') {
         botones.add(_aviso(context, context.tr('service_delayed_help')));
       }
+      botones.add(_boton(context, context.tr('contact_ally'), _verde, () => _abrirChat(context)));
       botones.add(_boton(context, context.tr('cancel_service'), Colors.red, () => _cancelar(context)));
+      if (estado == 'RETRASADO') botones.add(_texto(context, context.tr('contact_support'), () => _soporte(context)));
     } else if (estado == 'TERMINADO') {
-      botones.add(_aviso(context, context.tr('release_auto_notice')));
-      botones.add(_boton(context, context.tr('release_payment'), _verde, () => _liberar(context)));
-      botones.add(_texto(context, context.tr('open_dispute'), () => _disputa(context)));
+      botones.add(_boton(context, context.tr('review_results'), _verde, () => _revisar(context)));
+      botones.add(_texto(context, context.tr('contact_ally'), () => _abrirChat(context)));
     } else if (estado == 'FINALIZADO') {
       botones.add(_boton(context, context.tr('rate_ally'), _verde, () async {
         if (await calificarAliado(context, servicio.id) && context.mounted) {
@@ -142,8 +149,23 @@ class AccionesServicio extends StatelessWidget {
       final r = await PagosApi.cancelar(servicio.id, motivo);
       if (!context.mounted) return;
       final devuelto = (r['refund'] as num?)?.toInt() ?? 0;
-      _mostrar(context, devuelto > 0 ? context.tr('cancelled_with_refund') : context.tr('cancelled_ok'), AvisoColor.exito);
       alCambiar();
+      // Mockup "¡Tu servicio ha sido cancelado con éxito!".
+      final ir = await PantallaResultado.mostrar<String>(
+        context,
+        PantallaResultado(
+          icono: Icons.heart_broken_outlined,
+          color: _verde,
+          titulo: context.tr('cancelled_title'),
+          texto: devuelto > 0 ? context.tr('cancelled_with_refund') : context.tr('cancelled_ok'),
+          nota: context.tr('see_you_soon'),
+          botones: [
+            (context.tr('explore_services'), 'explorar', true),
+            (context.tr('service_details'), 'detalle', false),
+          ],
+        ),
+      );
+      if (ir == 'explorar' && context.mounted) Navigator.of(context).popUntil((r) => r.isFirst);
     } on ApiException catch (e) {
       if (!context.mounted) return;
       if (e.code == 'REFUND_WINDOW_CLOSED') {
@@ -155,31 +177,83 @@ class AccionesServicio extends StatelessWidget {
     }
   }
 
-  Future<void> _liberar(BuildContext context) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(ctx.tr('release_confirm_title')),
-        content: Text(ctx.tr('release_confirm_body')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(ctx.tr('back'))),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(ctx.tr('release_payment'), style: const TextStyle(color: _verde)),
-          ),
+  /// Mockup "¿Estás satisfecho con los resultados?".
+  Future<void> _revisar(BuildContext context) async {
+    final r = await PantallaResultado.mostrar<String>(
+      context,
+      PantallaResultado(
+        icono: Icons.fact_check_outlined,
+        color: _verde,
+        titulo: context.tr('satisfied_title'),
+        texto: context.tr('satisfied_body'),
+        nota: context.tr('release_auto_notice'),
+        botones: [
+          (context.tr('satisfied_yes'), 'liberar', true),
+          (context.tr('satisfied_no_contact'), 'chat', false),
+          (context.tr('open_dispute'), 'disputa', false),
+          (context.tr('contact_support'), 'soporte', false),
         ],
       ),
     );
-    if (ok != true || !context.mounted) return;
+    if (!context.mounted) return;
+    switch (r) {
+      case 'liberar':
+        await _liberar(context);
+      case 'chat':
+        await _abrirChat(context);
+      case 'disputa':
+        await _disputa(context);
+      case 'soporte':
+        _soporte(context);
+    }
+  }
+
+  Future<void> _liberar(BuildContext context) async {
     try {
       await PagosApi.liberar(servicio.id);
       if (!context.mounted) return;
-      _mostrar(context, context.tr('released_ok'), AvisoColor.exito);
       alCambiar();
+      // Mockup "¡Pago liberado con éxito!" → calificar.
+      final calificar = await PantallaResultado.mostrar<bool>(
+        context,
+        PantallaResultado(
+          icono: Icons.celebration_outlined,
+          color: _verde,
+          titulo: context.tr('released_title'),
+          texto: context.tr('released_body'),
+          botones: [(context.tr('rate_ally'), true, true)],
+        ),
+      );
+      if (calificar == true && context.mounted && await calificarAliado(context, servicio.id) && context.mounted) {
+        _mostrar(context, context.tr('rate_thanks'), AvisoColor.exito);
+      }
     } on ApiException catch (e) {
       if (context.mounted) _mostrar(context, e.message, AvisoColor.error);
     }
   }
+
+  Future<void> _abrirChat(BuildContext context) async {
+    try {
+      final c = await Api.get('/services-in-search/${servicio.id}/chat');
+      if (!context.mounted) return;
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ChatScreen(
+            chatId: (c['id'] as num).toInt(),
+            nombre: '${c['name']}',
+            userEmail: Provider.of<SessionService>(context, listen: false).userEmail ?? '',
+            avatarUrl: c['avatar_url'] as String?,
+          ),
+        ),
+      );
+    } on ApiException catch (e) {
+      if (context.mounted) _mostrar(context, e.message, AvisoColor.alerta);
+    }
+  }
+
+  void _soporte(BuildContext context) =>
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportChatScreen()));
 
   Future<void> _disputa(BuildContext context) async {
     final motivo = await _pedirMotivo(

@@ -114,6 +114,24 @@ module.exports = function registrarChat(app, { supabase, io }) {
     res.status(201).json({ id: data.id });
   });
 
+  // ---------- Chat de un servicio ----------
+  // Desde el detalle del servicio ("Contactar con el aliado"): la conversación
+  // donde se aceptó la propuesta queda ligada a la solicitud.
+  app.get('/services-in-search/:id/chat', async (req, res) => {
+    const yo = correoDe(req);
+    const { data: s } = await supabase.from('services_in_search').select('user_email, ally_email').eq('id', req.params.id).single();
+    if (!s || (s.user_email?.toLowerCase() !== yo && s.ally_email?.toLowerCase() !== yo)) {
+      return res.status(404).json({ error: 'No encontrado', code: 'NOT_FOUND' });
+    }
+    const { data: conv } = await supabase.from('conversations').select('id').eq('service_request_id', req.params.id)
+      .order('created_at', { ascending: false }).limit(1).maybeSingle();
+    if (!conv) return res.status(404).json({ error: 'Este servicio no tiene chat', code: 'NO_CHAT' });
+    const otro = rolDe(req) === 'ally' ? s.user_email : s.ally_email;
+    const tabla = rolDe(req) === 'ally' ? 'users' : 'allies';
+    const { data: p } = await supabase.from(tabla).select('nombre, apellido, avatar_image').eq('email', otro).maybeSingle();
+    res.json({ id: conv.id, name: [p?.nombre, p?.apellido].filter(Boolean).join(' ') || 'Aliado', avatar_url: p?.avatar_image || null });
+  });
+
   // ---------- Lista de chats ----------
   app.get('/chats', async (req, res) => {
     const rol = rolDe(req);
