@@ -58,4 +58,27 @@ module.exports = function registrarResenas(app, { supabase, requireOwnRow }) {
       reviews: (data || []).map(r => ({ stars: r.stars, comment: r.comment, created_at: r.created_at, author: autor(por[r.user_email]) })),
     });
   });
+
+  // Aliado: su calificación, reseñas recientes y lo que tudu le pagó o le
+  // debe (solo netos: nunca lo que pagó el cliente).
+  app.get('/ally-summary', async (req, res) => {
+    if (req.auth?.role !== 'ally') return res.status(403).json({ error: 'Solo aliados' });
+    const email = String(req.auth.email).toLowerCase();
+    const [{ data: rs }, { data: pagos }] = await Promise.all([
+      supabase.from('reviews').select('stars, comment, created_at, user_email').eq('ally_email', email).order('created_at', { ascending: false }),
+      supabase.from('payouts').select('amount, status, paid_at, created_at, service_request_id').eq('ally_email', email).order('created_at', { ascending: false }),
+    ]);
+    const lista = rs || [];
+    const correos = [...new Set(lista.slice(0, 20).map(r => r.user_email))];
+    const { data: usuarios } = correos.length ? await supabase.from('users').select('email, nombre, apellido').in('email', correos) : { data: [] };
+    const por = Object.fromEntries((usuarios || []).map(u => [u.email, u]));
+    const suma = (st) => (pagos || []).filter(p => p.status === st).reduce((a, p) => a + Number(p.amount || 0), 0);
+    res.json({
+      rating: lista.length ? Math.round((lista.reduce((a, r) => a + r.stars, 0) / lista.length) * 10) / 10 : null,
+      reviews_count: lista.length,
+      reviews: lista.slice(0, 20).map(r => ({ stars: r.stars, comment: r.comment, created_at: r.created_at, author: autor(por[r.user_email]) })),
+      earnings: { pending: suma('pending'), paid: suma('paid') },
+      payouts: (pagos || []).slice(0, 30),
+    });
+  });
 };

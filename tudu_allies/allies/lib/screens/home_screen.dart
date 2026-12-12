@@ -15,6 +15,7 @@ import '../services/ally_api.dart';
 import '../services/chat_api.dart';
 import 'chat_screen.dart';
 import 'support_screen.dart';
+import 'wallet_screen.dart';
 import '../services/ally_routing.dart';
 import '../services/api.dart';
 import '../config.dart';
@@ -1447,7 +1448,8 @@ class _PerfilTabState extends State<_PerfilTab> {
                 _accesoRapido(
                   icon: Icons.account_balance_wallet_outlined,
                   label: context.tr('wallet'),
-                  onTap: () {},
+                  onTap: () => Navigator.push(context,
+                      MaterialPageRoute(builder: (_) => const WalletScreen())),
                 ),
               ],
             ),

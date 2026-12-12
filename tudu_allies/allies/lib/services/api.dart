@@ -84,7 +84,8 @@ class Api {
       ruta.startsWith('/api/photo-change-request') ||
               ruta.startsWith('/chats') ||
               ruta.startsWith('/deliveries') ||
-              ruta.startsWith('/support')
+              ruta.startsWith('/support') ||
+              ruta.startsWith('/ally-summary')
           ? Config.usersBaseUrl
           : Config.baseUrl;
 
