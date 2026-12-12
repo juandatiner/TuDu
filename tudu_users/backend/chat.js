@@ -13,6 +13,8 @@
 
 const { detectarContacto } = require('./contacto');
 const { brutoDesdeNeto, netoDesdeBruto } = require('./comision');
+const { revisarImagen } = require('./imagen_contacto');
+const crypto = require('crypto');
 
 const MAX_MENSAJE = 1000;
 const MIN_PRECIO = 10000;
@@ -65,6 +67,7 @@ module.exports = function registrarChat(app, { supabase, io }) {
     usuario_red: 'No se pueden compartir usuarios de redes sociales.',
     red_social: 'No se pueden compartir datos de contacto ni redes sociales.',
     direccion: 'La dirección se comparte de forma segura cuando el servicio esté pagado.',
+    qr: 'No se pueden enviar códigos QR en el chat.',
   };
 
   // ---------- Abrir conversación ----------
@@ -144,7 +147,7 @@ module.exports = function registrarChat(app, { supabase, io }) {
           avatar_image: p.avatar_image || null,
           avatar_color: p.avatar_color || null,
           avatar_icon: p.avatar_icon || null,
-          last_message: u ? (u.kind === 'proposal' ? '💰 Propuesta' : u.body) : null,
+          last_message: u ? (u.kind === 'proposal' ? '💰 Propuesta' : u.kind === 'image' ? '📷 Foto' : u.body) : null,
           last_message_at: c.last_message_at,
           unread: !!(u && u.sender_role !== rol && (!leido || new Date(u.created_at) > new Date(leido))),
         };
@@ -164,6 +167,12 @@ module.exports = function registrarChat(app, { supabase, io }) {
     ]);
     if (error) return res.status(500).json({ error: 'Error obteniendo mensajes' });
     const propPor = Object.fromEntries((props || []).map(p => [p.id, p]));
+    const rutas = (msgs || []).filter(m => m.image_path).map(m => m.image_path);
+    const urlPor = {};
+    if (rutas.length) {
+      const { data: firmadas } = await supabase.storage.from('chat').createSignedUrls(rutas, 3600);
+      for (const f of firmadas || []) if (f.signedUrl) urlPor[f.path] = f.signedUrl;
+    }
 
     await supabase.from('conversations').update({ [rol === 'ally' ? 'ally_last_read_at' : 'user_last_read_at']: new Date().toISOString() }).eq('id', conv.id);
 
@@ -172,6 +181,7 @@ module.exports = function registrarChat(app, { supabase, io }) {
       paused: !!pendiente,
       messages: (msgs || []).reverse().map(m => ({
         id: m.id, kind: m.kind, body: m.body, created_at: m.created_at,
+        image_url: m.image_path ? urlPor[m.image_path] || null : null,
         from: m.sender_role === 'system' ? 'system' : (m.sender_role === rol ? 'me' : 'them'),
         proposal: m.proposal_id ? propuestaPara(propPor[m.proposal_id], rol) : null,
       })),
@@ -200,6 +210,45 @@ module.exports = function registrarChat(app, { supabase, io }) {
     await supabase.from('conversations').update({ last_message_at: data.created_at }).eq('id', conv.id);
     avisar(conv, 'chatMessage', { id: data.id });
     res.status(201).json({ id: data.id, created_at: data.created_at });
+  });
+
+  // ---------- Enviar foto ----------
+  // Body: { image: base64 (jpeg/png) }. Antes de guardarla se lee su texto y
+  // sus QR: con datos de contacto no se envía y queda el intento registrado.
+  app.post('/chats/:id/images', async (req, res) => {
+    const conv = await conversacionPropia(req, res); if (!conv) return;
+    const rol = rolDe(req);
+    const b64 = String(req.body.image || '').replace(/^data:image\/\w+;base64,/, '');
+    const buffer = Buffer.from(b64, 'base64');
+    if (buffer.length < 100) return res.status(400).json({ error: 'Imagen vacía' });
+    if (buffer.length > 5 * 1024 * 1024) return res.status(413).json({ error: 'La imagen supera 5 MB' });
+
+    const { data: pendiente } = await supabase.from('proposals').select('id').eq('conversation_id', conv.id).eq('status', 'pending').maybeSingle();
+    if (pendiente) return res.status(409).json({ error: 'Responde la propuesta para seguir conversando', code: 'CHAT_PAUSED' });
+
+    let hallazgo;
+    try {
+      hallazgo = await revisarImagen(buffer);
+    } catch (e) {
+      // Si no se puede leer, no se arriesga: no se envía.
+      console.error('Revisión de imagen:', e.message);
+      return res.status(422).json({ error: 'No pudimos revisar la imagen. Prueba con otra.', code: 'IMAGE_UNREADABLE' });
+    }
+    if (hallazgo) {
+      await registrarIntento(conv, req, `[imagen] ${hallazgo.texto}`, hallazgo.motivo);
+      return res.status(422).json({ error: MOTIVOS[hallazgo.motivo] || 'La imagen tiene datos de contacto.', code: 'CONTACT_BLOCKED', reason: hallazgo.motivo });
+    }
+
+    const jpg = buffer[0] === 0xff && buffer[1] === 0xd8;
+    const ruta = `${conv.id}/${crypto.randomUUID()}.${jpg ? 'jpg' : 'png'}`;
+    const { error: errSubida } = await supabase.storage.from('chat').upload(ruta, buffer, { contentType: jpg ? 'image/jpeg' : 'image/png' });
+    if (errSubida) return res.status(500).json({ error: 'No se pudo guardar la imagen' });
+
+    const { data, error } = await supabase.from('messages').insert([{ conversation_id: conv.id, sender_role: rol, kind: 'image', image_path: ruta }]).select('id, created_at').single();
+    if (error) return res.status(500).json({ error: 'No se pudo enviar' });
+    await supabase.from('conversations').update({ last_message_at: data.created_at }).eq('id', conv.id);
+    avisar(conv, 'chatMessage', { id: data.id });
+    res.status(201).json({ id: data.id });
   });
 
   // ---------- Propuesta / contraoferta ----------

@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:socket_io_client/socket_io_client.dart' as io;
@@ -125,6 +128,38 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  Future<void> _foto() async {
+    final origen = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Wrap(children: [
+          ListTile(
+            leading: const Icon(Icons.photo_camera),
+            title: Text(ctx.tr('chat_photo_camera')),
+            onTap: () => Navigator.pop(ctx, ImageSource.camera),
+          ),
+          ListTile(
+            leading: const Icon(Icons.photo_library),
+            title: Text(ctx.tr('chat_photo_gallery')),
+            onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+          ),
+        ]),
+      ),
+    );
+    if (origen == null) return;
+    final archivo = await ImagePicker().pickImage(source: origen, maxWidth: 1600, imageQuality: 75);
+    if (archivo == null) return;
+    setState(() => _enviando = true);
+    try {
+      await ChatApi.enviarFoto(widget.chatId, base64Encode(await archivo.readAsBytes()));
+      await _cargar();
+    } on ApiException catch (e) {
+      _aviso(e.message, e.code == 'CONTACT_BLOCKED' ? AvisoColor.alerta : AvisoColor.error);
+    } finally {
+      if (mounted) setState(() => _enviando = false);
+    }
+  }
+
   Future<void> _responder(Map<String, dynamic> p, bool aceptar) async {
     try {
       await ChatApi.responder(widget.chatId, p['id'], aceptar: aceptar);
@@ -244,6 +279,25 @@ class _ChatScreenState extends State<ChatScreen> {
     }
     final mio = m['from'] == 'me';
     final hora = DateFormat.Hm().format(DateTime.parse(m['created_at']).toLocal());
+    if (m['kind'] == 'image' && m['image_url'] != null) {
+      return Align(
+        alignment: mio ? Alignment.centerRight : Alignment.centerLeft,
+        child: Container(
+          margin: const EdgeInsets.symmetric(vertical: 4),
+          constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.65, maxHeight: 280),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: GestureDetector(
+              onTap: () => showDialog(
+                context: context,
+                builder: (_) => Dialog(child: InteractiveViewer(child: Image.network(m['image_url']))),
+              ),
+              child: Image.network(m['image_url'], fit: BoxFit.cover),
+            ),
+          ),
+        ),
+      );
+    }
     return Align(
       alignment: mio ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
@@ -345,6 +399,11 @@ class _ChatScreenState extends State<ChatScreen> {
           tooltip: context.tr('chat_new_proposal'),
           onPressed: () => _negociar(null),
           icon: Icon(Icons.request_quote_outlined, color: ThemeProvider.primaryColor),
+        ),
+        IconButton(
+          tooltip: context.tr('chat_photo'),
+          onPressed: _enviando ? null : _foto,
+          icon: Icon(Icons.photo_camera_outlined, color: ThemeProvider.primaryColor),
         ),
         Expanded(
           child: TextField(

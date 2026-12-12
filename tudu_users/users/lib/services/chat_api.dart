@@ -30,6 +30,10 @@ class ChatApi {
     );
   }
 
+  /// La foto se revisa en el servidor (texto y QR) antes de enviarse.
+  static Future<void> enviarFoto(int chatId, String base64) =>
+      Api.post('/chats/$chatId/images', {'image': base64});
+
   static Future<void> enviar(int chatId, String texto) =>
       Api.post('/chats/$chatId/messages', {'body': texto});
 
