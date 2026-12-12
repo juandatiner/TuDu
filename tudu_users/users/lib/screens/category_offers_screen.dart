@@ -349,6 +349,16 @@ class _CategoryOffersScreenState extends State<CategoryOffersScreen> {
                                             fontSize: 13, color: themeProvider.secondaryTextColor),
                                       ),
                                       ],
+                                      if (oferta['rating'] != null)
+                                        Padding(
+                                          padding: const EdgeInsets.only(top: 2),
+                                          child: Row(children: [
+                                            const Icon(Icons.star_rounded, size: 15, color: Colors.amber),
+                                            const SizedBox(width: 2),
+                                            Text('${oferta['rating']} (${oferta['reviews_count']})',
+                                                style: TextStyle(fontSize: 12, color: themeProvider.secondaryTextColor)),
+                                          ]),
+                                        ),
                                       if ((oferta['frase_presentacion'] as String?)?.isNotEmpty ==
                                           true) ...[
                                         const SizedBox(height: 4),

@@ -1112,6 +1112,14 @@ app.get('/category-offers', async (req, res) => {
 
   if (errorAliados) return res.status(500).json({ error: 'Error obteniendo aliados' });
 
+  // Calificación por aliado (mockup: estrellas y cantidad de reseñas).
+  const { data: resenas } = await supabase.from('reviews').select('ally_email, stars').in('ally_email', emails);
+  const notas = (resenas || []).reduce((acc, r) => {
+    const n = (acc[r.ally_email] ||= { suma: 0, n: 0 });
+    n.suma += r.stars; n.n++;
+    return acc;
+  }, {});
+
   const servicioPorId = Object.fromEntries((servicios || []).map(s => [s.id, s]));
   const aliadoPorEmail = Object.fromEntries((aliados || []).map(a => [a.email, a]));
   // Clave compuesta: el mismo servicio del catálogo puede tener varios aliados
@@ -1141,7 +1149,9 @@ app.get('/category-offers', async (req, res) => {
       nombre_comercial: p.nombre_comercial || aliado?.nombre_comercial || null,
       frase_presentacion: p.frase_presentacion || aliado?.frase_presentacion || null,
       resumen: p.resumen || aliado?.resumen || null,
-      photos: fotosPorServicioYAliado[`${p.service_id}::${p.ally_email}`] || []
+      photos: fotosPorServicioYAliado[`${p.service_id}::${p.ally_email}`] || [],
+      rating: notas[p.ally_email] ? Math.round((notas[p.ally_email].suma / notas[p.ally_email].n) * 10) / 10 : null,
+      reviews_count: notas[p.ally_email]?.n || 0
     };
   }).filter(o => o.service_name); // por si algún servicio quedó en otro estado luego de la propuesta
 
