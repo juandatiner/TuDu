@@ -270,6 +270,10 @@ class ServicioApi {
       Api.put('/services-in-search/$id/assign', {'ally_email': allyEmail});
 
   /// Los estados van en MAYÚSCULAS: 'EN ESPERA', 'EN PROCESO'.
+  /// Entregar: nota + fotos (base64). Pasa a TERMINADO en el backend de users.
+  static Future<void> entregar(int id, String nota, List<String> fotos) =>
+      Api.post('/deliveries/$id', {'note': nota, 'images': fotos});
+
   static Future<void> cambiarEstado(int id, String estado) =>
       Api.put('/services-in-search/$id/status', {'status': estado});
 }

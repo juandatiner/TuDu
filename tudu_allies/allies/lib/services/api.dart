@@ -81,7 +81,9 @@ class Api {
   /// de users (3000), donde está el Socket.io de negocio: las solicitudes de
   /// cambio de foto (cola única del admin) y el chat con clientes.
   static String _baseDe(String ruta) =>
-      ruta.startsWith('/api/photo-change-request') || ruta.startsWith('/chats')
+      ruta.startsWith('/api/photo-change-request') ||
+              ruta.startsWith('/chats') ||
+              ruta.startsWith('/deliveries')
           ? Config.usersBaseUrl
           : Config.baseUrl;
 

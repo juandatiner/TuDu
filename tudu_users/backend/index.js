@@ -1204,6 +1204,7 @@ require('./chat')(app, { supabase, io });
 // Pagos, cancelación, liberación y disputas (ver pagos.js).
 require('./pagos')(app, { supabase, io, requireOwnRow });
 require('./resenas')(app, { supabase, requireOwnRow });
+require('./entregas')(app, { supabase, io });
 
 // ==========================================
 // 8. BÚSQUEDAS RECIENTES

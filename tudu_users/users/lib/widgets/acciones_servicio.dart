@@ -6,6 +6,7 @@ import '../screens/checkout_screen.dart';
 import '../services/api.dart';
 import '../services/payments_api.dart';
 import 'avisos.dart';
+import 'entrega_servicio.dart';
 import 'resenas.dart';
 
 /// Botones del detalle de un servicio según su estado (mockup "Detalles del
@@ -48,6 +49,9 @@ class AccionesServicio extends StatelessWidget {
       }));
     } else if (estado == 'EN DISPUTA') {
       botones.add(_aviso(context, context.tr('dispute_in_review')));
+    }
+    if (const ['TERMINADO', 'FINALIZADO', 'EN DISPUTA'].contains(estado)) {
+      botones.insert(0, EntregaServicio(servicioId: servicio.id));
     }
     if (botones.isEmpty) return const SizedBox.shrink();
     return Padding(

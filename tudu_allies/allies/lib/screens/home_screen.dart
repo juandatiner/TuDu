@@ -1,5 +1,8 @@
 
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:allies/widgets/avisos.dart';
 
@@ -355,32 +358,85 @@ class _InicioTabState extends State<_InicioTab> {
     }
   }
 
+  /// Entrega: nota corta y fotos del resultado (mockup "Resultados del
+  /// servicio"). El cliente las ve antes de liberar el pago.
   Future<void> _terminar(Map<String, dynamic> trabajo) async {
-    final confirmado = await showDialog<bool>(
+    final nota = TextEditingController();
+    final fotos = <String>[];
+    final confirmado = await showModalBottomSheet<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(ctx.tr('confirm_done_title')),
-        content: Text(ctx.tr('confirm_done_body')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(ctx.tr('cancel'),
-                style: const TextStyle(color: Colors.black54)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(ctx.tr('confirm'),
-                style: const TextStyle(
-                    color: _brandColor, fontWeight: FontWeight.bold)),
-          ),
-        ],
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) => Padding(
+          padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(ctx.tr('confirm_done_title'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 12),
+            TextField(
+              controller: nota,
+              maxLines: 2,
+              decoration: InputDecoration(
+                hintText: ctx.tr('delivery_note_hint'),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (var i = 0; i < fotos.length; i++)
+                Stack(children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.memory(base64Decode(fotos[i]), width: 70, height: 70, fit: BoxFit.cover),
+                  ),
+                  Positioned(
+                    right: 0,
+                    child: GestureDetector(
+                      onTap: () => set(() => fotos.removeAt(i)),
+                      child: const CircleAvatar(radius: 10, backgroundColor: Colors.black54, child: Icon(Icons.close, size: 14, color: Colors.white)),
+                    ),
+                  ),
+                ]),
+              if (fotos.length < 6)
+                InkWell(
+                  onTap: () async {
+                    final elegidas = await ImagePicker().pickMultiImage(maxWidth: 1600, imageQuality: 75, limit: 6 - fotos.length);
+                    for (final f in elegidas.take(6 - fotos.length)) {
+                      fotos.add(base64Encode(await f.readAsBytes()));
+                    }
+                    set(() {});
+                  },
+                  child: Container(
+                    width: 70,
+                    height: 70,
+                    decoration: BoxDecoration(border: Border.all(color: _brandColor), borderRadius: BorderRadius.circular(10)),
+                    child: const Icon(Icons.add_a_photo_outlined, color: _brandColor),
+                  ),
+                ),
+            ]),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _brandColor,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+                ),
+                child: Text(ctx.tr('deliver_job')),
+              ),
+            ),
+          ]),
+        ),
       ),
     );
     if (confirmado != true || !mounted) return;
 
     setState(() => _terminando = trabajo['id']);
     try {
-      await ServicioApi.cambiarEstado(trabajo['id'], 'TERMINADO');
+      await ServicioApi.entregar(trabajo['id'], nota.text.trim(), fotos);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(context.tr('job_done')), backgroundColor: AvisoColor.exito),
