@@ -392,7 +392,8 @@ module.exports = function registrarPagos(app, { supabase, io, requireOwnRow }) {
       .eq('id', s.id).eq('status', 'TERMINADO').select('*').single();
     if (!act) return null;
     // Lo que tudu le debe al aliado. UNIQUE por servicio: nunca dos veces.
-    await supabase.from('payouts').upsert([{ service_request_id: s.id, ally_email: s.ally_email, amount: s.price_net }],
+    // Servicios de antes del sistema de pagos (sin paid_at) no generan deuda.
+    if (s.paid_at && s.price_net) await supabase.from('payouts').upsert([{ service_request_id: s.id, ally_email: s.ally_email, amount: s.price_net }],
       { onConflict: 'service_request_id', ignoreDuplicates: true });
     avisarServicio(act);
     return act;
