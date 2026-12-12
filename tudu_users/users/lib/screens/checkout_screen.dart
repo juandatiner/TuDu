@@ -154,7 +154,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         if (mounted) setState(() => _resultado = 'pending');
       } else {
         setState(() {
-          _efectivo = r;
+          _efectivo = _metodo == 'efecty' ? r : null;
           _resultado = 'pending';
         });
       }

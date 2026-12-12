@@ -268,7 +268,8 @@ module.exports = function registrarPagos(app, { supabase, io, requireOwnRow }) {
           : { id: 'efecty', type: 'ticket' },
       }] },
       ...(pse ? {
-        additional_info: { payer: { ip_address: (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].replace('::ffff:', '') } },
+        // Clave literal con punto: así la pide la API de Orders (probado).
+        additional_info: { 'payer.ip_address': (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].replace('::ffff:', '') },
         config: { online: { callback_url: `${base}/payments/return` } },
       } : {}),
     };
@@ -280,10 +281,25 @@ module.exports = function registrarPagos(app, { supabase, io, requireOwnRow }) {
       console.error(`MercadoPago rechazó ${method}:`, e.message, JSON.stringify(e.mp || {}));
       return res.status(402).json({ error: 'No se pudo iniciar el pago', code: 'PAYMENT_FAILED', detail: e.mp?.errors?.[0]?.message || null });
     }
+    // La creación es asíncrona: la orden nace en `processing` y la URL del
+    // banco (PSE) o el comprobante (Efecty) aparecen segundos después.
+    const listo = (o) => {
+      const m = o.transactions?.payments?.[0]?.payment_method || {};
+      return o.status === 'failed' || m.redirect_url || m.ticket_url || m.reference;
+    };
+    for (let i = 0; i < 10 && !listo(orden); i++) {
+      await new Promise(r => setTimeout(r, 1000));
+      try { orden = await mp('GET', `/v1/orders/${orden.id}`); } catch { break; }
+    }
     await supabase.from('payments').insert([{
       service_request_id: s.id, user_email: s.user_email, method, amount: t.total,
       mp_order_id: orden.id, mp_status: orden.status, mp_status_detail: orden.status_detail || null,
     }]);
+    if (orden.status === 'failed') {
+      const det = orden.transactions?.payments?.[0]?.status_detail || orden.status_detail;
+      console.error(`MercadoPago: ${method} falló (${det}) en la orden ${orden.id}`);
+      return res.status(402).json({ error: 'El medio de pago no está disponible ahora. Intenta con otro.', code: 'PAYMENT_FAILED', detail: det });
+    }
     const pm = orden.transactions?.payments?.[0]?.payment_method || {};
     res.json({
       status: 'pending',
