@@ -3,6 +3,7 @@ import '../config.dart';
 import 'kyc_review_screen.dart';
 import 'contact_violations_screen.dart';
 import 'money_screen.dart';
+import 'directory_screen.dart';
 import 'support_admin_screen.dart';
 import 'profile_changes_review_screen.dart';
 import 'services_review_screen.dart';
@@ -184,6 +185,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     crossAxisSpacing: 8,
                     childAspectRatio: childAspectRatio,
                     children: [
+                      _buildDashboardCard(
+                        'Directorio de usuarios',
+                        '',
+                        Icons.people_alt_outlined,
+                        Colors.blueGrey,
+                        const DirectoryScreen(aliados: false),
+                        0,
+                      ),
                       // Solicitudes de cambio de foto
                       _buildDashboardCard(
                         'Cambio de Foto de Perfil',
@@ -229,6 +238,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     crossAxisSpacing: 8,
                     childAspectRatio: childAspectRatio,
                     children: [
+                      _buildDashboardCard(
+                        'Directorio de aliados',
+                        '',
+                        Icons.handyman_outlined,
+                        Colors.blueGrey,
+                        const DirectoryScreen(aliados: true),
+                        0,
+                      ),
                       _buildDashboardCard(
                         'Verificación de Identidad',
                         '',

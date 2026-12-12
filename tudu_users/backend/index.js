@@ -1233,6 +1233,7 @@ require('./pagos')(app, { supabase, io, requireOwnRow });
 require('./resenas')(app, { supabase, requireOwnRow });
 require('./entregas')(app, { supabase, io });
 require('./soporte')(app, { supabase, io });
+require('./directorio')(app, { supabase });
 
 // ==========================================
 // 8. BÚSQUEDAS RECIENTES
