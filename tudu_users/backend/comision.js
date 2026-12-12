@@ -2,13 +2,18 @@
 // que recibe (neto); la comisión no la ve ninguno. Se calcula solo aquí, en el
 // servidor. Copia idéntica en tudu_allies/backend/comision.js.
 
-// Tramos por lo que recibe el aliado: los trabajos pequeños pagan más
-// porcentaje (la pasarela cobra un fijo por transacción), los grandes menos.
+// Tramos por lo que recibe el aliado (18-20%): los trabajos pequeños pagan
+// más porcentaje. El IVA de la comisión va incluido aquí, no se suma aparte.
 const TRAMOS = [
   { hasta: 300000, pct: 0.20 },
-  { hasta: 2000000, pct: 0.18 },
-  { hasta: Infinity, pct: 0.15 },
+  { hasta: 2000000, pct: 0.19 },
+  { hasta: Infinity, pct: 0.18 },
 ];
+
+// Tarifa de servicio visible al cliente: recupera lo que cobra MercadoPago
+// (aprox. 3,29% + $952, más IVA sobre esa tarifa). Ajustar si cambian.
+const MP_PCT = 0.0329, MP_FIJO = 952, IVA = 0.19;
+const TARIFA_MIN = 2000, TARIFA_MAX = 9900;
 
 const pctPara = (neto) => TRAMOS.find(t => neto <= t.hasta).pct;
 
@@ -34,8 +39,18 @@ function netoDesdeBruto(bruto) {
     const neto = abajo(b / (1 + t.pct));
     if (pctPara(neto) === t.pct) return { bruto: b, neto, comision: b - neto, pct: t.pct };
   }
-  const neto = abajo(b / 1.15);
-  return { bruto: b, neto, comision: b - neto, pct: 0.15 };
+  const neto = abajo(b / 1.18);
+  return { bruto: b, neto, comision: b - neto, pct: 0.18 };
 }
 
-module.exports = { brutoDesdeNeto, netoDesdeBruto, TRAMOS };
+// Lo que paga el cliente en el checkout: precio (ya con comisión) + tarifa.
+// La tarifa se calcula sobre el total para cubrir la pasarela, redondeada a
+// 500 y con tope: en trabajos grandes el resto lo absorbe la comisión, para
+// que no aparezca una "tarifa" de cien mil pesos.
+function totalConTarifa(bruto) {
+  const costoPasarela = ((bruto * MP_PCT) + MP_FIJO) * (1 + IVA);
+  const tarifa = Math.min(TARIFA_MAX, Math.max(TARIFA_MIN, Math.ceil(costoPasarela / 500) * 500));
+  return { bruto, tarifa, total: bruto + tarifa };
+}
+
+module.exports = { brutoDesdeNeto, netoDesdeBruto, totalConTarifa, TRAMOS };
