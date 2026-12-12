@@ -1131,13 +1131,12 @@ app.get('/category-offers', async (req, res) => {
     return acc;
   }, {});
 
-  // Filtro por ciudad (opcional): aliados de esa ciudad primero; los que aún
-  // no definieron su zona también salen, al final. Los de otra ciudad no.
+  // Filtro por ciudad (opcional): solo aliados que trabajan en esa ciudad.
+  // Un aliado sin zona definida solo aparece en "Toda Colombia"; su app le
+  // pide completarla.
   const ciudad = Number(req.query.city_id) || null;
-  const rango = (p) => (aliadoPorEmail[p.ally_email].city_id === ciudad ? 0 : 1);
   const offers = perfiles.filter(p => aliadoPorEmail[p.ally_email])
-    .filter(p => !ciudad || [ciudad, null, undefined].includes(aliadoPorEmail[p.ally_email].city_id))
-    .sort((a, b) => (ciudad ? rango(a) - rango(b) : 0)).map(p => {
+    .filter(p => !ciudad || aliadoPorEmail[p.ally_email].city_id === ciudad).map(p => {
     const servicio = servicioPorId[p.service_id];
     const aliado = aliadoPorEmail[p.ally_email];
     return {

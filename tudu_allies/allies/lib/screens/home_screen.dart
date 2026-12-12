@@ -312,10 +312,21 @@ class _InicioTabState extends State<_InicioTab> {
       .where((t) => t['status'] == 'TERMINADO' || t['status'] == 'FINALIZADO')
       .length;
 
+  /// Sin zona de trabajo el aliado no aparece en las búsquedas por ciudad.
+  bool _sinZona = false;
+
+  Future<void> _verZona() async {
+    try {
+      final z = await Api.get('/ally-location');
+      if (mounted) setState(() => _sinZona = z is Map && z['city_id'] == null);
+    } catch (_) {}
+  }
+
   @override
   void initState() {
     super.initState();
     _cargar();
+    _verZona();
     widget.cambios.addListener(_recargarEnSilencio);
   }
 
@@ -554,6 +565,25 @@ class _InicioTabState extends State<_InicioTab> {
           ),
           const SizedBox(height: 20),
 
+          if (_sinZona && _aprobado) ...[
+            Material(
+              color: kAzulAliado.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(14),
+              child: ListTile(
+                leading: const Icon(Icons.place_outlined, color: kAzulAliado),
+                title: Text(context.tr('zone_missing_title'),
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: Text(context.tr('zone_missing_body')),
+                trailing: const Icon(Icons.chevron_right, color: kAzulAliado),
+                onTap: () async {
+                  await Navigator.push(context,
+                      MaterialPageRoute(builder: (_) => const WorkZoneScreen()));
+                  _verZona();
+                },
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
           // Trabajos tomados y abiertos. Antes no se veían en ninguna parte:
           // el aliado aceptaba una solicitud y le desaparecía de la app.
           if (_enCurso.isNotEmpty) ...[
