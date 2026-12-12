@@ -97,6 +97,18 @@ class _UserServicesScreenState extends State<UserServicesScreen>
         'icon': Icons.schedule
       },
       {
+        'status': 'PENDIENTE DE PAGO',
+        'translatedStatus': loc?.translate('pending_payment_status') ?? 'PENDIENTE DE PAGO',
+        'color': Colors.blue,
+        'icon': Icons.payment
+      },
+      {
+        'status': 'EN DISPUTA',
+        'translatedStatus': loc?.translate('dispute_status') ?? 'EN DISPUTA',
+        'color': Colors.purple,
+        'icon': Icons.gavel
+      },
+      {
         'status': 'EN PROCESO',
         'translatedStatus': loc?.translate('in_process_status') ?? 'EN PROCESO',
         'color': Colors.amber,
@@ -191,7 +203,7 @@ class _UserServicesScreenState extends State<UserServicesScreen>
 
     // Filtrar por estado
     if (_selectedStatusFilter != null) {
-      result = result.where((s) => s.status == _selectedStatusFilter).toList();
+      result = result.where((s) => s.effectiveStatus == _selectedStatusFilter).toList();
     }
 
     // Ordenar por fecha
@@ -219,6 +231,14 @@ class _UserServicesScreenState extends State<UserServicesScreen>
         color = Colors.grey;
         icon = Icons.schedule;
         translatedStatus = loc?.translate('waiting_status') ?? 'EN ESPERA';
+      case 'PENDIENTE DE PAGO':
+        color = Colors.blue;
+        icon = Icons.payment;
+        translatedStatus = loc?.translate('pending_payment_status') ?? 'PENDIENTE DE PAGO';
+      case 'EN DISPUTA':
+        color = Colors.purple;
+        icon = Icons.gavel;
+        translatedStatus = loc?.translate('dispute_status') ?? 'EN DISPUTA';
       case 'EN PROCESO':
         color = Colors.amber;
         icon = Icons.autorenew;
@@ -1199,7 +1219,7 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                                                       ),
                                                       const SizedBox(width: 10),
                                                       _getStatusBadge(
-                                                          service.status),
+                                                          service.effectiveStatus),
                                                     ],
                                                   ),
                                                   const SizedBox(height: 5),

@@ -1,4 +1,7 @@
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'api.dart';
+import 'payments_api.dart';
 
 /// Perfil del usuario: datos personales, avatar y solicitudes de foto.
 class PerfilService {
@@ -46,25 +49,41 @@ class SolicitudFotoService {
 }
 
 /// Tarjetas de pago. El backend las guarda enmascaradas.
+/// Tarjetas del usuario. Viven tokenizadas en MercadoPago (ver PagosApi);
+/// aquí solo se adaptan al formato que ya usa la pantalla de tarjetas. La
+/// predeterminada se recuerda en el celular: MercadoPago no tiene ese dato.
 class TarjetaService {
-  /// Este endpoint devuelve el array pelado, no un objeto envolvente.
+  static const _clavePredeterminada = 'tarjeta_predeterminada';
+
   static Future<List<Map<String, dynamic>>> listar(String email) async {
-    final data = await Api.get('/users/cards/$email');
-    return List<Map<String, dynamic>>.from(data ?? []);
+    final tarjetas = await PagosApi.tarjetas();
+    final prefs = await SharedPreferences.getInstance();
+    final pred = prefs.getString(_clavePredeterminada);
+    return [
+      for (final (i, t) in tarjetas.indexed)
+        {
+          'id': t['id'],
+          'card_number': '**** **** **** ${t['last_four']}',
+          'card_holder': t['issuer'] ?? '',
+          'expiry_date': t['expiration'],
+          'card_type': t['brand'] == 'master' || t['brand'] == 'debmaster' ? 'mastercard' : (t['brand'] ?? 'visa'),
+          'card_mode': t['type'] == 'debit_card' ? 'debit' : 'credit',
+          'document_type': 'C.C',
+          'document_number': '',
+          'is_default': pred == null ? i == 0 : pred == t['id'],
+          'created_at': '',
+          'brand': t['brand'],
+          'type': t['type'],
+        },
+    ];
   }
 
-  static Future<Map<String, dynamic>> crear(Map<String, dynamic> tarjeta) async {
-    final data = await Api.post('/users/cards', tarjeta);
-    return Map<String, dynamic>.from(data as Map);
-  }
+  static Future<void> eliminar(String id) => PagosApi.borrarTarjeta(id);
 
-  static Future<void> eliminar(int id) => Api.delete('/users/cards/$id');
-
-  static Future<void> marcarPredeterminada(int id, String email) =>
-      Api.put('/users/cards/$id/default', {'user_email': email});
+  static Future<void> marcarPredeterminada(String id) async =>
+      (await SharedPreferences.getInstance()).setString(_clavePredeterminada, id);
 }
 
-/// Direcciones y catálogos geográficos.
 class DireccionService {
   static Future<List<Map<String, dynamic>>> listar(String email) async {
     final data = await Api.get('/user-addresses', query: {'user_email': email});

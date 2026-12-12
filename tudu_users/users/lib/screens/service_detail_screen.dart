@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/acciones_servicio.dart';
 import 'package:users/widgets/avisos.dart';
 import 'package:provider/provider.dart';
 import '../models/service_in_search.dart';
@@ -24,6 +25,10 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
     switch (status) {
       case 'EN ESPERA':
         return Colors.grey;
+      case 'PENDIENTE DE PAGO':
+        return Colors.blue;
+      case 'EN DISPUTA':
+        return Colors.purple;
       case 'EN PROCESO':
         return Colors.orange;
       case 'TERMINADO':
@@ -52,6 +57,10 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
     switch (status) {
       case 'EN ESPERA':
         return loc?.translate('pending_assignment') ?? 'Pendiente por asignar';
+      case 'PENDIENTE DE PAGO':
+        return loc?.translate('pending_payment') ?? 'Pendiente de pago';
+      case 'EN DISPUTA':
+        return loc?.translate('in_dispute') ?? 'En disputa';
       case 'EN PROCESO':
         return loc?.translate('in_process') ?? 'En proceso';
       case 'TERMINADO':
@@ -130,6 +139,10 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
     switch (status) {
       case 'EN ESPERA':
         return loc?.translate('waiting_status') ?? 'EN ESPERA';
+      case 'PENDIENTE DE PAGO':
+        return loc?.translate('pending_payment_status') ?? 'PENDIENTE DE PAGO';
+      case 'EN DISPUTA':
+        return loc?.translate('dispute_status') ?? 'EN DISPUTA';
       case 'EN PROCESO':
         return loc?.translate('in_process_status') ?? 'EN PROCESO';
       case 'TERMINADO':
@@ -351,11 +364,11 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
                         ],
                       ),
                       child: Text(
-                        _getTranslatedStatus(widget.service.status, context),
+                        _getTranslatedStatus(widget.service.effectiveStatus, context),
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
-                          color: _getStatusColor(widget.service.status),
+                          color: _getStatusColor(widget.service.effectiveStatus),
                         ),
                       ),
                     ),
@@ -420,7 +433,7 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
                                   const SizedBox(height: 4),
                                   Text(
                                     _getStatusText(
-                                        widget.service.status, context),
+                                        widget.service.effectiveStatus, context),
                                     style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.bold,
@@ -470,7 +483,7 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
                                   const SizedBox(height: 4),
                                   Text(
                                     _getFinishText(
-                                        widget.service.status, context),
+                                        widget.service.effectiveStatus, context),
                                     style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.bold,
@@ -588,6 +601,12 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
                       ),
 
                       const SizedBox(height: 20),
+
+                      // Pagar, cancelar, liberar o disputar según el estado.
+                      AccionesServicio(
+                        servicio: widget.service,
+                        alCambiar: () => Navigator.pop(context, true),
+                      ),
 
                       // Botón "Dejar de buscar aliado" - Solo para servicios en búsqueda (EN ESPERA y sin asignar)
                       if (widget.service.status == 'EN ESPERA' &&

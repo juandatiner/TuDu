@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:users/widgets/avisos.dart';
+import '../services/payments_api.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
@@ -109,7 +110,7 @@ class _MyCardsScreenState extends State<MyCardsScreen>
 
           // Lanzar el borrado en background de forma asíncrona
           for (final id in expiredIds) {
-            TarjetaService.eliminar(int.parse(id)).catchError((e) {
+            TarjetaService.eliminar(id).catchError((e) {
               debugPrint("Error borrando tarjeta vencida: $e");
             });
           }
@@ -140,22 +141,53 @@ class _MyCardsScreenState extends State<MyCardsScreen>
     return otherCards;
   }
 
+  Future<String?> _pedirCvv() {
+    final c = TextEditingController();
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(ctx.tr('card_cvv_title')),
+        content: TextField(
+          controller: c,
+          autofocus: true,
+          obscureText: true,
+          keyboardType: TextInputType.number,
+          maxLength: 4,
+          decoration: InputDecoration(labelText: 'CVV', helperText: ctx.tr('card_cvv_not_saved')),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(ctx.tr('cancel'))),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, c.text.length >= 3 ? c.text : null),
+            child: Text(ctx.tr('save'), style: const TextStyle(color: Color(0xFF78BF32))),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _addCreditCard(CreditCard card) async {
     try {
-      // Enviar datos a la API para guardar la tarjeta de forma segura
-      // NOTA: El CVV no se envía ni almacena por seguridad (PCI-DSS)
-      await TarjetaService.crear({
-        'user_email': widget.userEmail,
-        'card_number': card.cardNumber,
-        'card_holder': card.cardHolder,
-        'expiry_date': card.expiryDate,
-        // CVV no se envía ni se almacena por seguridad (PCI-DSS)
-        'is_default': card.isDefault,
-        'card_type': card.cardType.toString().split('.').last,
-        'document_type': card.documentType,
-        'document_number': card.documentNumber,
-        'card_mode': card.cardMode,
-      });
+      // La tarjeta se tokeniza en MercadoPago desde este celular: el número
+      // y el CVV nunca llegan a nuestro servidor. El CVV se pide aquí solo
+      // para crear el token y no se guarda en ningún lado.
+      final cvv = await _pedirCvv();
+      if (cvv == null) return;
+      final tipoDoc = {'C.C': 'CC', 'C.E': 'CE', 'NIT': 'NIT', 'PAS': 'PAS'}[card.documentType] ?? 'CC';
+      await PagosApi.guardarTarjeta(
+        numero: card.cardNumber,
+        vencimiento: card.expiryDate,
+        cvv: cvv,
+        titular: card.cardHolder,
+        tipoDocumento: tipoDoc,
+        documento: card.documentNumber,
+      );
+      if (card.isDefault) {
+        final lista = await TarjetaService.listar(widget.userEmail);
+        final ultimos4 = card.cardNumber.replaceAll(RegExp(r'\D'), '');
+        final nueva = lista.where((t) => (t['card_number'] as String).endsWith(ultimos4.substring(ultimos4.length - 4)));
+        if (nueva.isNotEmpty) await TarjetaService.marcarPredeterminada(nueva.first['id']);
+      }
 
       // Recargar las tarjetas desde la base de datos
       await _loadCreditCards();
@@ -319,7 +351,7 @@ class _MyCardsScreenState extends State<MyCardsScreen>
 
       try {
         // Enviar solicitud a la API para eliminar la tarjeta
-        await TarjetaService.eliminar(int.parse(id));
+        await TarjetaService.eliminar(id);
 
         {
           // Eliminar la tarjeta localmente después de la animación
@@ -370,8 +402,7 @@ class _MyCardsScreenState extends State<MyCardsScreen>
 
     try {
       // Enviar solicitud a la API para establecer la tarjeta favorita
-      await TarjetaService.marcarPredeterminada(
-          int.parse(id), widget.userEmail);
+      await TarjetaService.marcarPredeterminada(id);
       await _loadCreditCards();
     } catch (e) {
       debugPrint('Error setting favorite card: $e');
