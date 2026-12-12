@@ -7,6 +7,7 @@ import '../services/user_api.dart';
 import 'publish_service_screen.dart';
 import 'chat_screen.dart';
 import '../services/chat_api.dart';
+import '../widgets/resenas.dart';
 
 /// Ofertas de aliados — un item por (aliado, servicio). Sirve para una
 /// categoría entera (ej. "Aseo de hogar": lavar baños de Juan, limpiar cocina
@@ -122,6 +123,10 @@ class _CategoryOffersScreenState extends State<CategoryOffersScreen> {
                   child: Image.network(fotos[i], fit: BoxFit.cover),
                 ),
               ),
+            ],
+            if (oferta['ally_id'] != null) ...[
+              const SizedBox(height: 20),
+              ResenasAliado(allyId: (oferta['ally_id'] as num).toInt()),
             ],
             const SizedBox(height: 24),
             SizedBox(

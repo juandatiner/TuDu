@@ -6,6 +6,7 @@ import '../screens/checkout_screen.dart';
 import '../services/api.dart';
 import '../services/payments_api.dart';
 import 'avisos.dart';
+import 'resenas.dart';
 
 /// Botones del detalle de un servicio según su estado (mockup "Detalles del
 /// servicio" En Proceso / Terminado / Retrasado):
@@ -39,6 +40,12 @@ class AccionesServicio extends StatelessWidget {
       botones.add(_aviso(context, context.tr('release_auto_notice')));
       botones.add(_boton(context, context.tr('release_payment'), _verde, () => _liberar(context)));
       botones.add(_texto(context, context.tr('open_dispute'), () => _disputa(context)));
+    } else if (estado == 'FINALIZADO') {
+      botones.add(_boton(context, context.tr('rate_ally'), _verde, () async {
+        if (await calificarAliado(context, servicio.id) && context.mounted) {
+          _mostrar(context, context.tr('rate_thanks'), AvisoColor.exito);
+        }
+      }));
     } else if (estado == 'EN DISPUTA') {
       botones.add(_aviso(context, context.tr('dispute_in_review')));
     }

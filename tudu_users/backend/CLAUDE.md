@@ -54,3 +54,9 @@ Validación: `number_principal` debe contener al menos un dígito; `address_name
 
 **Chat (`chat.js`) — clientes y aliados, ambos contra este backend**
 `POST /chats` (cliente: `{ally_id, service_id?}` · aliado: `{service_request_id}`) · `GET /chats` · `GET /chats/:id/messages` · `POST /chats/:id/messages` (422 `CONTACT_BLOCKED` si `contacto.js` detecta datos de contacto) · `POST /chats/:id/proposals` (`price` = neto si es aliado, bruto si es cliente) · `POST /chats/:id/proposals/:pid/respond` (`accept` → `PENDIENTE DE PAGO`) · `GET /api/admin/contact-violations` · `PUT /api/admin/contact-violations/:id/reviewed`. Sockets: `chatMessage`, `chatsChanged` a `user:<email>` de ambos lados.
+
+**Pagos (`pagos.js`)** — MercadoPago API de Orders. `GET /payments/config` (pública) · `GET /services-in-search/:id/checkout` · `POST /:id/pay` (tarjeta tokenizada) · `GET /payments/pse-banks` · `POST /:id/pay-offline` (`pse` → `redirect_url`; `efecty` → `ticket_url`/`reference`) · `POST /mp/webhook` (pública) · `POST /:id/cancel` · `/:id/release` · `/:id/dispute` · `GET/PUT /api/admin/disputes` · `GET /api/admin/payouts` · `PUT /api/admin/payouts/:id/paid` · `GET/POST/DELETE /payments/cards`. `POST /users/cards` responde 410.
+
+**Fotos en el chat** — `POST /chats/:id/images` (base64). `imagen_contacto.js` corre OCR (tesseract.js) y lectura de QR (jsqr) en este servidor; con datos de contacto responde 422 y no la guarda. Bucket privado `chat`.
+
+**Reseñas (`resenas.js`)** — `POST /services-in-search/:id/review` (solo FINALIZADO, una vez, comentario filtrado) · `GET /my-reviews` · `GET /allies/:allyId/reviews?order=recent|best|worst` (autor como "Ana G.", nunca el correo).

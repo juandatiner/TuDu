@@ -3,3 +3,5 @@ node_modules/
 *.log
 .DS_Store
 firebase-admin.json
+# Modelos de OCR que tesseract.js descarga al arrancar
+*.traineddata
