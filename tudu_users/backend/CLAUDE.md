@@ -51,3 +51,6 @@ Validación: `number_principal` debe contener al menos un dígito; `address_name
 
 **Sesiones de dispositivo**
 `POST /device-session/check` · `POST /device-session/register` · `GET /device-session/status` · `POST /device-session/logout` · `GET /device-session/list` · `POST /device-session/close-others`
+
+**Chat (`chat.js`) — clientes y aliados, ambos contra este backend**
+`POST /chats` (cliente: `{ally_id, service_id?}` · aliado: `{service_request_id}`) · `GET /chats` · `GET /chats/:id/messages` · `POST /chats/:id/messages` (422 `CONTACT_BLOCKED` si `contacto.js` detecta datos de contacto) · `POST /chats/:id/proposals` (`price` = neto si es aliado, bruto si es cliente) · `POST /chats/:id/proposals/:pid/respond` (`accept` → `PENDIENTE DE PAGO`) · `GET /api/admin/contact-violations` · `PUT /api/admin/contact-violations/:id/reviewed`. Sockets: `chatMessage`, `chatsChanged` a `user:<email>` de ambos lados.

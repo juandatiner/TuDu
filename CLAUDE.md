@@ -261,7 +261,7 @@ El script detecta la IP con `ipconfig getifaddr en0` y la pasa como `--dart-defi
 
 4. **Roles en BD — strings exactos:** `'user'`, `'ally'`, `'admin'` (minúsculas, inglés).
 
-5. **Estados de servicio — strings exactos:** `'EN ESPERA'` (publicada) → `'EN PROCESO'` (un aliado la tomó; `assign` solo si sigue `assigned = 0`, si no `409 ALREADY_TAKEN`) → `'TERMINADO'` (el aliado asignado la marca). El aliado solo puede poner `EN PROCESO`/`TERMINADO` en trabajos suyos; el cliente solo `CANCELADO`/`FINALIZADO` en los suyos. Mayúsculas siempre.
+5. **Estados de servicio — strings exactos, mayúsculas:** `'EN ESPERA'` (publicada) → `'PENDIENTE DE PAGO'` (el cliente aceptó una propuesta del chat; `assigned = 1`, precio en `price_gross`/`price_net`) → `'EN PROCESO'` (pago retenido) → `'TERMINADO'` (el aliado entrega) → `'FINALIZADO'` (el cliente libera el pago, o pasan 7 días). Salidas: `'CANCELADO'` y `'EN DISPUTA'` (lo resuelve admin). "Retrasado" no se guarda: es `EN PROCESO` con `due_at` vencido. El aliado ya no toma solicitudes con `assign` (solo admin, 410 `USE_PROPOSAL`): propone por chat (`chat.js`, users backend). Comisión en `comision.js`: el cliente ve el bruto, el aliado el neto; nunca exponer `commission` ni el bruto al aliado.
 
 6. **Socket.io de negocio vive solo en el users backend (3000).** El admin Flutter se conecta ahí. El allies backend tiene Socket.io pero solo para logging.
 

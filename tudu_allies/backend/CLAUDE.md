@@ -21,8 +21,8 @@
 | POST | `/ally-service-profile` | |
 | GET | `/services` | |
 | POST | `/services` | Crea servicio nuevo (mín. 2 chars) |
-| GET | `/services-in-search` | Solo `assigned = 0` |
-| PUT | `/services-in-search/:id/assign` | Requiere `ally_email`; pone `status: 'EN PROCESO'` (igual que users ahora — ver §8 de la raíz) |
+| GET | `/services-in-search` | Solo `assigned = 0`; `budget` sale en **neto** (sin comisión) |
+| PUT | `/services-in-search/:id/assign` | **Solo admin** (410 `USE_PROPOSAL` para aliados): el aliado propone por chat en el users backend |
 | PUT | `/services-in-search/:id/status` | |
 | GET | `/my-services?ally_email=` | |
 | — | `/ally-device-session/*` | check · register · status · logout · list · close-others |
