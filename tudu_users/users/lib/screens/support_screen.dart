@@ -11,11 +11,37 @@ class SupportScreen extends StatelessWidget {
   static const _color = Color(0xFF78BF32);
   static const _preguntas = ['faq_payment', 'faq_refund', 'faq_delay', 'faq_dispute', 'faq_contact', 'faq_fee'];
 
+  /// Mockup "Soporte": categorías con sus casos frecuentes, preguntas
+  /// generales y el chat con un asesor al final.
+  static const _categorias = {
+    'payments': (Icons.payments_outlined, 4),
+    'in_progress': (Icons.engineering_outlined, 3),
+    'finished': (Icons.task_alt, 3),
+    'delayed': (Icons.schedule, 2),
+    'photo': (Icons.account_circle_outlined, 2),
+  };
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('support'))),
       body: ListView(padding: const EdgeInsets.all(16), children: [
+        Text(context.tr('sup_pick_category'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 8),
+        for (final e in _categorias.entries)
+          Card(
+            elevation: 0,
+            child: ListTile(
+              leading: Icon(e.value.$1, color: _color),
+              title: Text(context.tr('sup_${e.key}')),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => _CategoriaSoporte(clave: e.key, casos: e.value.$2)),
+              ),
+            ),
+          ),
+        const SizedBox(height: 20),
         Text(context.tr('faq_title'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
         for (final k in _preguntas)
@@ -28,20 +54,65 @@ class SupportScreen extends StatelessWidget {
             ),
           ),
         const SizedBox(height: 20),
-        SizedBox(
-          width: double.infinity,
-          child: ElevatedButton.icon(
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportChatScreen())),
-            icon: const Icon(Icons.support_agent),
-            label: Text(context.tr('support_chat')),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: _color,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-            ),
+        const _IrAlChat(),
+      ]),
+    );
+  }
+}
+
+class _IrAlChat extends StatelessWidget {
+  const _IrAlChat();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(children: [
+      Text(context.tr('sup_not_solved'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 4),
+      Text(context.tr('sup_agents_ready'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey)),
+      const SizedBox(height: 12),
+      SizedBox(
+        width: double.infinity,
+        child: ElevatedButton.icon(
+          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportChatScreen())),
+          icon: const Icon(Icons.support_agent),
+          label: Text(context.tr('support_chat')),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: SupportScreen._color,
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
           ),
         ),
+      ),
+    ]);
+  }
+}
+
+/// Mockup "Pagos" (y demás categorías): casos con su solución y el chat.
+class _CategoriaSoporte extends StatelessWidget {
+  final String clave;
+  final int casos;
+  const _CategoriaSoporte({required this.clave, required this.casos});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(context.tr('sup_$clave'))),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        for (var i = 1; i <= casos; i++)
+          Card(
+            elevation: 0,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(context.tr('sup_${clave}_${i}_q'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 6),
+                Text(context.tr('sup_${clave}_${i}_a'), style: const TextStyle(height: 1.4)),
+              ]),
+            ),
+          ),
+        const SizedBox(height: 20),
+        const _IrAlChat(),
       ]),
     );
   }
