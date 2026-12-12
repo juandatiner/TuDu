@@ -9,6 +9,8 @@ import '../services/auth_api.dart';
 import '../widgets/validacion_formulario.dart';
 import '../services/session_service.dart';
 import 'otp_screen.dart';
+import 'verification_success_screen.dart';
+import '../services/api.dart';
 import 'home_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -127,13 +129,28 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  void _loginWithSocial(String provider) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$provider - ${context.tr('social_soon')}'),
-        backgroundColor: AvisoColor.info,
-      ),
-    );
+  Future<void> _loginWithSocial(String provider) async {
+    if (provider != 'Google' || !AuthApi.googleDisponible) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$provider - ${context.tr('social_soon')}'), backgroundColor: AvisoColor.info),
+      );
+      return;
+    }
+    setState(() => _isLoading = true);
+    try {
+      final email = await AuthApi.entrarConGoogle(
+          deviceId: Provider.of<SessionService>(context, listen: false).deviceId);
+      if (email == null || !mounted) return;
+      Navigator.pushReplacement(
+          context, MaterialPageRoute(builder: (_) => VerificationSuccessScreen(email: email)));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(e is ApiException ? e.message : context.tr('connection_error')),
+          backgroundColor: AvisoColor.error));
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   @override

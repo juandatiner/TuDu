@@ -43,7 +43,8 @@ const RUTAS_PUBLICAS = [
   '/auth/refresh',
   '/payments/config',
   '/mp/webhook',
-  '/payments/return'
+  '/payments/return',
+  '/auth/social'
 ];
 
 function esRutaPublica(path) {
@@ -236,6 +237,21 @@ app.post('/verify-otp', limiteVerificacionOtp, async (req, res) => {
     message: 'OTP verificado exitosamente mediante Supabase',
     ...signSession({ email, role: 'user', device_id })
   });
+});
+
+/// Login con Google: el celular obtiene un id_token de Google y Supabase Auth
+/// lo valida (proveedor Google activo en Supabase, con los client IDs de la
+/// app). Con el correo verificado se emite la misma sesión que con OTP.
+app.post('/auth/social', limiteVerificacionOtp, async (req, res) => {
+  const { provider, id_token, device_id } = req.body;
+  if (provider !== 'google' || !id_token) return res.status(400).json({ error: 'Proveedor o token inválido' });
+  const { data, error } = await supabase.auth.signInWithIdToken({ provider, token: id_token });
+  const email = data?.user?.email?.toLowerCase();
+  if (error || !email) {
+    console.error('Login social:', error?.message);
+    return res.status(401).json({ error: 'No se pudo verificar tu cuenta de Google', code: 'SOCIAL_FAILED' });
+  }
+  res.json({ email, ...signSession({ email, role: 'user', device_id }) });
 });
 
 /// Canjea el refresh token por un acceso nuevo.

@@ -1,3 +1,5 @@
+import 'package:google_sign_in/google_sign_in.dart';
+
 import 'api.dart';
 import 'auth_store.dart';
 
@@ -26,6 +28,36 @@ class AuthApi {
     if (data is Map<String, dynamic>) {
       await AuthStore.saveSession(data);
     }
+  }
+
+  /// IDs de OAuth de Google (Google Cloud Console), por --dart-define. Sin
+  /// ellos el botón de Google avisa que no está disponible.
+  static const _googleIos = String.fromEnvironment('GOOGLE_IOS_CLIENT_ID');
+  static const _googleWeb = String.fromEnvironment('GOOGLE_WEB_CLIENT_ID');
+  static bool get googleDisponible => _googleWeb.isNotEmpty;
+  static bool _googleListo = false;
+
+  /// Login con Google: id_token al backend, que lo valida con Supabase Auth.
+  /// Devuelve el correo de la cuenta, o null si el usuario canceló.
+  static Future<String?> entrarConGoogle({String? deviceId}) async {
+    final g = GoogleSignIn.instance;
+    if (!_googleListo) {
+      await g.initialize(clientId: _googleIos.isEmpty ? null : _googleIos, serverClientId: _googleWeb);
+      _googleListo = true;
+    }
+    final GoogleSignInAccount cuenta;
+    try {
+      cuenta = await g.authenticate();
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) return null;
+      rethrow;
+    }
+    final idToken = cuenta.authentication.idToken;
+    if (idToken == null) throw ApiException(401, 'Google no devolvió la identidad');
+    final data = await Api.post('/auth/social', {'provider': 'google', 'id_token': idToken, 'device_id': deviceId});
+    if (data is! Map<String, dynamic>) return null;
+    await AuthStore.saveSession(data);
+    return data['email'] as String?;
   }
 
   /// True si el correo ya tiene cuenta creada.

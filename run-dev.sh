@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+
+# Claves públicas por app (p. ej. GOOGLE_WEB_CLIENT_ID): si la carpeta de la
+# app tiene dart_defines.json (gitignored), se pasa a flutter run.
+extra_defines() { [ -f dart_defines.json ] && echo "--dart-define-from-file=dart_defines.json"; }
 # =============================================================================
 #  TuDu — Script de arranque de desarrollo
 #  Detecta la IP local automáticamente y lanza la(s) app(s) indicadas.
@@ -80,7 +84,7 @@ start_flutter() {
   echo -e "${CYAN}▶ Lanzando Flutter ${BOLD}$name${NC}${CYAN} con LOCAL_IP=$ip ...${NC}"
   echo -e "  (Se abrirá el selector de dispositivo de Flutter)"
   echo ""
-  (cd "$dir" && flutter run --dart-define=LOCAL_IP="$ip")
+  (cd "$dir" && flutter run --dart-define=LOCAL_IP="$ip" $(extra_defines))
 }
 
 # ─── Ayuda ────────────────────────────────────────────────────────────────────
@@ -186,7 +190,7 @@ case "$CMD" in
       udid=$(xcrun simctl list devices available | grep -E "^ +$3 \(" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
       [[ -z "$udid" ]] && { echo -e "${RED}✗ No existe el simulador '$3'${NC}"; return 1; }
       xcrun simctl boot "$udid" 2>/dev/null || true
-      (cd "$2" && nohup flutter run -d "$udid" --dart-define=LOCAL_IP="$LOCAL_IP" \
+      (cd "$2" && nohup flutter run -d "$udid" --dart-define=LOCAL_IP="$LOCAL_IP" $(extra_defines) \
         --pid-file="/tmp/tudu_$1.pid" > "$LOGS/$1.log" 2>&1 &)
       echo -e "${GREEN}✓ $1 → $3${NC} (log: $LOGS/$1.log)"
     }
