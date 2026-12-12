@@ -156,6 +156,119 @@ module.exports = function registrarPagos(app, { supabase, io, requireOwnRow }) {
     res.json({ status: estado, detail: detalle, total: t.total, receipt: { order: orden.id, date: new Date().toISOString() } });
   });
 
+  // ---------- PSE y efectivo ----------
+  // PSE: el cliente elige banco y MercadoPago devuelve la URL del banco; el
+  // pago se confirma después por webhook. Efecty: devuelve un comprobante con
+  // referencia para pagar en efectivo (hasta 3 días). En ambos el servicio
+  // sigue PENDIENTE DE PAGO hasta que el webhook diga `processed`.
+  app.get('/payments/pse-banks', async (req, res) => {
+    if (!TOKEN) return sinPagos(res);
+    try {
+      const metodos = await mp('GET', '/v1/payment_methods');
+      const pse = (metodos || []).find(m => m.id === 'pse');
+      res.json({ banks: (pse?.financial_institutions || []).map(b => ({ id: b.id, name: b.description })) });
+    } catch (e) {
+      res.status(502).json({ error: 'No se pudo traer la lista de bancos' });
+    }
+  });
+
+  // Página a la que vuelve el banco después de PSE: solo pide volver a la app.
+  app.get('/payments/return', (req, res) => {
+    res.type('html').send('<!doctype html><meta name="viewport" content="width=device-width"><body style="font-family:sans-serif;text-align:center;padding:40px"><h2>Listo</h2><p>Vuelve a la app de tudu: te avisaremos cuando el banco confirme tu pago.</p></body>');
+  });
+
+  async function datosPagador(email) {
+    const [{ data: u }, { data: tel }, { data: dir }] = await Promise.all([
+      supabase.from('users').select('nombre, apellido').eq('email', email).single(),
+      supabase.from('user_phones').select('phone_number').eq('user_email', email).maybeSingle(),
+      supabase.from('user_addresses').select('type_via, number_principal, number_secondary, number_final, additional_info, cities(name)')
+        .eq('user_email', email).order('created_at').limit(1).maybeSingle(),
+    ]);
+    const telefono = String(tel?.phone_number || '').replace(/\D/g, '');
+    return {
+      first_name: u?.nombre || undefined,
+      last_name: u?.apellido || undefined,
+      phone: telefono.length >= 7 ? { area_code: telefono.slice(0, 3), number: telefono.slice(3) } : undefined,
+      address: {
+        street_name: [dir?.type_via, dir?.number_principal].filter(Boolean).join(' ') || 'S/N',
+        street_number: [dir?.number_secondary, dir?.number_final].filter(Boolean).join('-') || 'S/N',
+        neighborhood: dir?.additional_info || 'S/N',
+        city: dir?.cities?.name || 'Bogotá',
+        zip_code: '000000',
+      },
+    };
+  }
+
+  async function servicioPorPagar(req, res) {
+    const { data: s } = await supabase.from('services_in_search').select('*').eq('id', req.params.id).single();
+    if (!s || s.status !== 'PENDIENTE DE PAGO' || !s.price_gross) {
+      res.status(409).json({ error: 'Este servicio no está pendiente de pago', code: 'NOT_PAYABLE' });
+      return null;
+    }
+    return s;
+  }
+
+  // Body: { method: 'pse' | 'efecty', bank_id?, entity_type?, id_type, id_number }
+  app.post('/services-in-search/:id/pay-offline', requireOwnRow('services_in_search'), async (req, res) => {
+    if (!TOKEN) return sinPagos(res);
+    const { method, bank_id, entity_type, id_type, id_number } = req.body;
+    if (!['pse', 'efecty'].includes(method)) return res.status(400).json({ error: 'Medio de pago no soportado' });
+    if (!id_type || !id_number) return res.status(400).json({ error: 'Falta tu documento' });
+    if (method === 'pse' && !bank_id) return res.status(400).json({ error: 'Elige tu banco' });
+
+    const s = await servicioPorPagar(req, res); if (!s) return;
+    const t = totalConTarifa(s.price_gross);
+    const extra = await datosPagador(s.user_email);
+    const base = process.env.PUBLIC_BASE_URL || `${req.protocol}://${req.get('host')}`;
+    const pse = method === 'pse';
+
+    const cuerpo = {
+      type: 'online',
+      external_reference: `srv_${s.id}`,
+      total_amount: String(t.total),
+      description: String(s.title || 'Servicio tudu').slice(0, 120),
+      processing_mode: 'automatic',
+      payer: {
+        email: s.user_email,
+        identification: { type: id_type, number: String(id_number) },
+        ...(pse ? { entity_type: entity_type === 'association' ? 'association' : 'individual', ...extra } : {}),
+      },
+      transactions: { payments: [{
+        amount: String(t.total),
+        expiration_time: pse ? 'PT20M' : 'P3D',
+        payment_method: pse
+          ? { id: 'pse', type: 'bank_transfer', financial_institution: String(bank_id) }
+          : { id: 'efecty', type: 'ticket' },
+      }] },
+      ...(pse ? {
+        additional_info: { payer: { ip_address: (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].replace('::ffff:', '') } },
+        config: { online: { callback_url: `${base}/payments/return` } },
+      } : {}),
+    };
+
+    let orden;
+    try {
+      orden = await mp('POST', '/v1/orders', cuerpo, `${method}-${s.id}-${Date.now()}`);
+    } catch (e) {
+      console.error(`MercadoPago rechazó ${method}:`, e.message, JSON.stringify(e.mp || {}));
+      return res.status(402).json({ error: 'No se pudo iniciar el pago', code: 'PAYMENT_FAILED', detail: e.mp?.errors?.[0]?.message || null });
+    }
+    await supabase.from('payments').insert([{
+      service_request_id: s.id, user_email: s.user_email, method, amount: t.total,
+      mp_order_id: orden.id, mp_status: orden.status, mp_status_detail: orden.status_detail || null,
+    }]);
+    const pm = orden.transactions?.payments?.[0]?.payment_method || {};
+    res.json({
+      status: 'pending',
+      total: t.total,
+      redirect_url: pm.redirect_url || null,          // PSE: abrir en el navegador
+      ticket_url: pm.ticket_url || null,              // Efecty: comprobante
+      reference: pm.reference || null,
+      barcode: pm.barcode_content || null,
+      expires_at: orden.transactions?.payments?.[0]?.date_of_expiration || null,
+    });
+  });
+
   // ---------- Webhook de MercadoPago (ruta pública) ----------
   // Si hay MP_WEBHOOK_SECRET se verifica la firma (x-signature: ts=..,v1=..).
   app.post('/mp/webhook', async (req, res) => {

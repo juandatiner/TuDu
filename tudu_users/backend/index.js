@@ -42,7 +42,8 @@ const RUTAS_PUBLICAS = [
   '/device-session/check',
   '/auth/refresh',
   '/payments/config',
-  '/mp/webhook'
+  '/mp/webhook',
+  '/payments/return'
 ];
 
 function esRutaPublica(path) {

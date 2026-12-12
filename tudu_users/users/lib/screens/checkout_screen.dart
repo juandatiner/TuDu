@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/app_localizations.dart';
 import '../providers/theme_provider.dart';
@@ -31,6 +32,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   bool _cargando = true;
   bool _pagando = false;
   String? _resultado; // approved | pending | rejected
+
+  /// card | pse | efecty
+  String _metodo = 'card';
+  List<Map<String, dynamic>> _bancos = [];
+  String? _banco;
+  String _tipoPersona = 'individual';
+  String _tipoDoc = 'CC';
+  final _documento = TextEditingController();
+  Map<String, dynamic>? _efectivo; // referencia y comprobante de Efecty
 
   static const _opcionesCuotas = [1, 2, 3, 6, 9, 12, 24, 36];
 
@@ -111,6 +121,50 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     }
   }
 
+  Future<void> _elegirMetodo(String m) async {
+    setState(() => _metodo = m);
+    if (m == 'pse' && _bancos.isEmpty) {
+      try {
+        final b = await PagosApi.bancosPse();
+        if (mounted) setState(() => _bancos = b);
+      } catch (e) {
+        _aviso('$e', AvisoColor.error);
+      }
+    }
+  }
+
+  Future<void> _pagarSinTarjeta() async {
+    if (_documento.text.trim().length < 5 || (_metodo == 'pse' && _banco == null)) {
+      _aviso(context.tr('payment_fill_fields'), AvisoColor.alerta);
+      return;
+    }
+    setState(() => _pagando = true);
+    try {
+      final r = await PagosApi.pagarSinTarjeta(
+        servicioId: widget.servicioId,
+        metodo: _metodo,
+        tipoDocumento: _tipoDoc,
+        documento: _documento.text.trim(),
+        bancoId: _banco,
+        tipoPersona: _tipoPersona,
+      );
+      if (!mounted) return;
+      if (_metodo == 'pse' && r['redirect_url'] != null) {
+        await launchUrl(Uri.parse(r['redirect_url']), mode: LaunchMode.externalApplication);
+        if (mounted) setState(() => _resultado = 'pending');
+      } else {
+        setState(() {
+          _efectivo = r;
+          _resultado = 'pending';
+        });
+      }
+    } on ApiException catch (e) {
+      _aviso(e.message, AvisoColor.error);
+    } finally {
+      if (mounted) setState(() => _pagando = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final tema = Provider.of<ThemeProvider>(context);
@@ -179,6 +233,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       const SizedBox(height: 20),
       Text(context.tr('pay_with'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: tema.textColor)),
       const SizedBox(height: 8),
+      SegmentedButton<String>(
+        segments: [
+          ButtonSegment(value: 'card', icon: const Icon(Icons.credit_card), label: Text(context.tr('pay_card'))),
+          const ButtonSegment(value: 'pse', icon: Icon(Icons.account_balance), label: Text('PSE')),
+          ButtonSegment(value: 'efecty', icon: const Icon(Icons.payments_outlined), label: Text(context.tr('pay_cash'))),
+        ],
+        selected: {_metodo},
+        onSelectionChanged: (v) => _elegirMetodo(v.first),
+        style: SegmentedButton.styleFrom(selectedBackgroundColor: ThemeProvider.primaryColor.withValues(alpha: 0.18)),
+      ),
+      const SizedBox(height: 12),
+      if (_metodo == 'card') ...[
       for (final t in _tarjetas)
         Card(
           color: tema.cardBgColor,
@@ -219,11 +285,57 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           onChanged: (v) => setState(() => _cuotas = v ?? 1),
         ),
       ],
+      ] else ...[
+        if (_metodo == 'pse') ...[
+          DropdownButtonFormField<String>(
+            initialValue: _banco,
+            isExpanded: true,
+            decoration: InputDecoration(labelText: context.tr('bank'), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
+            items: [for (final b in _bancos) DropdownMenuItem(value: '${b['id']}', child: Text('${b['name']}'))],
+            onChanged: (v) => setState(() => _banco = v),
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            initialValue: _tipoPersona,
+            decoration: InputDecoration(labelText: context.tr('person_type'), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
+            items: [
+              DropdownMenuItem(value: 'individual', child: Text(context.tr('person_natural'))),
+              DropdownMenuItem(value: 'association', child: Text(context.tr('person_legal'))),
+            ],
+            onChanged: (v) => setState(() => _tipoPersona = v ?? 'individual'),
+          ),
+          const SizedBox(height: 12),
+        ],
+        Row(children: [
+          SizedBox(
+            width: 100,
+            child: DropdownButtonFormField<String>(
+              initialValue: _tipoDoc,
+              decoration: InputDecoration(border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
+              items: [for (final t in ['CC', 'CE', 'NIT', 'PAS']) DropdownMenuItem(value: t, child: Text(t))],
+              onChanged: (v) => setState(() => _tipoDoc = v ?? 'CC'),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: TextField(
+              controller: _documento,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(labelText: context.tr('document_number'), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 8),
+        Text(context.tr(_metodo == 'pse' ? 'pse_note' : 'cash_note'),
+            style: TextStyle(fontSize: 12, color: tema.secondaryTextColor)),
+      ],
       const SizedBox(height: 24),
       SizedBox(
         width: double.infinity,
         child: ElevatedButton(
-          onPressed: _elegida == null || _pagando ? null : _pagar,
+          onPressed: _pagando || (_metodo == 'card' && _elegida == null)
+              ? null
+              : (_metodo == 'card' ? _pagar : _pagarSinTarjeta),
           style: ElevatedButton.styleFrom(
             backgroundColor: ThemeProvider.primaryColor,
             foregroundColor: Colors.white,
@@ -266,6 +378,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         const SizedBox(height: 12),
         Text(context.tr(datos.$4),
             textAlign: TextAlign.center, style: TextStyle(fontSize: 15, height: 1.4, color: tema.secondaryTextColor)),
+        if (_efectivo != null) ...[
+          const SizedBox(height: 20),
+          Text('${context.tr('cash_reference')}: ${_efectivo!['reference'] ?? '-'}',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: tema.textColor)),
+          if (_efectivo!['ticket_url'] != null)
+            TextButton.icon(
+              onPressed: () => launchUrl(Uri.parse(_efectivo!['ticket_url']), mode: LaunchMode.externalApplication),
+              icon: const Icon(Icons.receipt_long, color: ThemeProvider.primaryColor),
+              label: Text(context.tr('cash_view_ticket'), style: const TextStyle(color: ThemeProvider.primaryColor)),
+            ),
+        ],
         const SizedBox(height: 32),
         SizedBox(
           width: double.infinity,

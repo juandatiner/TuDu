@@ -86,6 +86,29 @@ class PagosApi {
     return Map<String, dynamic>.from(r);
   }
 
+  static Future<List<Map<String, dynamic>>> bancosPse() async {
+    final r = await Api.get('/payments/pse-banks');
+    return List<Map<String, dynamic>>.from(r['banks'] ?? []);
+  }
+
+  /// PSE o Efecty. Devuelve `redirect_url` (banco) o `ticket_url` +
+  /// `reference` (efectivo). El pago se confirma después, por webhook.
+  static Future<Map<String, dynamic>> pagarSinTarjeta({
+    required int servicioId,
+    required String metodo, // pse | efecty
+    required String tipoDocumento,
+    required String documento,
+    String? bancoId,
+    String tipoPersona = 'individual',
+  }) async =>
+      Map<String, dynamic>.from(await Api.post('/services-in-search/$servicioId/pay-offline', {
+        'method': metodo,
+        'id_type': tipoDocumento,
+        'id_number': documento,
+        if (bancoId != null) 'bank_id': bancoId,
+        'entity_type': tipoPersona,
+      }));
+
   static Future<Map<String, dynamic>> cancelar(int servicioId, String motivo) async =>
       Map<String, dynamic>.from(await Api.post('/services-in-search/$servicioId/cancel', {'reason': motivo}));
 
