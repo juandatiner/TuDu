@@ -13,10 +13,15 @@ class VerificationSuccessScreen extends StatefulWidget {
   final String email;
   final bool isAfterRegistration;
 
+  /// Ya tenía cuenta con este correo y entró con Google: se avisa aquí mismo
+  /// que quedó vinculada, en vez de con una barra de aviso.
+  final bool cuentaVinculada;
+
   const VerificationSuccessScreen({
     super.key,
     required this.email,
     this.isAfterRegistration = false,
+    this.cuentaVinculada = false,
   });
 
   @override
@@ -79,7 +84,7 @@ class _VerificationSuccessScreenState extends State<VerificationSuccessScreen> {
 
   /// Deja el visto verde en pantalla el tiempo suficiente para leerlo.
   void _irA(Widget Function() destino) {
-    Timer(const Duration(seconds: 2), () {
+    Timer(Duration(seconds: widget.cuentaVinculada ? 3 : 2), () {
       if (!mounted) return;
       Navigator.pushReplacement(
         context,
@@ -137,6 +142,46 @@ class _VerificationSuccessScreenState extends State<VerificationSuccessScreen> {
                 Text(context.tr('redirecting'),
                   style: TextStyle(fontSize: 16, color: Colors.black54),
                 ),
+                if (widget.cuentaVinculada) ...[
+                  const SizedBox(height: 28),
+                  Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 32),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.grey.withValues(alpha: 0.2),
+                          spreadRadius: 1,
+                          blurRadius: 3,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Row(children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF78BF32).withValues(alpha: 0.12),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.link_rounded, color: Color(0xFF78BF32), size: 22),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(context.tr('google_linked_title'),
+                              style: const TextStyle(
+                                  fontSize: 15, fontWeight: FontWeight.bold, color: Colors.black87)),
+                          const SizedBox(height: 4),
+                          Text(context.tr('google_linked_body'),
+                              style: const TextStyle(fontSize: 13, color: Color(0xFF666666), height: 1.35)),
+                        ]),
+                      ),
+                    ]),
+                  ),
+                ],
               ],
             ),
           ),

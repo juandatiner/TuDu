@@ -169,13 +169,11 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       if (!mounted) return;
       if (e.code == 'USER_EXISTS') {
         // Ya tenía cuenta con este correo: se entra con ella, sin duplicar.
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.message), backgroundColor: AvisoColor.info),
-        );
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (_) => VerificationSuccessScreen(email: widget.email, isAfterRegistration: true),
+            builder: (_) => VerificationSuccessScreen(
+                email: widget.email, isAfterRegistration: true, cuentaVinculada: true),
           ),
         );
         return;

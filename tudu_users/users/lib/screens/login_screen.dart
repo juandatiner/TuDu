@@ -141,15 +141,11 @@ class _LoginScreenState extends State<LoginScreen> {
       final r = await AuthApi.entrarConGoogle(
           deviceId: Provider.of<SessionService>(context, listen: false).deviceId);
       if (r == null || !mounted) return;
-      if (r.yaTeniaCuenta) {
-        // Ya tenía cuenta con ese correo: Google queda vinculado a ella.
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(context.tr('google_linked')), backgroundColor: AvisoColor.exito));
-      }
       Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-              builder: (_) => VerificationSuccessScreen(email: r.email, isAfterRegistration: r.yaTeniaCuenta)));
+              builder: (_) => VerificationSuccessScreen(
+                  email: r.email, isAfterRegistration: r.yaTeniaCuenta, cuentaVinculada: r.yaTeniaCuenta)));
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
