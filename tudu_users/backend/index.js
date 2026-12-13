@@ -288,7 +288,7 @@ app.post('/check-user', async (req, res) => {
 
   const { data, error } = await supabase.from('users').select('id, nombre, apellido')
     .ilike('email', String(email).trim()).maybeSingle();
-  if (error) return res.status(500).json({ error: 'Error verificando usuario' });
+  if (error) { console.error('check-user:', error.message); return res.status(500).json({ error: 'Error verificando usuario' }); }
 
   if (data) res.json({ exists: true, user: data });
   else res.json({ exists: false });
