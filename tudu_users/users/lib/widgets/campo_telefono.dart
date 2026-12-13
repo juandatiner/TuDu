@@ -115,7 +115,11 @@ class _CampoTelefonoState extends State<CampoTelefono> {
               keyboardType: TextInputType.phone,
               style: TextStyle(fontSize: 16, color: themeProvider.textColor),
               onChanged: (_) => _avisar(),
-              decoration: const InputDecoration(
+              // Con pista: vacío, el campo no se veía y parecía que solo
+              // había selector de país.
+              decoration: InputDecoration(
+                hintText: AppLocalizations.of(context)?.t('phone_number'),
+                hintStyle: TextStyle(fontSize: 16, color: themeProvider.secondaryTextColor),
                 isDense: true,
                 contentPadding: EdgeInsets.zero,
                 filled: false,

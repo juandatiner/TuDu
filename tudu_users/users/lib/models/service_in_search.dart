@@ -55,11 +55,20 @@ class ServiceInSearch {
     // Redondear a centenas (últimos 2 dígitos a 0)
     final roundedNumber = (number / 100).round() * 100;
 
-    // Formatear con separadores de miles
+    // Separador de miles con punto, como se escribe en Colombia ($85.000)
     return roundedNumber.toStringAsFixed(0).replaceAllMapped(
           RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
-          (match) => '${match[1]},',
+          (match) => '${match[1]}.',
         );
+  }
+
+  /// Fecha de publicación en la hora del teléfono ("12 dic 2026"). El servidor
+  /// guarda UTC: cortar el texto daba el día siguiente en la noche colombiana.
+  String get fechaPublicacion {
+    final f = DateTime.tryParse(createdAt)?.toLocal();
+    if (f == null) return createdAt.length >= 10 ? createdAt.substring(0, 10) : createdAt;
+    const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    return '${f.day} ${meses[f.month - 1]} ${f.year}';
   }
 
   factory ServiceInSearch.fromJson(Map<String, dynamic> json) {

@@ -527,6 +527,7 @@ module.exports = function registrarPagos(app, { supabase, io, requireOwnRow }) {
       const tarjetas = await mp('GET', `/v1/customers/${cid}/cards`);
       res.json({ cards: (tarjetas || []).map(tarjetaPublica) });
     } catch (e) {
+      console.error('payments/cards:', e.status || '', e.mp?.message || e.message, e.mp?.cause?.[0]?.description || '');
       res.status(502).json({ error: 'No se pudieron traer tus tarjetas' });
     }
   });

@@ -786,17 +786,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         children: [
                           const Text('💡', style: TextStyle(fontSize: 24)),
                           const SizedBox(width: 8),
+                          // Con letra grande se achica en vez de quedar
+                          // "Sugeren...".
                           Flexible(
-                            child: Text(
-                              AppLocalizations.of(context)
-                                      ?.translate('suggestions') ??
-                                  'Sugerencias',
-                              style: TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.bold,
-                                color: themeProvider.textColor,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                AppLocalizations.of(context)
+                                        ?.translate('suggestions') ??
+                                    'Sugerencias',
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                  color: themeProvider.textColor,
+                                ),
+                                maxLines: 1,
                               ),
-                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                         ],

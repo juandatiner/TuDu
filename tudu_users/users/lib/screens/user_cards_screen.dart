@@ -8,6 +8,8 @@ import '../widgets/validacion_formulario.dart';
 import '../providers/theme_provider.dart';
 import '../services/user_api.dart';
 import 'dart:ui';
+import '../widgets/estado_error.dart';
+import '../services/api.dart';
 
 class MyCardsScreen extends StatefulWidget {
   final String userEmail;
@@ -22,6 +24,10 @@ class _MyCardsScreenState extends State<MyCardsScreen>
     with TickerProviderStateMixin {
   List<CreditCard> _creditCards = [];
   bool _isLoading = true;
+
+  /// Motivo si no se pudieron traer las tarjetas. Antes se mostraba "No
+  /// tienes tarjetas", que hacía creer que se habían borrado.
+  String? _errorCarga;
 
   // Para animaciones de reordenamiento de tarjetas
   String? _animatingCardId;
@@ -117,9 +123,12 @@ class _MyCardsScreenState extends State<MyCardsScreen>
         });
       }
     } catch (e) {
-      print('Error loading credit cards: $e');
+      debugPrint('Error loading credit cards: $e');
+      if (!mounted) return;
       setState(() {
         _isLoading = false;
+        _errorCarga =
+            e is ApiException ? e.message : context.tr('otp_connection_error');
       });
     }
   }
@@ -480,11 +489,22 @@ class _MyCardsScreenState extends State<MyCardsScreen>
       body: SafeArea(
         child: _isLoading
             ? const Center(child: CircularProgressIndicator())
-            : _creditCards.isEmpty
-                ? _buildEmptyState(themeProvider, loc)
-                : _buildWalletCards(themeProvider, loc),
+            : _errorCarga != null
+                ? EstadoError(
+                    mensaje: _errorCarga!,
+                    onReintentar: () {
+                      setState(() {
+                        _isLoading = true;
+                        _errorCarga = null;
+                      });
+                      _loadCreditCards();
+                    },
+                  )
+                : _creditCards.isEmpty
+                    ? _buildEmptyState(themeProvider, loc)
+                    : _buildWalletCards(themeProvider, loc),
       ),
-      floatingActionButton: _creditCards.isEmpty
+      floatingActionButton: _creditCards.isEmpty || _errorCarga != null
           ? null
           : FloatingActionButton.extended(
               onPressed: _showAddCardDialog,

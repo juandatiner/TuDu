@@ -1277,9 +1277,8 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                                                           const SizedBox(
                                                               width: 4),
                                                           Text(
-                                                            service.createdAt
-                                                                .substring(
-                                                                    0, 10),
+                                                            service
+                                                                .fechaPublicacion,
                                                             style: TextStyle(
                                                               fontSize: 12,
                                                               color: themeProvider

@@ -520,7 +520,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         fontWeight: FontWeight.bold,
                         color: Colors.black,
                       ),
-                      maxLines: 2,
+                      maxLines: 3, // con letra grande el ícono cede espacio
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
                     ),

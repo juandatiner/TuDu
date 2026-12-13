@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../l10n/app_localizations.dart';
 import '../services/api.dart';
+import '../widgets/barra_tudu.dart';
 
 /// Soporte: preguntas frecuentes y chat directo con el equipo de tudu.
 class SupportScreen extends StatelessWidget {
@@ -24,7 +25,7 @@ class SupportScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('support'))),
+      appBar: barraTuDu(context, context.tr('support')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Text(context.tr('sup_pick_category'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
@@ -97,7 +98,7 @@ class _CategoriaSoporte extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('sup_$clave'))),
+      appBar: barraTuDu(context, context.tr('sup_$clave')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         for (var i = 1; i <= casos; i++)
           Card(

@@ -179,25 +179,19 @@ class _AllServicesScreenState extends State<AllServicesScreen> {
                                 Expanded(
                                   flex: 3,
                                   child: Container(
+                                    // Mismo fondo e ícono que las tarjetas
+                                    // del inicio (antes: azul con "Imagen").
                                     decoration: BoxDecoration(
-                                      color: themeProvider.isDarkMode
-                                          ? const Color(0xFF3A3A3C)
-                                          : Colors.blue, // Placeholder
+                                      color: const Color(0xFF78BF32)
+                                          .withValues(alpha: themeProvider.isDarkMode ? 0.18 : 0.10),
                                       borderRadius: const BorderRadius.only(
                                         topLeft: Radius.circular(10),
                                         topRight: Radius.circular(10),
                                       ),
                                     ),
-                                    child: Center(
-                                      child: Text(
-                                        AppLocalizations.of(context)
-                                                ?.translate('image') ??
-                                            'Imagen',
-                                        style: TextStyle(
-                                          color:
-                                              themeProvider.secondaryTextColor,
-                                        ),
-                                      ),
+                                    child: const Center(
+                                      child: Icon(Icons.handyman_outlined,
+                                          size: 40, color: Color(0xFF78BF32)),
                                     ),
                                   ),
                                 ),

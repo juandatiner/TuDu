@@ -7,6 +7,7 @@ import 'package:printing/printing.dart';
 import '../l10n/app_localizations.dart';
 import '../services/api.dart';
 import '../services/chat_api.dart' show formatoPesos;
+import '../widgets/barra_tudu.dart';
 
 /// Comprobante de pago: lo que pagó el cliente, nunca la comisión. Se puede
 /// compartir o guardar como PDF.
@@ -88,7 +89,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('receipt_title'))),
+      appBar: barraTuDu(context, context.tr('receipt_title')),
       body: _error != null
           ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!)))
           : _r == null

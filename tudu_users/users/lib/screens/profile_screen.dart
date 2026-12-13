@@ -704,6 +704,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ],
             ),
             child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(
                   icon,
@@ -711,15 +712,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   color: const Color(0xFF78BF32),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: themeProvider.textColor,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
+                // Una sola línea que se achica: así los tres botones miden lo mismo
+                // aunque "Mis Tarjetas" sea más largo (letra grande).
+                FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: themeProvider.textColor,
+                      ),
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                    )),
               ],
             ),
           ),

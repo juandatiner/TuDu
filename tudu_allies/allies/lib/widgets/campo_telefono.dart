@@ -117,7 +117,10 @@ class _CampoTelefonoState extends State<CampoTelefono> {
                 keyboardType: TextInputType.phone,
                 style: const TextStyle(fontSize: 16, color: Colors.black),
                 onChanged: (_) => _avisar(),
-                decoration: const InputDecoration(
+                // Con pista: vacío no se veía el campo del número.
+                decoration: InputDecoration(
+                  hintText: context.tr('phone_number'),
+                  hintStyle: const TextStyle(fontSize: 16, color: Colors.black38),
                   isDense: true,
                   contentPadding: EdgeInsets.zero,
                   filled: false,

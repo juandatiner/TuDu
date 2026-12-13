@@ -77,8 +77,7 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
   }
 
   String _formatBudget(String budget) {
-    // El presupuesto ya viene formateado con comas desde el modelo
-    // Solo necesitamos devolverlo tal cual
+    // El presupuesto ya viene formateado desde el modelo (punto de miles)
     return budget;
   }
 
@@ -564,7 +563,7 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
                               icon: Icons.attach_money,
                               title: loc?.translate('budget') ?? 'Presupuesto',
                               content:
-                                  '\$${_formatBudget(widget.service.budget)}',
+                                  '\$ ${_formatBudget(widget.service.budget)}',
                               themeColor: themeColor,
                               themeProvider: themeProvider,
                             ),
@@ -592,7 +591,7 @@ class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
                               title: loc?.translate('publication_date') ??
                                   'Fecha de publicación',
                               content:
-                                  widget.service.createdAt.substring(0, 10),
+                                  widget.service.fechaPublicacion,
                               themeColor: themeColor,
                               themeProvider: themeProvider,
                             ),
