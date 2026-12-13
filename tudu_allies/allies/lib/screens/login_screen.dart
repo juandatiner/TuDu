@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../widgets/marca_aliados.dart';
-import 'home_screen.dart' show kAzulAliado;
+import 'home_screen.dart' show kVerdeTudu;
 import 'package:allies/widgets/avisos.dart';
 
 import '../l10n/app_localizations.dart';
@@ -236,7 +236,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ElevatedButton(
                     onPressed: _isLoading ? null : _submitForm,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: kAzulAliado,
+                      backgroundColor: kVerdeTudu,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(

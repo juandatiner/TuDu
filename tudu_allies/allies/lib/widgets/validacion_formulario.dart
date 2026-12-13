@@ -78,7 +78,7 @@ class Validacion {
     );
   }
 
-  static const Color colorOk = Color(0xFF2C7BE5);
+  static const Color colorOk = Color(0xFF78BF32);
 
   /// Bordes de un campo según su estado.
   ///

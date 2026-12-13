@@ -33,7 +33,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   String? _avisoGeneral;
   bool _isLoading = false;
 
-  static const Color _brandColor = Color(0xFF2C7BE5);
+  static const Color _brandColor = Color(0xFF78BF32);
   static const Color _bgColor = Color(0xFFF4F2F2);
 
   InputDecoration _inputDecoration(String label, {IconData? icon}) {

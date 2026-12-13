@@ -29,7 +29,7 @@ class ServiceFixScreen extends StatefulWidget {
 }
 
 class _ServiceFixScreenState extends State<ServiceFixScreen> with CameraCaptureMixin {
-  static const Color _brandColor = Color(0xFF2C7BE5);
+  static const Color _brandColor = Color(0xFF78BF32);
   static const Color _bgColor = Color(0xFFF4F2F2);
 
   late final TextEditingController _nombreController;

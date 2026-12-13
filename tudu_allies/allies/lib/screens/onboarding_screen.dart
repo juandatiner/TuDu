@@ -6,7 +6,7 @@ import '../services/ally_routing.dart';
 import '../services/auth_store.dart';
 import '../services/session_service.dart';
 import 'dart:async';
-import 'home_screen.dart' show kAzulAliado;
+import 'home_screen.dart' show kVerdeTudu, kAzulAliado;
 import 'login_screen.dart';
 
 class OnboardingScreen extends StatefulWidget {
@@ -25,8 +25,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   late Animation<double> _taglineFadeAnimation;
   late Animation<double> _shimmerAnimation;
 
-  static const Color _bgColor = kAzulAliado;
-  static const Color _brandColor = Colors.white;
+  static const Color _bgColor = Color(0xFFF4F2F2);
+  static const Color _brandColor = kVerdeTudu;
 
   @override
   void initState() {
@@ -147,11 +147,11 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                     child: Container(
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.16),
+                        color: kVerdeTudu.withValues(alpha: 0.12),
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(Icons.engineering,
-                          size: 52, color: Colors.white),
+                          size: 52, color: kVerdeTudu),
                     ),
                   ),
                 ),
@@ -192,7 +192,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 6),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: kAzulAliado,
                             borderRadius: BorderRadius.circular(40),
                           ),
                           child: Text(
@@ -201,7 +201,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                             style: TextStyle(
                               fontFamily: 'TitanOne',
                               fontSize: subtitleSize * 0.7,
-                              color: kAzulAliado,
+                              color: Colors.white,
                               letterSpacing: 2,
                               height: 1.1,
                             ),
@@ -224,7 +224,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                       height: 3,
                       child: Stack(
                         children: [
-                          Container(color: Colors.white.withValues(alpha: 0.25)),
+                          Container(color: kVerdeTudu.withValues(alpha: 0.25)),
                           FractionallySizedBox(
                             alignment: Alignment(
                                 _shimmerAnimation.value.clamp(-1.0, 1.0), 0),
@@ -233,9 +233,9 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
                                   colors: [
-                                    Colors.white.withValues(alpha: 0.0),
-                                    Colors.white,
-                                    Colors.white.withValues(alpha: 0.0),
+                                    kVerdeTudu.withValues(alpha: 0.0),
+                                    kVerdeTudu,
+                                    kVerdeTudu.withValues(alpha: 0.0),
                                   ],
                                 ),
                               ),
@@ -256,7 +256,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                     style: TextStyle(
                       fontFamily: 'TitanOne',
                       fontSize: 14,
-                      color: Colors.white,
+                      color: kVerdeTudu,
                       letterSpacing: 0.5,
                     ),
                   ),

@@ -45,8 +45,8 @@ class MyApp extends StatelessWidget {
       theme: ThemeData(
         snackBarTheme: temaAvisos,
         colorScheme: const ColorScheme.light(
-          primary: Color(0xFF2C7BE5),
-          secondary: Color(0xFF2C7BE5),
+          primary: Color(0xFF78BF32),
+          secondary: Color(0xFF78BF32),
         ),
         useMaterial3: true,
         // El rojo del error debe ganarle al verde de foco: sin estos bordes,

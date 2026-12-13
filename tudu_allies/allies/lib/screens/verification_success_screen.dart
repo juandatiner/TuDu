@@ -76,7 +76,7 @@ class _VerificationSuccessScreenState extends State<VerificationSuccessScreen> {
                 const Icon(
                   Icons.check_circle,
                   size: 100,
-                  color: Color(0xFF2C7BE5),
+                  color: Color(0xFF78BF32),
                 ),
                 const SizedBox(height: 20),
                 Text(context.tr('verification_success'),

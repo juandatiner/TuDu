@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../services/api.dart';
-import 'home_screen.dart' show kAzulAliado;
+import 'home_screen.dart' show kVerdeTudu;
 
 /// Billetera del aliado: lo que tudu le debe y lo ya pagado (netos), y su
 /// calificación con las reseñas de clientes. Poco texto, cifras grandes.
@@ -51,14 +51,14 @@ class _WalletScreenState extends State<WalletScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('wallet'))),
       body: d == null
-          ? const Center(child: CircularProgressIndicator(color: kAzulAliado))
+          ? const Center(child: CircularProgressIndicator(color: kVerdeTudu))
           : RefreshIndicator(
               onRefresh: _cargar,
               child: ListView(padding: const EdgeInsets.all(16), children: [
                 Row(children: [
                   _cifra(context.tr('wallet_pending'), (d['earnings']?['pending'] ?? 0) as num, Colors.orange),
                   const SizedBox(width: 12),
-                  _cifra(context.tr('wallet_paid'), (d['earnings']?['paid'] ?? 0) as num, kAzulAliado),
+                  _cifra(context.tr('wallet_paid'), (d['earnings']?['paid'] ?? 0) as num, kVerdeTudu),
                 ]),
                 const SizedBox(height: 8),
                 Text(context.tr('wallet_note'), style: const TextStyle(fontSize: 12, color: Colors.black45)),
@@ -88,7 +88,7 @@ class _WalletScreenState extends State<WalletScreen> {
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: Icon(p['status'] == 'paid' ? Icons.check_circle : Icons.schedule,
-                          color: p['status'] == 'paid' ? kAzulAliado : Colors.orange),
+                          color: p['status'] == 'paid' ? kVerdeTudu : Colors.orange),
                       title: Text(_pesos(p['amount'] as num)),
                       subtitle: Text('#${p['service_request_id']}'),
                     ),

@@ -361,7 +361,7 @@ class _AllyBusinessProfileScreenState extends State<AllyBusinessProfileScreen> {
 
     if (estado == 'pending') {
       fondo = const Color(0xFFE8F1FC);
-      borde = const Color(0xFF2C7BE5);
+      borde = const Color(0xFF78BF32);
       texto = const Color(0xFF17457F);
       icono = Icons.hourglass_top;
       titulo = context.tr('profile_change_pending_title');

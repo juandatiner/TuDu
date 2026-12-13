@@ -175,7 +175,7 @@ class _OtpScreenState extends State<OtpScreen> {
   Color _colorBorde(int index) {
     if (_codigoInvalido) return const Color(0xFFF44336);
     return _focusNodes[index].hasFocus
-        ? const Color(0xFF2C7BE5)
+        ? const Color(0xFF78BF32)
         : Colors.black26;
   }
 
@@ -229,7 +229,7 @@ class _OtpScreenState extends State<OtpScreen> {
                         fontFamily: 'TitanOne',
                         fontSize: 60,
                         fontWeight: FontWeight.bold,
-                        color: const Color(0xFF2C7BE5),
+                        color: const Color(0xFF78BF32),
                         height: 0.8,
                       ),
                       textAlign: TextAlign.center,
@@ -241,7 +241,7 @@ class _OtpScreenState extends State<OtpScreen> {
                         fontFamily: 'TitanOne',
                         fontSize: 60,
                         fontWeight: FontWeight.bold,
-                        color: const Color(0xFF2C7BE5),
+                        color: const Color(0xFF78BF32),
                         height: 0.8,
                       ),
                       textAlign: TextAlign.center,
@@ -320,7 +320,7 @@ class _OtpScreenState extends State<OtpScreen> {
                 ElevatedButton(
                   onPressed: _isLoading ? null : _verifyOtp,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2C7BE5),
+                    backgroundColor: const Color(0xFF78BF32),
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(
                       vertical: 16,
@@ -360,7 +360,7 @@ class _OtpScreenState extends State<OtpScreen> {
                         ? context.tr('otp_resend')
                         : '${context.tr('otp_resend_in')} ${_resendTimer}s',
                     style: TextStyle(
-                      color: _canResend ? const Color(0xFF2C7BE5) : Colors.grey,
+                      color: _canResend ? const Color(0xFF78BF32) : Colors.grey,
                       fontSize: 16,
                     ),
                   ),

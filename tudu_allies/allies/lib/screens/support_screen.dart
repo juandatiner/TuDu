@@ -8,7 +8,7 @@ import '../services/api.dart';
 class SupportScreen extends StatelessWidget {
   const SupportScreen({super.key});
 
-  static const _color = Color(0xFF2C7BE5);
+  static const _color = Color(0xFF78BF32);
   static const _preguntas = ['faq_payment', 'faq_refund', 'faq_delay', 'faq_dispute', 'faq_contact', 'faq_fee'];
 
   @override

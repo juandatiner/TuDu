@@ -10,7 +10,7 @@ import 'package:flutter/foundation.dart';
 import '../l10n/app_localizations.dart';
 import '../services/api.dart';
 import '../services/chat_api.dart';
-import 'home_screen.dart' show kAzulAliado;
+import 'home_screen.dart' show kVerdeTudu;
 import '../widgets/avisos.dart';
 
 /// Conversación con un cliente. Misma lógica que en la app de usuarios, con
@@ -208,14 +208,14 @@ class _ChatScreenState extends State<ChatScreen> {
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: kAzulAliado),
+          icon: Icon(Icons.arrow_back, color: kVerdeTudu),
           onPressed: () => Navigator.pop(context),
         ),
         titleSpacing: 0,
         title: Row(children: [
           CircleAvatar(
             radius: 18,
-            backgroundColor: kAzulAliado,
+            backgroundColor: kVerdeTudu,
             backgroundImage: widget.avatarUrl != null && widget.avatarUrl!.startsWith('http')
                 ? NetworkImage(widget.avatarUrl!)
                 : null,
@@ -293,7 +293,7 @@ class _ChatScreenState extends State<ChatScreen> {
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
         constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
         decoration: BoxDecoration(
-          color: mio ? kAzulAliado.withValues(alpha: 0.18) : Colors.white,
+          color: mio ? kVerdeTudu.withValues(alpha: 0.18) : Colors.white,
           borderRadius: BorderRadius.circular(16),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -319,7 +319,7 @@ class _ChatScreenState extends State<ChatScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: kAzulAliado.withValues(alpha: abierta ? 0.8 : 0.25)),
+        border: Border.all(color: kVerdeTudu.withValues(alpha: abierta ? 0.8 : 0.25)),
       ),
       child: Column(children: [
         Text(context.tr(deElla ? 'chat_client_offer' : 'chat_your_proposal'),
@@ -335,7 +335,7 @@ class _ChatScreenState extends State<ChatScreen> {
         Text('${p['days']} ${context.tr('chat_days')}', style: TextStyle(color: Colors.black54)),
         const SizedBox(height: 10),
         if (estado != null)
-          Text(estado, style: TextStyle(fontWeight: FontWeight.w600, color: kAzulAliado))
+          Text(estado, style: TextStyle(fontWeight: FontWeight.w600, color: kVerdeTudu))
         else
           Row(children: [
             if (deElla) ...[
@@ -345,7 +345,7 @@ class _ChatScreenState extends State<ChatScreen> {
             Expanded(child: _boton(context.tr('chat_details'), Colors.orange.shade400, () => _detalles(p))),
             if (deElla) ...[
               const SizedBox(width: 6),
-              Expanded(child: _boton(context.tr('chat_accept'), kAzulAliado, () => _responder(p, true))),
+              Expanded(child: _boton(context.tr('chat_accept'), kVerdeTudu, () => _responder(p, true))),
             ],
           ]),
         if (abierta && !deElla)
@@ -386,12 +386,12 @@ class _ChatScreenState extends State<ChatScreen> {
         IconButton(
           tooltip: context.tr('chat_new_proposal'),
           onPressed: () => _negociar(null),
-          icon: Icon(Icons.request_quote_outlined, color: kAzulAliado),
+          icon: Icon(Icons.request_quote_outlined, color: kVerdeTudu),
         ),
         IconButton(
           tooltip: context.tr('chat_photo'),
           onPressed: _enviando ? null : _foto,
-          icon: Icon(Icons.photo_camera_outlined, color: kAzulAliado),
+          icon: Icon(Icons.photo_camera_outlined, color: kVerdeTudu),
         ),
         Expanded(
           child: TextField(
@@ -415,7 +415,7 @@ class _ChatScreenState extends State<ChatScreen> {
         const SizedBox(width: 6),
         IconButton(
           onPressed: _enviando ? null : _enviar,
-          icon: Icon(Icons.send, color: kAzulAliado),
+          icon: Icon(Icons.send, color: kVerdeTudu),
         ),
       ]),
     );
@@ -493,7 +493,7 @@ class _HojaPropuestaState extends State<_HojaPropuesta> {
           child: ElevatedButton(
             onPressed: _enviando ? null : _enviar,
             style: ElevatedButton.styleFrom(
-              backgroundColor: kAzulAliado,
+              backgroundColor: kVerdeTudu,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),

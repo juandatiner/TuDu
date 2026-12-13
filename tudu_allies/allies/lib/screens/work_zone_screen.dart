@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../services/api.dart';
-import 'home_screen.dart' show kAzulAliado;
+import 'home_screen.dart' show kVerdeTudu;
 
 /// Zona de trabajo: departamento, ciudad y barrio. Los clientes de esa
 /// ciudad te encuentran; el barrio solo se muestra (nunca la dirección).
@@ -52,7 +52,7 @@ class _WorkZoneScreenState extends State<WorkZoneScreen> {
     try {
       await Api.put('/ally-location', {'city_id': _ciudad, 'neighborhood': _barrio.text.trim()});
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.tr('zone_saved')), backgroundColor: kAzulAliado));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.tr('zone_saved')), backgroundColor: kVerdeTudu));
       Navigator.pop(context);
     } on ApiException catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
@@ -73,7 +73,7 @@ class _WorkZoneScreenState extends State<WorkZoneScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('work_zone'))),
       body: _cargando
-          ? const Center(child: CircularProgressIndicator(color: kAzulAliado))
+          ? const Center(child: CircularProgressIndicator(color: kVerdeTudu))
           : ListView(padding: const EdgeInsets.all(20), children: [
               Text(context.tr('work_zone_help'), style: const TextStyle(color: Colors.black54)),
               const SizedBox(height: 16),
@@ -108,7 +108,7 @@ class _WorkZoneScreenState extends State<WorkZoneScreen> {
                 child: ElevatedButton(
                   onPressed: _ciudad == null || _guardando ? null : _guardar,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: kAzulAliado,
+                    backgroundColor: kVerdeTudu,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),

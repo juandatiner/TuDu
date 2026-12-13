@@ -47,6 +47,10 @@ class AllyHomeScreen extends StatefulWidget {
 
 /// Azul del velo de fondo del aliado. El verde es la marca compartida con la
 /// app de usuarios; este tono distingue de un vistazo en cuál de las dos estás.
+/// Identidad TuDu: verde en todo, también en aliados.
+const Color kVerdeTudu = Color(0xFF78BF32);
+
+/// Azul de aliados: SOLO la barra inferior y la palabra "Aliados".
 const Color kAzulAliado = Color(0xFF2C7BE5);
 
 class _AllyHomeScreenState extends State<AllyHomeScreen> {
@@ -175,7 +179,7 @@ class _AllyHomeScreenState extends State<AllyHomeScreen> {
       };
       if (clave != null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.tr(clave)), backgroundColor: kAzulAliado, behavior: SnackBarBehavior.floating),
+          SnackBar(content: Text(context.tr(clave)), backgroundColor: kVerdeTudu, behavior: SnackBarBehavior.floating),
         );
       }
     });
@@ -294,7 +298,7 @@ class _InicioTab extends StatefulWidget {
 }
 
 class _InicioTabState extends State<_InicioTab> {
-  static const Color _brandColor = Color(0xFF2C7BE5);
+  static const Color _brandColor = Color(0xFF78BF32);
 
   List<Map<String, dynamic>> _solicitudes = [];
   List<Map<String, dynamic>> _trabajos = [];
@@ -543,7 +547,7 @@ class _InicioTabState extends State<_InicioTab> {
                 width: 64,
                 height: 64,
                 decoration: BoxDecoration(
-                  color: kAzulAliado,
+                  color: kVerdeTudu,
                   shape: BoxShape.circle,
                   border: Border.all(color: Colors.white, width: 3),
                   boxShadow: [
@@ -576,14 +580,14 @@ class _InicioTabState extends State<_InicioTab> {
 
           if (_sinZona && _aprobado) ...[
             Material(
-              color: kAzulAliado.withValues(alpha: 0.08),
+              color: kVerdeTudu.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(14),
               child: ListTile(
-                leading: const Icon(Icons.place_outlined, color: kAzulAliado),
+                leading: const Icon(Icons.place_outlined, color: kVerdeTudu),
                 title: Text(context.tr('zone_missing_title'),
                     style: const TextStyle(fontWeight: FontWeight.bold)),
                 subtitle: Text(context.tr('zone_missing_body')),
-                trailing: const Icon(Icons.chevron_right, color: kAzulAliado),
+                trailing: const Icon(Icons.chevron_right, color: kVerdeTudu),
                 onTap: () async {
                   await Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const WorkZoneScreen()));
@@ -673,7 +677,7 @@ class _ConBanda extends StatelessWidget {
       Container(
         height: arriba + alto,
         decoration: BoxDecoration(
-          color: kAzulAliado.withValues(alpha: 0.14),
+          color: kVerdeTudu.withValues(alpha: 0.14),
           borderRadius: const BorderRadius.only(
             bottomLeft: Radius.circular(32),
             bottomRight: Radius.circular(32),
@@ -690,7 +694,7 @@ class _MetricCard extends StatelessWidget {
   final String label;
   final IconData icon;
 
-  static const Color _brandColor = Color(0xFF2C7BE5);
+  static const Color _brandColor = Color(0xFF78BF32);
 
   const _MetricCard({
     required this.value,
@@ -851,7 +855,7 @@ class _SolicitudCard extends StatelessWidget {
   /// por aceptar.
   final String? textoBoton;
 
-  static const Color _brandColor = Color(0xFF2C7BE5);
+  static const Color _brandColor = Color(0xFF78BF32);
 
   const _SolicitudCard({
     required this.solicitud,
@@ -992,7 +996,7 @@ class _MensajesTabState extends State<_MensajesTab> {
   @override
   Widget build(BuildContext context) {
     return RefreshIndicator(
-      color: kAzulAliado,
+      color: kVerdeTudu,
       onRefresh: _cargar,
       child: ListView(
         padding: const EdgeInsets.all(20),
@@ -1013,7 +1017,7 @@ class _MensajesTabState extends State<_MensajesTab> {
                 child: ListTile(
                   onTap: () => _abrir(c),
                   leading: CircleAvatar(
-                    backgroundColor: kAzulAliado,
+                    backgroundColor: kVerdeTudu,
                     backgroundImage: '${c['avatar_image'] ?? ''}'.startsWith('http')
                         ? NetworkImage(c['avatar_image'])
                         : null,
@@ -1025,7 +1029,7 @@ class _MensajesTabState extends State<_MensajesTab> {
                       style: TextStyle(fontWeight: c['unread'] == true ? FontWeight.bold : FontWeight.w600)),
                   subtitle: Text('${c['last_message'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis),
                   trailing: c['unread'] == true
-                      ? const CircleAvatar(radius: 5, backgroundColor: kAzulAliado)
+                      ? const CircleAvatar(radius: 5, backgroundColor: kVerdeTudu)
                       : null,
                 ),
               ),
@@ -1048,7 +1052,7 @@ class _MisServiciosTab extends StatefulWidget {
 }
 
 class _MisServiciosTabState extends State<_MisServiciosTab> {
-  static const Color _brandColor = Color(0xFF2C7BE5);
+  static const Color _brandColor = Color(0xFF78BF32);
 
   List<Map<String, dynamic>> _perfiles = [];
   bool _cargando = true;
@@ -1157,7 +1161,7 @@ class _MiServicioCard extends StatelessWidget {
   /// Abre la pantalla de corrección de un servicio rechazado.
   final void Function(Map<String, dynamic> servicio) onCorregir;
 
-  static const Color _brandColor = Color(0xFF2C7BE5);
+  static const Color _brandColor = Color(0xFF78BF32);
 
   const _MiServicioCard({required this.perfil, required this.onCorregir});
 
@@ -1380,7 +1384,7 @@ class _PerfilTab extends StatefulWidget {
 }
 
 class _PerfilTabState extends State<_PerfilTab> {
-  static const Color _brandColor = Color(0xFF2C7BE5);
+  static const Color _brandColor = Color(0xFF78BF32);
 
   Map<String, dynamic> _ally = const {};
   bool _cargando = true;
@@ -1458,7 +1462,7 @@ class _PerfilTabState extends State<_PerfilTab> {
         Container(
           height: 250,
           decoration: BoxDecoration(
-            color: kAzulAliado.withValues(alpha: 0.16),
+            color: kVerdeTudu.withValues(alpha: 0.16),
             borderRadius: const BorderRadius.only(
               bottomLeft: Radius.circular(32),
               bottomRight: Radius.circular(32),
@@ -1467,7 +1471,7 @@ class _PerfilTabState extends State<_PerfilTab> {
         ),
         SafeArea(
         child: RefreshIndicator(
-      color: kAzulAliado,
+      color: kVerdeTudu,
       onRefresh: _cargar,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -1632,7 +1636,7 @@ class _PerfilTabState extends State<_PerfilTab> {
       height: 80,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: url.isEmpty ? kAzulAliado.withValues(alpha: 0.15) : Colors.transparent,
+        color: url.isEmpty ? kVerdeTudu.withValues(alpha: 0.15) : Colors.transparent,
         border: Border.all(color: Colors.white, width: 3),
         boxShadow: [
           BoxShadow(
@@ -1645,11 +1649,11 @@ class _PerfilTabState extends State<_PerfilTab> {
       ),
       clipBehavior: Clip.antiAlias,
       child: url.isEmpty
-          ? Icon(Icons.person, size: 40, color: kAzulAliado.withValues(alpha: 0.7))
+          ? Icon(Icons.person, size: 40, color: kVerdeTudu.withValues(alpha: 0.7))
           : Image.network(url,
               fit: BoxFit.cover,
               errorBuilder: (_, __, ___) =>
-                  Icon(Icons.person, size: 40, color: kAzulAliado.withValues(alpha: 0.7))),
+                  Icon(Icons.person, size: 40, color: kVerdeTudu.withValues(alpha: 0.7))),
     );
   }
 
@@ -1700,7 +1704,7 @@ class _PerfilTabState extends State<_PerfilTab> {
         ),
         child: Column(
           children: [
-            Icon(icon, size: 32, color: kAzulAliado),
+            Icon(icon, size: 32, color: kVerdeTudu),
             const SizedBox(height: 8),
             Text(
               label,
