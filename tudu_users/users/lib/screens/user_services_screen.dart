@@ -228,36 +228,36 @@ class _UserServicesScreenState extends State<UserServicesScreen>
 
     switch (status) {
       case 'EN ESPERA':
-        color = Colors.grey;
-        icon = Icons.schedule;
+        color = const Color(0xFF6B7280);
+        icon = Icons.schedule_rounded;
         translatedStatus = loc?.translate('waiting_status') ?? 'EN ESPERA';
       case 'PENDIENTE DE PAGO':
-        color = Colors.blue;
-        icon = Icons.payment;
+        color = const Color(0xFF2563EB);
+        icon = Icons.payments_outlined;
         translatedStatus = loc?.translate('pending_payment_status') ?? 'PENDIENTE DE PAGO';
       case 'EN DISPUTA':
-        color = Colors.purple;
-        icon = Icons.gavel;
+        color = const Color(0xFF7C3AED);
+        icon = Icons.gavel_rounded;
         translatedStatus = loc?.translate('dispute_status') ?? 'EN DISPUTA';
       case 'EN PROCESO':
-        color = Colors.amber;
-        icon = Icons.autorenew;
+        color = const Color(0xFFB45309);
+        icon = Icons.autorenew_rounded;
         translatedStatus = loc?.translate('in_process_status') ?? 'EN PROCESO';
       case 'TERMINADO':
-        color = Colors.green;
-        icon = Icons.check_circle;
+        color = const Color(0xFF15803D);
+        icon = Icons.check_circle_rounded;
         translatedStatus = loc?.translate('finished_status') ?? 'TERMINADO';
       case 'CANCELADO':
-        color = Colors.red;
-        icon = Icons.cancel;
+        color = const Color(0xFFB91C1C);
+        icon = Icons.cancel_rounded;
         translatedStatus = loc?.translate('cancelled_status') ?? 'CANCELADO';
       case 'RETRASADO':
-        color = Colors.orange;
-        icon = Icons.warning;
+        color = const Color(0xFFC2410C);
+        icon = Icons.warning_amber_rounded;
         translatedStatus = loc?.translate('delayed_status') ?? 'RETRASADO';
       case 'FINALIZADO':
-        color = Colors.brown;
-        icon = Icons.done_all;
+        color = const Color(0xFF0F766E);
+        icon = Icons.done_all_rounded;
         translatedStatus = loc?.translate('completed_status') ?? 'FINALIZADO';
       default:
         color = Colors.grey;
@@ -265,34 +265,30 @@ class _UserServicesScreenState extends State<UserServicesScreen>
         translatedStatus = status;
     }
 
+    // Estilo sobrio: fondo suave del color, texto e ícono en el color, sin
+    // degradado ni sombra. Solo la primera letra en mayúscula.
+    final etiqueta = translatedStatus.isEmpty
+        ? translatedStatus
+        : translatedStatus[0].toUpperCase() + translatedStatus.substring(1).toLowerCase();
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [color, color.withValues(alpha: 0.7)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(15),
-        boxShadow: [
-          BoxShadow(
-            color: color.withValues(alpha: 0.4),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withValues(alpha: 0.28), width: 0.8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: Colors.white, size: 12),
-          const SizedBox(width: 4),
+          Icon(icon, color: color, size: 13),
+          const SizedBox(width: 5),
           Text(
-            translatedStatus,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 10,
-              fontWeight: FontWeight.bold,
+            etiqueta,
+            style: TextStyle(
+              color: color,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.2,
             ),
           ),
         ],
