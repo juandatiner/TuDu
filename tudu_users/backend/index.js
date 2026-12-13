@@ -1454,11 +1454,28 @@ app.delete('/users/:email', async (req, res) => {
 
   if (error) {
     console.error('Error eliminando cuenta:', error.message);
-    return res.status(500).json({ success: false, message: 'Error eliminando' });
+    return res.status(500).json({ success: false, error: 'No pudimos eliminar tu cuenta. Intenta de nuevo.' });
   }
 
   if (data && data.success === false) {
-    return res.status(404).json(data);
+    const estado = data.code === 'ACTIVE_SERVICES' ? 409 : 404;
+    return res.status(estado).json({ ...data, error: data.message });
+  }
+
+  // Fotos de perfil y documentos de identidad: la carpeta del titular en cada
+  // bucket. Si algo falla no se revierte la cuenta, solo queda en el log.
+  // Si el mismo correo es también aliado, sus archivos (misma carpeta) se quedan.
+  const { data: esAliado } = await supabase.from('allies').select('id').ilike('email', email).maybeSingle();
+  const carpeta = String(email).toLowerCase().replace(/[^a-z0-9]/g, '_');
+  for (const bucket of esAliado ? [] : ['avatars', 'kyc']) {
+    try {
+      const { data: archivos } = await supabase.storage.from(bucket).list(carpeta, { limit: 1000 });
+      if (archivos?.length) {
+        await supabase.storage.from(bucket).remove(archivos.map((a) => `${carpeta}/${a.name}`));
+      }
+    } catch (e) {
+      console.error(`Eliminar cuenta: no se borraron archivos de ${bucket}:`, e.message);
+    }
   }
 
   res.json(data || { success: true, message: 'Cuenta eliminada' });

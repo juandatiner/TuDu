@@ -1380,6 +1380,38 @@ app.put('/api/admin/services/:id', async (req, res) => {
 /// Borra una prueba concreta del portafolio. Sirve para aprobar un servicio
 /// bueno al que el aliado le coló una foto que no corresponde, sin tener que
 /// rechazar todo el servicio y hacerlo empezar de cero.
+/// Eliminar la cuenta del aliado. Las reglas viven en la función de la base
+/// (`tudu_borrar_cuenta_aliado`): con un trabajo en curso o dinero por recibir
+/// no se puede, para que nadie se vaya dejando mal a un cliente.
+app.delete('/allies/:email', async (req, res) => {
+  const { email } = req.params;
+  const { data, error } = await supabase.rpc('tudu_borrar_cuenta_aliado', { p_email: email });
+  if (error) {
+    console.error('Eliminar cuenta de aliado:', error.message);
+    return res.status(500).json({ success: false, error: 'No pudimos eliminar tu cuenta. Intenta de nuevo.' });
+  }
+  if (data && data.success === false) {
+    const estado = data.code === 'NOT_FOUND' ? 404 : 409;
+    return res.status(estado).json({ ...data, error: data.message });
+  }
+
+  // Documentos, portafolio y foto: la carpeta del aliado en cada bucket. Si el
+  // mismo correo sigue como cliente, sus archivos (misma carpeta) se quedan.
+  const { data: esCliente } = await supabase.from('users').select('id').ilike('email', email).maybeSingle();
+  const carpeta = String(email).toLowerCase().replace(/[^a-z0-9]/g, '_');
+  for (const bucket of esCliente ? ['portfolio'] : ['kyc', 'portfolio', 'avatars']) {
+    try {
+      const { data: archivos } = await supabase.storage.from(bucket).list(carpeta, { limit: 1000 });
+      if (archivos?.length) {
+        await supabase.storage.from(bucket).remove(archivos.map((a) => `${carpeta}/${a.name}`));
+      }
+    } catch (e) {
+      console.error(`Eliminar cuenta de aliado: no se borraron archivos de ${bucket}:`, e.message);
+    }
+  }
+  res.json({ success: true, message: 'Cuenta eliminada' });
+});
+
 app.delete('/api/admin/portfolio-items/:id', async (req, res) => {
   const { id } = req.params;
 

@@ -16,6 +16,7 @@ import '../services/chat_api.dart';
 import 'chat_screen.dart';
 import 'support_screen.dart';
 import '../widgets/estilo_tudu.dart';
+import '../widgets/eliminar_cuenta.dart';
 import 'wallet_screen.dart';
 import 'ratings_screen.dart';
 import 'work_zone_screen.dart';
@@ -1472,6 +1473,12 @@ class _PerfilTabState extends State<_PerfilTab> {
                     (route) => false,
                   );
                 },
+            ),
+            ItemAjuste(
+              icono: Icons.delete_outline_rounded,
+              titulo: context.tr('delete_account'),
+              destructivo: true,
+              onTap: () => eliminarCuentaAliado(context),
             ),
             const SizedBox(height: 24),
           ],

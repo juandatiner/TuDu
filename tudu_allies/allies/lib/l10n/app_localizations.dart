@@ -27,6 +27,11 @@ class AppLocalizations {
       // Generales
       'continue_button': 'Continuar',
       'accept': 'Aceptar',
+      'delete_account': 'Eliminar mi cuenta',
+      'delete_account_title': '¿Eliminar tu cuenta?',
+      'delete_account_body': 'Se borrarán tu perfil, servicios, portafolio, documentos y datos. Solo conservamos, sin tu nombre, el historial de trabajos pagados que la ley obliga a guardar. Esto no se puede deshacer.',
+      'delete_account_confirm': 'Sí, eliminar mi cuenta',
+      'delete_account_done': 'Tu cuenta fue eliminada.',
       'cancel': 'Cancelar',
       'confirm': 'Confirmar',
       'close_session': 'Cerrar sesión',
@@ -358,6 +363,11 @@ class AppLocalizations {
       // General
       'continue_button': 'Continue',
       'accept': 'Accept',
+      'delete_account': 'Delete my account',
+      'delete_account_title': 'Delete your account?',
+      'delete_account_body': 'Your profile, services, portfolio, documents and data will be deleted. We only keep, without your name, the paid job history the law requires. This cannot be undone.',
+      'delete_account_confirm': 'Yes, delete my account',
+      'delete_account_done': 'Your account was deleted.',
       'cancel': 'Cancel',
       'confirm': 'Confirm',
       'close_session': 'Log out',
