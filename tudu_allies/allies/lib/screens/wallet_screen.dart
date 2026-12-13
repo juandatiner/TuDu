@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import '../widgets/estilo_tudu.dart';
 import '../services/api.dart';
-import 'home_screen.dart' show kVerdeTudu;
 
 /// Billetera del aliado: lo que tudu le debe y lo ya pagado (netos), y su
 /// calificación con las reseñas de clientes. Poco texto, cifras grandes.
@@ -33,14 +33,23 @@ class _WalletScreenState extends State<WalletScreen> {
 
   String _pesos(num v) => '\$ ${v.round().toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]}.')}';
 
-  Widget _cifra(String t, num v, Color c) => Expanded(
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: c.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(16)),
+  Widget _cifra(String t, num v, Color c, IconData icono) => Expanded(
+        child: TarjetaTuDu(
+          margin: EdgeInsets.zero,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(t, style: const TextStyle(color: Colors.black54)),
-            const SizedBox(height: 6),
-            Text(_pesos(v), style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: c)),
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(color: c.withValues(alpha: 0.12), shape: BoxShape.circle),
+              child: Icon(icono, color: c, size: 22),
+            ),
+            const SizedBox(height: 12),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(_pesos(v), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: TuDu.texto)),
+            ),
+            const SizedBox(height: 2),
+            Text(t, style: const TextStyle(fontSize: 13, color: TuDu.textoSecundario)),
           ]),
         ),
       );
@@ -48,51 +57,63 @@ class _WalletScreenState extends State<WalletScreen> {
   @override
   Widget build(BuildContext context) {
     final d = _d;
+    final pagos = List<Map<String, dynamic>>.from(d?['payouts'] ?? []);
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('wallet'))),
+      backgroundColor: TuDu.fondo,
+      appBar: barraTuDu(context, context.tr('wallet')),
       body: d == null
-          ? const Center(child: CircularProgressIndicator(color: kVerdeTudu))
+          ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
               onRefresh: _cargar,
               child: ListView(padding: const EdgeInsets.all(16), children: [
-                Row(children: [
-                  _cifra(context.tr('wallet_pending'), (d['earnings']?['pending'] ?? 0) as num, Colors.orange),
-                  const SizedBox(width: 12),
-                  _cifra(context.tr('wallet_paid'), (d['earnings']?['paid'] ?? 0) as num, kVerdeTudu),
-                ]),
-                const SizedBox(height: 8),
-                Text(context.tr('wallet_note'), style: const TextStyle(fontSize: 12, color: Colors.black45)),
-                const SizedBox(height: 20),
-                Row(children: [
-                  const Icon(Icons.star_rounded, color: Colors.amber, size: 28),
+                IntrinsicHeight(
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    _cifra(context.tr('wallet_pending'), (d['earnings']?['pending'] ?? 0) as num,
+                        const Color(0xFFB45309), Icons.lock_clock_outlined),
+                    const SizedBox(width: 12),
+                    _cifra(context.tr('wallet_paid'), (d['earnings']?['paid'] ?? 0) as num, TuDu.verde,
+                        Icons.account_balance_wallet_outlined),
+                  ]),
+                ),
+                const SizedBox(height: 12),
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Icon(Icons.shield_outlined, size: 16, color: TuDu.textoSecundario),
                   const SizedBox(width: 6),
-                  Text(d['rating'] == null ? context.tr('no_reviews') : '${d['rating']}',
-                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-                  const SizedBox(width: 6),
-                  if (d['rating'] != null) Text('(${d['reviews_count']})', style: const TextStyle(color: Colors.black54)),
-                ]),
-                for (final r in List<Map<String, dynamic>>.from(d['reviews'] ?? []))
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Row(children: [
-                      Text('${r['author']}', style: const TextStyle(fontWeight: FontWeight.w600)),
-                      const SizedBox(width: 6),
-                      for (var i = 0; i < (r['stars'] as num); i++) const Icon(Icons.star_rounded, size: 14, color: Colors.amber),
-                    ]),
-                    subtitle: (r['comment'] ?? '').toString().isEmpty ? null : Text('${r['comment']}'),
+                  Expanded(
+                    child: Text(context.tr('wallet_note'),
+                        style: const TextStyle(fontSize: 13, color: TuDu.textoSecundario, height: 1.4)),
                   ),
-                if ((d['payouts'] as List?)?.isNotEmpty == true) ...[
-                  const SizedBox(height: 16),
-                  Text(context.tr('wallet_history'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                  for (final p in List<Map<String, dynamic>>.from(d['payouts']))
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(p['status'] == 'paid' ? Icons.check_circle : Icons.schedule,
-                          color: p['status'] == 'paid' ? kVerdeTudu : Colors.orange),
-                      title: Text(_pesos(p['amount'] as num)),
-                      subtitle: Text('#${p['service_request_id']}'),
+                ]),
+                const SizedBox(height: 24),
+                TituloSeccion(context.tr('wallet_history'), emoji: '🧾'),
+                if (pagos.isEmpty)
+                  EstadoVacio(
+                    icono: Icons.receipt_long_outlined,
+                    titulo: context.tr('wallet_empty_title'),
+                    cuerpo: context.tr('wallet_empty_body'),
+                  )
+                else
+                  for (final p in pagos)
+                    TarjetaTuDu(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      child: Row(children: [
+                        Icon(p['status'] == 'paid' ? Icons.check_circle_rounded : Icons.schedule_rounded,
+                            color: p['status'] == 'paid' ? TuDu.verde : const Color(0xFFB45309)),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(_pesos(p['amount'] as num),
+                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: TuDu.texto)),
+                            Text('${context.tr('service')} #${p['service_request_id']}',
+                                style: const TextStyle(fontSize: 13, color: TuDu.textoSecundario)),
+                          ]),
+                        ),
+                        ChipEstado(
+                          texto: context.tr(p['status'] == 'paid' ? 'wallet_paid_chip' : 'wallet_pending_chip'),
+                          color: p['status'] == 'paid' ? const Color(0xFF15803D) : const Color(0xFFB45309),
+                        ),
+                      ]),
                     ),
-                ],
               ]),
             ),
     );

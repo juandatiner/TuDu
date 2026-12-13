@@ -15,7 +15,9 @@ import '../services/ally_api.dart';
 import '../services/chat_api.dart';
 import 'chat_screen.dart';
 import 'support_screen.dart';
+import '../widgets/estilo_tudu.dart';
 import 'wallet_screen.dart';
+import 'ratings_screen.dart';
 import 'work_zone_screen.dart';
 import '../services/ally_routing.dart';
 import '../services/api.dart';
@@ -221,16 +223,18 @@ class _AllyHomeScreenState extends State<AllyHomeScreen> {
       body: IndexedStack(
         index: _selectedIndex,
         children: [
-          _ConBanda(
-            alto: 200,
+          SafeArea(
+            bottom: false,
             child: _InicioTab(
                 allyEmail: widget.allyEmail,
                 kycStatus: widget.kycStatus,
                 cambios: _cambiosTablon,
                 cambiosChat: _cambiosChat),
           ),
-          _ConBanda(child: _MensajesTab(cambios: _cambiosChat)),
-          _ConBanda(child: _MisServiciosTab(allyEmail: widget.allyEmail)),
+          // Mensajes y Mis servicios llevan su barra superior, como en la app
+          // de usuarios.
+          _MensajesTab(cambios: _cambiosChat, irAInicio: () => setState(() => _selectedIndex = 0)),
+          _MisServiciosTab(allyEmail: widget.allyEmail),
           // Sin SafeArea acá: el degradado tiene que llegar hasta el borde de
           // arriba, y el propio tab lo aplica por dentro sobre su contenido.
           _PerfilTab(
@@ -266,7 +270,7 @@ class _AllyHomeScreenState extends State<AllyHomeScreen> {
           BottomNavigationBarItem(icon: const Icon(Icons.person), label: context.tr('profile')),
         ],
         currentIndex: _selectedIndex,
-        // Azul: es el acento del aliado, el verde queda para la marca.
+        // Azul: el único acento propio de la app de aliados.
         selectedItemColor: kAzulAliado,
         unselectedItemColor: Colors.grey,
         onTap: (i) => setState(() => _selectedIndex = i),
@@ -505,72 +509,50 @@ class _InicioTabState extends State<_InicioTab> {
 
   @override
   Widget build(BuildContext context) {
-    final allyEmail = widget.allyEmail;
     return RefreshIndicator(
-      color: _brandColor,
-      onRefresh: _cargar,
+      onRefresh: () async {
+        await _cargar();
+        await _verGanancias();
+      },
       child: SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      child: Stack(children: [
-        Padding(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+      child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      context.tr('hello_ally'),
-                      style: const TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black87,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      allyEmail,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Colors.black.withValues(alpha: 0.5),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              // Sello de la app: TuDu Aliados.
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: kVerdeTudu,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 3),
-                  boxShadow: [
-                    BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 8, offset: const Offset(0, 3)),
-                  ],
-                ),
-                child: const Icon(Icons.engineering, color: Colors.white, size: 32),
-              ),
-            ],
-          ),
-          const SizedBox(height: 28),
+          // Marca arriba: TuDu en verde con el sello azul ALIADOS, para que
+          // quede claro en qué app se está.
+          Row(children: [
+            const Text('TuDu',
+                style: TextStyle(fontFamily: 'TitanOne', fontSize: 30, color: TuDu.verde, height: 1)),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              decoration: BoxDecoration(color: kAzulAliado, borderRadius: BorderRadius.circular(20)),
+              child: Text(context.tr('allies').toUpperCase(),
+                  style: const TextStyle(
+                      fontFamily: 'TitanOne', fontSize: 12, color: Colors.white, letterSpacing: 1.5)),
+            ),
+          ]),
+          const SizedBox(height: 18),
+          Text(context.tr('hello_ally'),
+              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: TuDu.texto)),
+          const SizedBox(height: 4),
+          Text(context.tr('home_subtitle'),
+              style: const TextStyle(fontSize: 15, color: TuDu.textoSecundario)),
+          const SizedBox(height: 20),
 
-          // Resumen: tarjetas blancas sobre la banda, como los accesos de la
-          // app del cliente.
+          // Resumen, con las tarjetas de la app de usuarios.
           IntrinsicHeight(child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(child: _MetricCard(value: '$_completados', label: context.tr('completed_services'), icon: Icons.check_circle_outline)),
+              Expanded(child: _MetricCard(value: '$_completados', label: context.tr('completed_services'), icon: Icons.task_alt_rounded)),
               const SizedBox(width: 12),
               Expanded(child: _MetricCard(value: formatoPesos(_ganancias), label: context.tr('earnings_month'), icon: Icons.account_balance_wallet_outlined)),
             ],
           )),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
 
           if (!_aprobado) ...[
             _AvisoRevision(),
@@ -600,14 +582,7 @@ class _InicioTabState extends State<_InicioTab> {
           // Trabajos tomados y abiertos. Antes no se veían en ninguna parte:
           // el aliado aceptaba una solicitud y le desaparecía de la app.
           if (_enCurso.isNotEmpty) ...[
-            Text(context.tr('my_jobs'),
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: Colors.black87,
-              ),
-            ),
-            const SizedBox(height: 12),
+            TituloSeccion(context.tr('my_jobs'), emoji: '🛠️'),
             // Solo se entrega lo pagado: mientras el cliente paga o soporte
             // revisa una disputa, el botón queda bloqueado con el motivo.
             ..._enCurso.map((t) => _SolicitudCard(
@@ -624,15 +599,7 @@ class _InicioTabState extends State<_InicioTab> {
             const SizedBox(height: 8),
           ],
 
-          // Sección solicitudes
-          Text(context.tr('available_requests'),
-            style: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: Colors.black87,
-            ),
-          ),
-          const SizedBox(height: 12),
+          TituloSeccion(context.tr('available_requests'), emoji: '📋'),
           if (_cargando)
             const Center(
               child: Padding(
@@ -641,9 +608,12 @@ class _InicioTabState extends State<_InicioTab> {
               ),
             )
           else if (_solicitudes.isEmpty)
-            _EmptyStateCard(
-              icon: Icons.assignment_outlined,
-              message: context.tr('no_requests'),
+            TarjetaTuDu(
+              child: EstadoVacio(
+                icono: Icons.assignment_outlined,
+                titulo: context.tr('no_requests_title'),
+                cuerpo: context.tr('no_requests'),
+              ),
             )
           else
             ..._solicitudes.map((s) => _SolicitudCard(
@@ -655,37 +625,9 @@ class _InicioTabState extends State<_InicioTab> {
                 )),
         ],
       ),
-        ),
-      ]),
+      ),
       ),
     );
-  }
-}
-
-/// Banda azul suave con el borde inferior redondeado detrás del contenido
-/// de la pestaña, desde el borde de arriba de la pantalla. Mismo recurso que
-/// la app del cliente (en verde), para que ambas se sientan de la misma marca.
-class _ConBanda extends StatelessWidget {
-  final Widget child;
-  final double alto;
-  const _ConBanda({required this.child, this.alto = 120});
-
-  @override
-  Widget build(BuildContext context) {
-    final arriba = MediaQuery.of(context).padding.top;
-    return Stack(children: [
-      Container(
-        height: arriba + alto,
-        decoration: BoxDecoration(
-          color: kVerdeTudu.withValues(alpha: 0.14),
-          borderRadius: const BorderRadius.only(
-            bottomLeft: Radius.circular(32),
-            bottomRight: Radius.circular(32),
-          ),
-        ),
-      ),
-      SafeArea(bottom: false, child: child),
-    ]);
   }
 }
 
@@ -694,92 +636,29 @@ class _MetricCard extends StatelessWidget {
   final String label;
   final IconData icon;
 
-  static const Color _brandColor = Color(0xFF78BF32);
-
-  const _MetricCard({
-    required this.value,
-    required this.label,
-    required this.icon,
-  });
+  const _MetricCard({required this.value, required this.label, required this.icon});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+    return TarjetaTuDu(
+      margin: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: _brandColor, size: 24),
-          const SizedBox(height: 10),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 26,
-              fontWeight: FontWeight.bold,
-              color: Colors.black87,
-            ),
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(color: TuDu.verde.withValues(alpha: 0.12), shape: BoxShape.circle),
+            child: Icon(icon, color: TuDu.verde, size: 22),
+          ),
+          const SizedBox(height: 12),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(value,
+                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: TuDu.texto)),
           ),
           const SizedBox(height: 2),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.black.withValues(alpha: 0.5),
-              height: 1.4,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _EmptyStateCard extends StatelessWidget {
-  final IconData icon;
-  final String message;
-
-  const _EmptyStateCard({required this.icon, required this.message});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Icon(icon, size: 48, color: Colors.black.withValues(alpha: 0.15)),
-          const SizedBox(height: 12),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 14,
-              color: Colors.black.withValues(alpha: 0.4),
-              height: 1.5,
-            ),
-          ),
+          Text(label, style: const TextStyle(fontSize: 13, color: TuDu.textoSecundario, height: 1.3)),
         ],
       ),
     );
@@ -855,8 +734,6 @@ class _SolicitudCard extends StatelessWidget {
   /// por aceptar.
   final String? textoBoton;
 
-  static const Color _brandColor = Color(0xFF78BF32);
-
   const _SolicitudCard({
     required this.solicitud,
     required this.cargando,
@@ -865,65 +742,72 @@ class _SolicitudCard extends StatelessWidget {
     this.textoBoton,
   });
 
+  /// Estado del trabajo propio, con los colores sobrios del chip de usuarios.
+  (String, Color, IconData)? _estado(BuildContext context) {
+    if (textoBoton == null || solicitud['status'] == null) return null;
+    return switch (solicitud['status']) {
+      'PENDIENTE DE PAGO' => (context.tr('status_waiting_payment'), const Color(0xFF2563EB), Icons.payments_outlined),
+      'EN PROCESO' => (context.tr('status_in_progress'), const Color(0xFFB45309), Icons.autorenew_rounded),
+      'EN DISPUTA' => (context.tr('status_dispute'), const Color(0xFF7C3AED), Icons.gavel_rounded),
+      _ => null,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+    final estado = _estado(context);
+    return TarjetaTuDu(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            solicitud['title'] ?? '',
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.black87),
-          ),
-          if ((solicitud['description'] as String?)?.isNotEmpty == true) ...[
-            const SizedBox(height: 4),
-            Text(
-              solicitud['description'],
-              style: TextStyle(fontSize: 13, color: Colors.black.withValues(alpha: 0.55), height: 1.4),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+              child: Text(solicitud['title'] ?? '',
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: TuDu.texto)),
             ),
+            if (estado != null) ...[
+              const SizedBox(width: 8),
+              ChipEstado(texto: estado.$1, color: estado.$2, icono: estado.$3),
+            ],
+          ]),
+          if ((solicitud['description'] as String?)?.isNotEmpty == true) ...[
+            const SizedBox(height: 6),
+            Text(solicitud['description'],
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 14, color: TuDu.textoSecundario, height: 1.4)),
           ],
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Row(
             children: [
               if (solicitud['budget'] != null) ...[
-                Icon(Icons.attach_money, size: 16, color: _brandColor),
-                Text('${solicitud['budget']}',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _brandColor)),
-                const SizedBox(width: 14),
+                const Icon(Icons.payments_outlined, size: 18, color: TuDu.verde),
+                const SizedBox(width: 6),
+                Text(formatoPesos(num.tryParse('${solicitud['budget']}'.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0),
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: TuDu.verde)),
+                const SizedBox(width: 16),
               ],
               if (solicitud['time_quantity'] != null) ...[
-                Icon(Icons.schedule, size: 16, color: Colors.black.withValues(alpha: 0.4)),
+                const Icon(Icons.schedule_rounded, size: 17, color: TuDu.textoSecundario),
                 const SizedBox(width: 4),
                 Text(_duracion(solicitud['time_quantity'], solicitud['time_unit']),
-                    style: TextStyle(fontSize: 13, color: Colors.black.withValues(alpha: 0.55))),
+                    style: const TextStyle(fontSize: 14, color: TuDu.textoSecundario)),
               ],
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
               onPressed: (cargando || bloqueado) ? null : onAceptar,
               style: ElevatedButton.styleFrom(
-                backgroundColor: bloqueado ? Colors.grey.shade300 : _brandColor,
-                foregroundColor: bloqueado ? Colors.black45 : Colors.white,
+                backgroundColor: TuDu.verde,
+                foregroundColor: Colors.white,
                 disabledBackgroundColor: Colors.grey.shade300,
                 disabledForegroundColor: Colors.black45,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                padding: const EdgeInsets.symmetric(vertical: 13),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+                elevation: bloqueado ? 0 : 3,
               ),
               child: cargando
                   ? const SizedBox(
@@ -931,8 +815,8 @@ class _SolicitudCard extends StatelessWidget {
                       width: 18,
                       child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                     )
-                  : Text(textoBoton ?? (bloqueado ? 'Cuenta en revisión' : 'Aceptar solicitud'),
-                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                  : Text(textoBoton ?? (bloqueado ? context.tr('account_in_review') : context.tr('chat_new_proposal')),
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             ),
           ),
         ],
@@ -946,12 +830,15 @@ class _SolicitudCard extends StatelessWidget {
 // ─────────────────────────────────────────────────────────────────────────────
 class _MensajesTab extends StatefulWidget {
   final ValueListenable<int> cambios;
-  const _MensajesTab({required this.cambios});
+  final VoidCallback irAInicio;
+  const _MensajesTab({required this.cambios, required this.irAInicio});
 
   @override
   State<_MensajesTab> createState() => _MensajesTabState();
 }
 
+/// Igual a Mensajes de la app de usuarios: barra con título centrado, lista
+/// con último mensaje, hora y punto de no leído, y estado vacío con botón.
 class _MensajesTabState extends State<_MensajesTab> {
   List<Map<String, dynamic>> _chats = [];
   bool _cargando = true;
@@ -993,48 +880,74 @@ class _MensajesTabState extends State<_MensajesTab> {
     _cargar();
   }
 
+  String _hora(dynamic valor) {
+    final fecha = DateTime.tryParse('${valor ?? ''}')?.toLocal();
+    if (fecha == null) return '';
+    final hoy = DateTime.now();
+    final esHoy = fecha.year == hoy.year && fecha.month == hoy.month && fecha.day == hoy.day;
+    return esHoy
+        ? '${fecha.hour.toString().padLeft(2, '0')}:${fecha.minute.toString().padLeft(2, '0')}'
+        : '${fecha.day}/${fecha.month}';
+  }
+
   @override
   Widget build(BuildContext context) {
-    return RefreshIndicator(
-      color: kVerdeTudu,
-      onRefresh: _cargar,
-      child: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          Text(context.tr('messages'),
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.black87)),
-          const SizedBox(height: 16),
-          if (_cargando)
-            const Center(child: CircularProgressIndicator())
-          else if (_chats.isEmpty)
-            _EmptyStateCard(icon: Icons.chat_bubble_outline, message: context.tr('no_messages'))
-          else
-            for (final c in _chats)
-              Card(
-                elevation: 0,
-                margin: const EdgeInsets.only(bottom: 8),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                child: ListTile(
-                  onTap: () => _abrir(c),
-                  leading: CircleAvatar(
-                    backgroundColor: kVerdeTudu,
-                    backgroundImage: '${c['avatar_image'] ?? ''}'.startsWith('http')
-                        ? NetworkImage(c['avatar_image'])
-                        : null,
-                    child: '${c['avatar_image'] ?? ''}'.startsWith('http')
-                        ? null
-                        : const Icon(Icons.person, color: Colors.white),
+    return Scaffold(
+      backgroundColor: TuDu.fondo,
+      appBar: barraTuDu(context, context.tr('messages'), atras: false),
+      body: _cargando
+          ? const Center(child: CircularProgressIndicator())
+          : _chats.isEmpty
+              ? EstadoVacio(
+                  icono: Icons.chat_bubble_outline,
+                  titulo: context.tr('no_conversations_title'),
+                  cuerpo: context.tr('no_messages'),
+                  textoBoton: context.tr('see_requests'),
+                  iconoBoton: Icons.assignment_outlined,
+                  onBoton: widget.irAInicio,
+                )
+              : RefreshIndicator(
+                  onRefresh: _cargar,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    itemCount: _chats.length,
+                    separatorBuilder: (_, __) => const Divider(height: 1, indent: 80),
+                    itemBuilder: (_, i) {
+                      final c = _chats[i];
+                      final noLeido = c['unread'] == true;
+                      final avatar = '${c['avatar_image'] ?? ''}';
+                      return ListTile(
+                        key: ValueKey(c['id']),
+                        onTap: () => _abrir(c),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                        leading: CircleAvatar(
+                          radius: 26,
+                          backgroundColor: TuDu.verde,
+                          backgroundImage: avatar.startsWith('http') ? NetworkImage(avatar) : null,
+                          child: avatar.startsWith('http') ? null : const Icon(Icons.person, color: Colors.white),
+                        ),
+                        title: Text('${c['name'] ?? ''}',
+                            style: TextStyle(
+                                fontWeight: noLeido ? FontWeight.bold : FontWeight.w600, color: TuDu.texto)),
+                        subtitle: Text('${c['last_message'] ?? ''}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: TuDu.textoSecundario)),
+                        trailing: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          Text(_hora(c['last_message_at']),
+                              style: const TextStyle(fontSize: 12, color: TuDu.textoSecundario)),
+                          if (noLeido)
+                            Container(
+                              margin: const EdgeInsets.only(top: 6),
+                              width: 10,
+                              height: 10,
+                              decoration: const BoxDecoration(color: TuDu.verde, shape: BoxShape.circle),
+                            ),
+                        ]),
+                      );
+                    },
                   ),
-                  title: Text('${c['name'] ?? ''}',
-                      style: TextStyle(fontWeight: c['unread'] == true ? FontWeight.bold : FontWeight.w600)),
-                  subtitle: Text('${c['last_message'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis),
-                  trailing: c['unread'] == true
-                      ? const CircleAvatar(radius: 5, backgroundColor: kVerdeTudu)
-                      : null,
                 ),
-              ),
-        ],
-      ),
     );
   }
 }
@@ -1052,7 +965,6 @@ class _MisServiciosTab extends StatefulWidget {
 }
 
 class _MisServiciosTabState extends State<_MisServiciosTab> {
-  static const Color _brandColor = Color(0xFF78BF32);
 
   List<Map<String, dynamic>> _perfiles = [];
   bool _cargando = true;
@@ -1102,54 +1014,36 @@ class _MisServiciosTabState extends State<_MisServiciosTab> {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(context.tr('my_services_title'),
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black87,
-                ),
-              ),
-              ElevatedButton.icon(
-                onPressed: _agregar,
-                icon: const Icon(Icons.add, size: 18),
-                label: Text(context.tr('add')),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _brandColor,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
+    return Scaffold(
+      backgroundColor: TuDu.fondo,
+      appBar: barraTuDu(context, context.tr('my_services_title'), atras: false, acciones: [
+        IconButton(
+          tooltip: context.tr('add'),
+          icon: const Icon(Icons.add_circle_outline, color: TuDu.verde, size: 28),
+          onPressed: _agregar,
+        ),
+      ]),
+      body: _cargando
+          ? const Center(child: CircularProgressIndicator())
+          : _perfiles.isEmpty
+              ? EstadoVacio(
+                  icono: Icons.work_outline,
+                  titulo: context.tr('no_services_title'),
+                  cuerpo: context.tr('no_active_services'),
+                  textoBoton: context.tr('add_service'),
+                  iconoBoton: Icons.add,
+                  onBoton: _agregar,
+                )
+              : RefreshIndicator(
+                  onRefresh: _cargar,
+                  child: ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      TituloSeccion(context.tr('my_services_offered'), emoji: '🧰'),
+                      ..._perfiles.map((p) => _MiServicioCard(perfil: p, onCorregir: _corregir)),
+                    ],
                   ),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          if (_cargando)
-            const Center(
-              child: Padding(
-                padding: EdgeInsets.all(20),
-                child: CircularProgressIndicator(color: _brandColor),
-              ),
-            )
-          else if (_perfiles.isEmpty)
-            _EmptyStateCard(
-              icon: Icons.work_outline,
-              message: context.tr('no_active_services'),
-            )
-          else
-            ..._perfiles.map((p) => _MiServicioCard(perfil: p, onCorregir: _corregir)),
-        ],
-      ),
     );
   }
 }
@@ -1192,18 +1086,22 @@ class _MiServicioCard extends StatelessWidget {
 
     late final Color color;
     late final String texto;
+    late final IconData icono;
     switch (estado) {
       case 'approved':
-        color = _brandColor;
+        color = const Color(0xFF15803D);
         texto = context.tr('review_approved');
+        icono = Icons.check_circle_rounded;
         break;
       case 'rejected':
-        color = Colors.red;
+        color = const Color(0xFFB91C1C);
         texto = context.tr('review_rejected');
+        icono = Icons.error_outline_rounded;
         break;
       default:
-        color = Colors.orange;
+        color = const Color(0xFFB45309);
         texto = context.tr('review_pending');
+        icono = Icons.schedule_rounded;
     }
 
     // El admin decide servicio y categoría por separado: un servicio puede
@@ -1219,20 +1117,7 @@ class _MiServicioCard extends StatelessWidget {
       }
     }
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+    return TarjetaTuDu(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1245,7 +1130,7 @@ class _MiServicioCard extends StatelessWidget {
                     Text(
                       servicio?['name'] ?? '',
                       style: const TextStyle(
-                          fontSize: 15, fontWeight: FontWeight.bold, color: Colors.black87),
+                          fontSize: 17, fontWeight: FontWeight.bold, color: TuDu.texto),
                     ),
                     if (categoria?['name'] != null) ...[
                       const SizedBox(height: 2),
@@ -1260,13 +1145,7 @@ class _MiServicioCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(16)),
-                child: Text(texto,
-                    style: const TextStyle(
-                        fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white)),
-              ),
+              ChipEstado(texto: texto, color: color, icono: icono),
             ],
           ),
           if (aviso != null) ...[
@@ -1524,20 +1403,20 @@ class _PerfilTabState extends State<_PerfilTab> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
-                _accesoRapido(
-                  icon: Icons.support_agent,
-                  label: context.tr('support'),
+                AccesoRapido(
+                  icono: Icons.support_agent,
+                  texto: context.tr('support'),
                   onTap: () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const SupportScreen())),
                 ),
-                _accesoRapido(
-                  icon: Icons.badge_outlined,
-                  label: context.tr('my_data'),
+                AccesoRapido(
+                  icono: Icons.badge_outlined,
+                  texto: context.tr('my_data'),
                   onTap: _abrirMisDatos,
                 ),
-                _accesoRapido(
-                  icon: Icons.account_balance_wallet_outlined,
-                  label: context.tr('wallet'),
+                AccesoRapido(
+                  icono: Icons.account_balance_wallet_outlined,
+                  texto: context.tr('wallet'),
                   onTap: () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const WalletScreen())),
                 ),
@@ -1545,55 +1424,35 @@ class _PerfilTabState extends State<_PerfilTab> {
             ),
             const SizedBox(height: 24),
 
+            // Secciones con título, como "Ajustes" y "Otros" en usuarios.
+            TituloSeccion(context.tr('my_business')),
             // El perfil comercial es lo público y tiene sus propias reglas
             // (pasa por revisión), así que se abre aparte de "Mis datos".
-            _profileOption(
-              icon: Icons.storefront_outlined,
-              label: context.tr('business_profile'),
+            ItemAjuste(
+              icono: Icons.storefront_outlined,
+              titulo: context.tr('business_profile'),
               onTap: _abrirPerfilComercial,
             ),
-            _profileOption(
-              icon: Icons.place_outlined,
-              label: context.tr('work_zone'),
+            ItemAjuste(
+              icono: Icons.location_on_outlined,
+              titulo: context.tr('work_zone'),
               onTap: () => Navigator.push(context,
                   MaterialPageRoute(builder: (_) => const WorkZoneScreen())),
             ),
-            const SizedBox(height: 8),
-
-            _profileOption(
-              icon: Icons.star_outline,
-              label: context.tr('my_ratings'),
-              onTap: () {},
+            ItemAjuste(
+              icono: Icons.star_outline_rounded,
+              titulo: context.tr('my_ratings'),
+              onTap: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const RatingsScreen())),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 22),
+            TituloSeccion(context.tr('other')),
 
-            // Cerrar sesión
-            Container(
-              margin: const EdgeInsets.only(top: 8),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: ListTile(
-                leading: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Colors.red.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Icons.logout, color: Colors.red, size: 20),
-                ),
-                title: Text(context.tr('close_session'),
-                    style: const TextStyle(
-                        color: Colors.red, fontWeight: FontWeight.w600, fontSize: 15)),
-                onTap: () async {
+            ItemAjuste(
+              icono: Icons.logout,
+              titulo: context.tr('close_session'),
+              destructivo: true,
+              onTap: () async {
                   showDialog(
                     context: context,
                     barrierDismissible: false,
@@ -1613,7 +1472,6 @@ class _PerfilTabState extends State<_PerfilTab> {
                     (route) => false,
                   );
                 },
-              ),
             ),
             const SizedBox(height: 24),
           ],
@@ -1680,81 +1538,9 @@ class _PerfilTabState extends State<_PerfilTab> {
   }
 
   /// Tarjeta cuadrada de acceso rápido, con la misma forma que las de users.
-  Widget _accesoRapido({
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 100,
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.06),
-              spreadRadius: 1,
-              blurRadius: 3,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Column(
-          children: [
-            Icon(icon, size: 32, color: kVerdeTudu),
-            const SizedBox(height: 8),
-            Text(
-              label,
-              style: const TextStyle(
-                  fontSize: 12, fontWeight: FontWeight.w500, color: Colors.black87),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
-  Widget _profileOption({
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-  }) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: ListTile(
-        leading: Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: _brandColor.withValues(alpha: 0.1),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(icon, color: _brandColor, size: 20),
-        ),
-        title: Text(
-          label,
-          style: const TextStyle(
-              fontSize: 15, fontWeight: FontWeight.w500, color: Colors.black87),
-        ),
-        trailing: Icon(Icons.chevron_right, color: Colors.black.withValues(alpha: 0.3)),
-        onTap: onTap,
-      ),
-    );
-  }
+
+
 }
 
 /// «1 hora», «2 días». La app de usuarios guarda la unidad siempre en plural,

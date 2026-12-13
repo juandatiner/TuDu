@@ -42,17 +42,49 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'TuDu Aliados',
       debugShowCheckedModeBanner: false,
+      // Mismo tema que la app de usuarios (modo claro): fondo, tarjetas,
+      // barras superiores, campos y botones. Así las dos se ven de la misma
+      // familia; el azul de aliados solo va en la barra inferior y el sello.
       theme: ThemeData(
-        snackBarTheme: temaAvisos,
-        colorScheme: const ColorScheme.light(
-          primary: Color(0xFF78BF32),
-          secondary: Color(0xFF78BF32),
-        ),
         useMaterial3: true,
-        // El rojo del error debe ganarle al verde de foco: sin estos bordes,
-        // Flutter mezclaba ambos y el campo con error quedaba de un color
-        // indefinido al enfocarlo.
+        scaffoldBackgroundColor: const Color(0xFFF4F2F2),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF78BF32),
+          brightness: Brightness.light,
+        ).copyWith(primary: const Color(0xFF78BF32)),
+        cardColor: Colors.white,
+        dividerColor: Colors.grey.withValues(alpha: 0.2),
+        snackBarTheme: temaAvisos,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
+          foregroundColor: Colors.black,
+          elevation: 0,
+          centerTitle: true,
+          iconTheme: IconThemeData(color: Color(0xFF78BF32)),
+          titleTextStyle: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.black),
+        ),
+        // Misma flecha de volver en todas las pantallas (la de usuarios).
+        actionIconTheme: ActionIconThemeData(
+          backButtonIconBuilder: (_) => const Icon(Icons.arrow_back, color: Color(0xFF78BF32)),
+        ),
+        progressIndicatorTheme: const ProgressIndicatorThemeData(color: Color(0xFF78BF32)),
         inputDecorationTheme: InputDecorationTheme(
+          fillColor: Colors.white,
+          filled: true,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: Colors.grey.withValues(alpha: 0.3)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: Color(0xFF78BF32), width: 2),
+          ),
+          // El rojo del error debe ganarle al verde de foco.
           errorBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide: const BorderSide(color: Color(0xFFF44336), width: 2),
@@ -60,6 +92,12 @@ class MyApp extends StatelessWidget {
           focusedErrorBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide: const BorderSide(color: Color(0xFFF44336), width: 2),
+          ),
+        ),
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF78BF32),
+            foregroundColor: Colors.white,
           ),
         ),
       ),

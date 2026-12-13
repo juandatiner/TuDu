@@ -360,9 +360,10 @@ class _AllyBusinessProfileScreenState extends State<AllyBusinessProfileScreen> {
     String? cuerpo;
 
     if (estado == 'pending') {
-      fondo = const Color(0xFFE8F1FC);
-      borde = const Color(0xFF78BF32);
-      texto = const Color(0xFF17457F);
+      // Ámbar, como el aviso de "estamos verificando tu cuenta".
+      fondo = const Color(0xFFFFF9F0);
+      borde = const Color(0xFFF5A623);
+      texto = const Color(0xFF7A4B00);
       icono = Icons.hourglass_top;
       titulo = context.tr('profile_change_pending_title');
       cuerpo = context.tr('profile_change_pending_body');

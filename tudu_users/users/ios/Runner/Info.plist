@@ -26,7 +26,18 @@
 		<string>$(FLUTTER_BUILD_NUMBER)</string>
 		<key>LSRequiresIPhoneOS</key>
 		<true/>
-		<key>NSLocationWhenInUseUsageDescription</key>
+		<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.822307194534-1ud3p6kkcftvor8qkkqp7r9d77tj3net</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>TuDu usa tu ubicación para mostrarte aliados de tu ciudad.</string>
 	<key>NSCameraUsageDescription</key>
 		<string>tudu usa la cámara para tu foto de perfil, la verificación de identidad y las fotos que envías en el chat.</string>
