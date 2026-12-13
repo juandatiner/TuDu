@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../widgets/marca_aliados.dart';
+import 'home_screen.dart' show kAzulAliado;
 import 'package:allies/widgets/avisos.dart';
 
 import '../l10n/app_localizations.dart';
@@ -167,33 +169,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                    // Logo/Title
-                  Column(
-                    children: [
-                      Text(
-                        'Tu',
-                        style: TextStyle(
-                          fontFamily: 'TitanOne',
-                          fontSize: 90,
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFF78BF32),
-                          height: 0.8,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        'Du',
-                        style: TextStyle(
-                          fontFamily: 'TitanOne',
-                          fontSize: 90,
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFF78BF32),
-                          height: 0.8,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  ),
+                  const MarcaAliados(),
                   const SizedBox(height: 50),
 
                   // Email Field
@@ -260,7 +236,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ElevatedButton(
                     onPressed: _isLoading ? null : _submitForm,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Color(0xFF78BF32),
+                      backgroundColor: kAzulAliado,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(

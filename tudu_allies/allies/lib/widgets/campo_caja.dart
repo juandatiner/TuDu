@@ -5,7 +5,7 @@ import 'validacion_formulario.dart';
 /// Paleta del formulario, copiada del tema claro de la app de usuarios
 /// (`ThemeProvider`) para que las dos pantallas se vean iguales.
 class CampoColores {
-  static const Color marca = Color(0xFF78BF32);
+  static const Color marca = Color(0xFF2C7BE5);
   static const Color fondo = Color(0xFFF4F2F2);
   static const Color textoSecundario = Color(0xFF666666);
 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/marca_aliados.dart';
 import 'package:allies/widgets/avisos.dart';
 
 import '../l10n/app_localizations.dart';
@@ -32,7 +33,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   String? _avisoGeneral;
   bool _isLoading = false;
 
-  static const Color _brandColor = Color(0xFF78BF32);
+  static const Color _brandColor = Color(0xFF2C7BE5);
   static const Color _bgColor = Color(0xFFF4F2F2);
 
   InputDecoration _inputDecoration(String label, {IconData? icon}) {
@@ -288,33 +289,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
               const SizedBox(height: 20),
 
               // Logo
-              Column(
-                children: [
-                  Text(
-                    'Tu',
-                    style: TextStyle(
-                      fontFamily: 'TitanOne',
-                      fontSize: 60,
-                      fontWeight: FontWeight.bold,
-                      color: _brandColor,
-                      height: 0.8,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Du',
-                    style: TextStyle(
-                      fontFamily: 'TitanOne',
-                      fontSize: 60,
-                      fontWeight: FontWeight.bold,
-                      color: _brandColor,
-                      height: 0.8,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
+              const MarcaAliados(),
               const SizedBox(height: 32),
 
               // Indicador de progreso

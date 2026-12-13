@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'home_screen.dart' show kAzulAliado;
 import 'support_screen.dart';
 
 import '../l10n/app_localizations.dart';
@@ -28,7 +29,7 @@ class KycVerificationScreen extends StatefulWidget {
 
 class _KycVerificationScreenState extends State<KycVerificationScreen>
     with TickerProviderStateMixin, CameraCaptureMixin {
-  static const Color _brandColor = Color(0xFF78BF32);
+  static const Color _brandColor = Color(0xFF2C7BE5);
   static const Color _bgColor = Color(0xFFF4F2F2);
 
   File? _cedulaFrente;
@@ -167,7 +168,7 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
                   style: const TextStyle(
                     fontFamily: 'TitanOne',
                     fontSize: 30,
-                    color: _brandColor,
+                    color: kAzulAliado,
                     height: 0.85,
                   ),
                 ),
@@ -176,7 +177,7 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
                   style: const TextStyle(
                     fontFamily: 'TitanOne',
                     fontSize: 30,
-                    color: _brandColor,
+                    color: kAzulAliado,
                     height: 0.85,
                   ),
                 ),

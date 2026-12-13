@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/marca_aliados.dart';
 
 import '../l10n/app_localizations.dart';
 import 'package:provider/provider.dart';
@@ -70,32 +71,12 @@ class _VerificationSuccessScreenState extends State<VerificationSuccessScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Text(
-                  'Tu',
-                  style: TextStyle(
-                    fontFamily: 'TitanOne',
-                    fontSize: 80,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF78BF32),
-                    height: 0.8,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                const Text(
-                  'Du',
-                  style: TextStyle(
-                    fontFamily: 'TitanOne',
-                    fontSize: 80,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF78BF32),
-                    height: 0.8,
-                  ),
-                ),
+                const MarcaAliados(tamano: 80),
                 const SizedBox(height: 40),
                 const Icon(
                   Icons.check_circle,
                   size: 100,
-                  color: Color(0xFF78BF32),
+                  color: Color(0xFF2C7BE5),
                 ),
                 const SizedBox(height: 20),
                 Text(context.tr('verification_success'),

@@ -217,15 +217,16 @@ class _AllyHomeScreenState extends State<AllyHomeScreen> {
       body: IndexedStack(
         index: _selectedIndex,
         children: [
-          SafeArea(
+          _ConBanda(
+            alto: 200,
             child: _InicioTab(
                 allyEmail: widget.allyEmail,
                 kycStatus: widget.kycStatus,
                 cambios: _cambiosTablon,
                 cambiosChat: _cambiosChat),
           ),
-          SafeArea(child: _MensajesTab(cambios: _cambiosChat)),
-          SafeArea(child: _MisServiciosTab(allyEmail: widget.allyEmail)),
+          _ConBanda(child: _MensajesTab(cambios: _cambiosChat)),
+          _ConBanda(child: _MisServiciosTab(allyEmail: widget.allyEmail)),
           // Sin SafeArea acá: el degradado tiene que llegar hasta el borde de
           // arriba, y el propio tab lo aplica por dentro sobre su contenido.
           _PerfilTab(
@@ -293,11 +294,12 @@ class _InicioTab extends StatefulWidget {
 }
 
 class _InicioTabState extends State<_InicioTab> {
-  static const Color _brandColor = Color(0xFF78BF32);
+  static const Color _brandColor = Color(0xFF2C7BE5);
 
   List<Map<String, dynamic>> _solicitudes = [];
   List<Map<String, dynamic>> _trabajos = [];
   bool _cargando = true;
+  num _ganancias = 0; // neto pagado + por liberar (GET /ally-summary)
   int? _aceptando;
   int? _terminando;
 
@@ -315,6 +317,16 @@ class _InicioTabState extends State<_InicioTab> {
   /// Sin zona de trabajo el aliado no aparece en las búsquedas por ciudad.
   bool _sinZona = false;
 
+  Future<void> _verGanancias() async {
+    try {
+      final r = await Api.get('/ally-summary');
+      final e = r is Map ? r['earnings'] : null;
+      if (mounted && e is Map) {
+        setState(() => _ganancias = ((e['pending'] ?? 0) as num) + ((e['paid'] ?? 0) as num));
+      }
+    } catch (_) {}
+  }
+
   Future<void> _verZona() async {
     try {
       final z = await Api.get('/ally-location');
@@ -327,6 +339,7 @@ class _InicioTabState extends State<_InicioTab> {
     super.initState();
     _cargar();
     _verZona();
+    _verGanancias();
     widget.cambios.addListener(_recargarEnSilencio);
   }
 
@@ -494,59 +507,65 @@ class _InicioTabState extends State<_InicioTab> {
       onRefresh: _cargar,
       child: SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+      child: Stack(children: [
+        Padding(
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header saludo
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    context.tr('hello_ally'),
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.tr('hello_ally'),
+                      style: const TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
+                      ),
                     ),
-                  ),
-                  Text(
-                    allyEmail,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: Colors.black.withValues(alpha: 0.45),
+                    const SizedBox(height: 4),
+                    Text(
+                      allyEmail,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Colors.black.withValues(alpha: 0.5),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-              // Logo mini
-              Column(
-                children: [
-                  Text(
-                    'Tu',
-                    style: TextStyle(
-                      fontFamily: 'TitanOne',
-                      fontSize: 22,
-                      color: _brandColor,
-                      height: 0.85,
-                    ),
-                  ),
-                  Text(
-                    'Du',
-                    style: TextStyle(
-                      fontFamily: 'TitanOne',
-                      fontSize: 22,
-                      color: _brandColor,
-                      height: 0.85,
-                    ),
-                  ),
-                ],
+              // Sello de la app: TuDu Aliados.
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: kAzulAliado,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 3),
+                  boxShadow: [
+                    BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 8, offset: const Offset(0, 3)),
+                  ],
+                ),
+                child: const Icon(Icons.engineering, color: Colors.white, size: 32),
               ),
             ],
           ),
+          const SizedBox(height: 28),
+
+          // Resumen: tarjetas blancas sobre la banda, como los accesos de la
+          // app del cliente.
+          IntrinsicHeight(child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: _MetricCard(value: '$_completados', label: context.tr('completed_services'), icon: Icons.check_circle_outline)),
+              const SizedBox(width: 12),
+              Expanded(child: _MetricCard(value: formatoPesos(_ganancias), label: context.tr('earnings_month'), icon: Icons.account_balance_wallet_outlined)),
+            ],
+          )),
           const SizedBox(height: 24),
 
           if (!_aprobado) ...[
@@ -554,16 +573,6 @@ class _InicioTabState extends State<_InicioTab> {
             const SizedBox(height: 20),
           ],
 
-          // Resumen métricas
-          Row(
-            children: [
-              Expanded(child: _MetricCard(value: '$_completados', label: context.tr('completed_services'), icon: Icons.check_circle_outline)),
-              const SizedBox(width: 12),
-              // Sin pagos reales todavía: no hay ganancias que sumar.
-              Expanded(child: _MetricCard(value: '\$0', label: context.tr('earnings_month'), icon: Icons.account_balance_wallet_outlined)),
-            ],
-          ),
-          const SizedBox(height: 20),
 
           if (_sinZona && _aprobado) ...[
             Material(
@@ -589,7 +598,7 @@ class _InicioTabState extends State<_InicioTab> {
           if (_enCurso.isNotEmpty) ...[
             Text(context.tr('my_jobs'),
               style: const TextStyle(
-                fontSize: 16,
+                fontSize: 20,
                 fontWeight: FontWeight.bold,
                 color: Colors.black87,
               ),
@@ -613,8 +622,8 @@ class _InicioTabState extends State<_InicioTab> {
 
           // Sección solicitudes
           Text(context.tr('available_requests'),
-            style: TextStyle(
-              fontSize: 16,
+            style: const TextStyle(
+              fontSize: 20,
               fontWeight: FontWeight.bold,
               color: Colors.black87,
             ),
@@ -642,8 +651,37 @@ class _InicioTabState extends State<_InicioTab> {
                 )),
         ],
       ),
+        ),
+      ]),
       ),
     );
+  }
+}
+
+/// Banda azul suave con el borde inferior redondeado detrás del contenido
+/// de la pestaña, desde el borde de arriba de la pantalla. Mismo recurso que
+/// la app del cliente (en verde), para que ambas se sientan de la misma marca.
+class _ConBanda extends StatelessWidget {
+  final Widget child;
+  final double alto;
+  const _ConBanda({required this.child, this.alto = 120});
+
+  @override
+  Widget build(BuildContext context) {
+    final arriba = MediaQuery.of(context).padding.top;
+    return Stack(children: [
+      Container(
+        height: arriba + alto,
+        decoration: BoxDecoration(
+          color: kAzulAliado.withValues(alpha: 0.14),
+          borderRadius: const BorderRadius.only(
+            bottomLeft: Radius.circular(32),
+            bottomRight: Radius.circular(32),
+          ),
+        ),
+      ),
+      SafeArea(bottom: false, child: child),
+    ]);
   }
 }
 
@@ -652,7 +690,7 @@ class _MetricCard extends StatelessWidget {
   final String label;
   final IconData icon;
 
-  static const Color _brandColor = Color(0xFF78BF32);
+  static const Color _brandColor = Color(0xFF2C7BE5);
 
   const _MetricCard({
     required this.value,
@@ -813,7 +851,7 @@ class _SolicitudCard extends StatelessWidget {
   /// por aceptar.
   final String? textoBoton;
 
-  static const Color _brandColor = Color(0xFF78BF32);
+  static const Color _brandColor = Color(0xFF2C7BE5);
 
   const _SolicitudCard({
     required this.solicitud,
@@ -1010,7 +1048,7 @@ class _MisServiciosTab extends StatefulWidget {
 }
 
 class _MisServiciosTabState extends State<_MisServiciosTab> {
-  static const Color _brandColor = Color(0xFF78BF32);
+  static const Color _brandColor = Color(0xFF2C7BE5);
 
   List<Map<String, dynamic>> _perfiles = [];
   bool _cargando = true;
@@ -1119,7 +1157,7 @@ class _MiServicioCard extends StatelessWidget {
   /// Abre la pantalla de corrección de un servicio rechazado.
   final void Function(Map<String, dynamic> servicio) onCorregir;
 
-  static const Color _brandColor = Color(0xFF78BF32);
+  static const Color _brandColor = Color(0xFF2C7BE5);
 
   const _MiServicioCard({required this.perfil, required this.onCorregir});
 
@@ -1342,7 +1380,7 @@ class _PerfilTab extends StatefulWidget {
 }
 
 class _PerfilTabState extends State<_PerfilTab> {
-  static const Color _brandColor = Color(0xFF78BF32);
+  static const Color _brandColor = Color(0xFF2C7BE5);
 
   Map<String, dynamic> _ally = const {};
   bool _cargando = true;

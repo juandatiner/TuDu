@@ -113,7 +113,7 @@ mixin CameraCaptureMixin<T extends StatefulWidget> on State<T> {
 
     canvas.drawRect(
       const Rect.fromLTWH(0, 0, width, height),
-      Paint()..color = const Color(0xFF78BF32),
+      Paint()..color = const Color(0xFF2C7BE5),
     );
 
     final textPainter = TextPainter(
