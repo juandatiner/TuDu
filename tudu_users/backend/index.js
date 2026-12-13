@@ -894,6 +894,24 @@ app.get('/cities', async (req, res) => {
   res.json({ cities: data || [] });
 });
 
+// Ciudad del catálogo a partir de lo que devuelve el GPS del celular
+// (nombre de ciudad y departamento). Compara sin tildes ni mayúsculas.
+const sinTildes = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  .replace(/^(departamento|distrito capital|municipio) (de |del )?/, '').replace(/,?\s*d\.?\s*c\.?$/, '').trim();
+app.get('/cities/resolve', async (req, res) => {
+  const nombre = sinTildes(req.query.name);
+  const depto = sinTildes(req.query.department);
+  if (!nombre) return res.status(400).json({ error: 'Falta la ciudad' });
+  const { data: deptos } = await supabase.from('departments').select('id, name');
+  const candidatos = (deptos || []).filter(d => !depto || sinTildes(d.name) === depto || sinTildes(d.name).includes(depto) || depto.includes(sinTildes(d.name)));
+  const ids = (candidatos.length ? candidatos : deptos || []).map(d => d.id);
+  const { data: ciudades } = await supabase.from('cities').select('id, name, department_id').in('department_id', ids);
+  const c = (ciudades || []).find(x => sinTildes(x.name) === nombre)
+    || (ciudades || []).find(x => sinTildes(x.name).startsWith(nombre) || nombre.startsWith(sinTildes(x.name)));
+  if (!c) return res.status(404).json({ error: 'Ciudad no encontrada', code: 'CITY_NOT_FOUND' });
+  res.json({ city_id: c.id, city_name: c.name, department_id: c.department_id });
+});
+
 app.get('/countries', async (req, res) => {
   const { data } = await supabase.from('countries').select('*').order('name');
   res.json(data || []);
@@ -1084,7 +1102,7 @@ app.get('/category-offers', async (req, res) => {
 
   let consultaServicios = supabase
     .from('services')
-    .select('id, name, description')
+    .select('id, name, description, modality')
     .eq('review_status', 'approved');
   consultaServicios = service_id
     ? consultaServicios.eq('id', service_id)
@@ -1133,11 +1151,17 @@ app.get('/category-offers', async (req, res) => {
   }, {});
 
   // Filtro por ciudad (opcional): solo aliados que trabajan en esa ciudad.
-  // Un aliado sin zona definida solo aparece en "Toda Colombia"; su app le
-  // pide completarla.
+  // Presencial: solo aliados de la ciudad del cliente (un aliado sin zona no
+  // aparece; su app le pide completarla). Virtual: de cualquier ciudad.
+  // Mixta: los de la ciudad y, además, los demás (atienden a distancia).
   const ciudad = Number(req.query.city_id) || null;
+  const atiende = (p) => {
+    if (!ciudad) return true;
+    const modalidad = servicioPorId[p.service_id]?.modality || 'presencial';
+    return modalidad !== 'presencial' || aliadoPorEmail[p.ally_email].city_id === ciudad;
+  };
   const offers = perfiles.filter(p => aliadoPorEmail[p.ally_email])
-    .filter(p => !ciudad || aliadoPorEmail[p.ally_email].city_id === ciudad).map(p => {
+    .filter(atiende).map(p => {
     const servicio = servicioPorId[p.service_id];
     const aliado = aliadoPorEmail[p.ally_email];
     return {
@@ -1145,6 +1169,7 @@ app.get('/category-offers', async (req, res) => {
       service_id: p.service_id,
       service_name: servicio?.name || null,
       service_description: servicio?.description || null,
+      modality: servicio?.modality || 'presencial',
       ally_id: aliado?.id || null,
       ally_nombre: aliado?.nombre || null,
       ally_apellido: aliado?.apellido || null,

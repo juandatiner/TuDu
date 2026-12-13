@@ -7,6 +7,7 @@ import '../services/user_api.dart';
 import 'publish_service_screen.dart';
 import 'chat_screen.dart';
 import '../services/api.dart';
+import '../services/ubicacion_service.dart';
 import '../services/chat_api.dart';
 import '../widgets/resenas.dart';
 
@@ -48,11 +49,11 @@ class _CategoryOffersScreenState extends State<CategoryOffersScreen> {
   }
 
   Future<void> _iniciar() async {
-    try {
-      final c = await Api.get('/my-city');
-      _ciudadId = (c['city_id'] as num?)?.toInt();
-      _ciudadNombre = c['city_name'] as String?;
-    } catch (_) {}
+    final c = await UbicacionService.ciudadActual();
+    if (c != null) {
+      _ciudadId = c.$1;
+      _ciudadNombre = c.$2;
+    }
     _cargar();
   }
 
@@ -62,7 +63,8 @@ class _CategoryOffersScreenState extends State<CategoryOffersScreen> {
       isScrollControlled: true,
       builder: (_) => const _SelectorCiudad(),
     );
-    if (r == null) return;
+    if (r == null || r.$1 == null) return;
+    UbicacionService.fijar(r.$1!, r.$2 ?? '');
     setState(() {
       _ciudadId = r.$1;
       _ciudadNombre = r.$2;
@@ -260,24 +262,40 @@ class _CategoryOffersScreenState extends State<CategoryOffersScreen> {
     return Scaffold(
       backgroundColor: themeProvider.scaffoldBgColor,
       appBar: AppBar(
-        title: Text(widget.categoryName,
-            style: TextStyle(color: themeProvider.textColor, fontWeight: FontWeight.bold)),
         backgroundColor: themeProvider.scaffoldBgColor,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Color(0xFF78BF32)),
           onPressed: () => Navigator.pop(context),
         ),
-        actions: [
-          TextButton.icon(
-            onPressed: _elegirCiudad,
-            icon: const Icon(Icons.place_outlined, color: Color(0xFF78BF32), size: 18),
-            label: Text(_ciudadNombre ?? context.tr('all_colombia'),
-                style: const TextStyle(color: Color(0xFF78BF32))),
-          ),
-        ],
       ),
-      body: _cargando
+      body: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        // Nombre completo del servicio (antes se cortaba en el AppBar) y la
+        // ciudad en pequeño, para cambiarla.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(widget.categoryName,
+                style: TextStyle(
+                    fontSize: 24, fontWeight: FontWeight.bold, color: themeProvider.textColor, height: 1.2)),
+            const SizedBox(height: 6),
+            InkWell(
+              onTap: _elegirCiudad,
+              borderRadius: BorderRadius.circular(20),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.place_outlined, size: 15, color: Color(0xFF78BF32)),
+                  const SizedBox(width: 4),
+                  Text(_ciudadNombre ?? context.tr('choose_city'),
+                      style: const TextStyle(fontSize: 13, color: Color(0xFF78BF32), fontWeight: FontWeight.w600)),
+                  const Icon(Icons.expand_more, size: 16, color: Color(0xFF78BF32)),
+                ]),
+              ),
+            ),
+          ]),
+        ),
+        Expanded(child: _cargando
           ? const Center(child: CircularProgressIndicator(color: Color(0xFF78BF32)))
           : _ofertas.isEmpty
               ? Center(
@@ -385,7 +403,10 @@ class _CategoryOffersScreenState extends State<CategoryOffersScreen> {
                                             fontSize: 13, color: themeProvider.secondaryTextColor),
                                       ),
                                       ],
-                                      if (oferta['ally_city'] != null)
+                                      if (oferta['modality'] == 'virtual')
+                                        Text(context.tr('modality_virtual'),
+                                            style: const TextStyle(fontSize: 12, color: Color(0xFF78BF32), fontWeight: FontWeight.w600))
+                                      else if (oferta['ally_city'] != null)
                                         Text(
                                           [oferta['ally_neighborhood'], oferta['ally_city']]
                                               .where((x) => x != null && '$x'.isNotEmpty)
@@ -427,7 +448,8 @@ class _CategoryOffersScreenState extends State<CategoryOffersScreen> {
                       );
                     },
                   ),
-                ),
+                ),)
+      ])
     );
   }
 }
@@ -471,11 +493,10 @@ class _SelectorCiudadState extends State<_SelectorCiudad> {
         child: Column(children: [
           ListTile(
             leading: _depto == null
-                ? const Icon(Icons.public, color: Color(0xFF78BF32))
+                ? const Icon(Icons.place_outlined, color: Color(0xFF78BF32))
                 : IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => setState(() => _depto = null)),
-            title: Text(_depto == null ? context.tr('all_colombia') : context.tr('city'),
+            title: Text(_depto == null ? context.tr('choose_department') : context.tr('city'),
                 style: const TextStyle(fontWeight: FontWeight.bold)),
-            onTap: _depto == null ? () => Navigator.pop(context, (null, null)) : null,
           ),
           const Divider(height: 1),
           Expanded(
