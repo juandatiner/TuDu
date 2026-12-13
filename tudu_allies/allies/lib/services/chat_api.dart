@@ -13,6 +13,12 @@ class ChatApi {
     return (r['id'] as num).toInt();
   }
 
+  /// Chat ligado a un trabajo propio (donde se aceptó la propuesta).
+  static Future<({int id, String nombre, String? avatar})> delServicio(int servicioId) async {
+    final r = await Api.get('/services-in-search/$servicioId/chat');
+    return (id: (r['id'] as num).toInt(), nombre: '${r['name'] ?? ''}', avatar: r['avatar_url'] as String?);
+  }
+
   static Future<List<Map<String, dynamic>>> lista() async {
     final r = await Api.get('/chats');
     return List<Map<String, dynamic>>.from(r['chats'] ?? []);

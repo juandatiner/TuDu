@@ -237,7 +237,7 @@ class _AllyHomeScreenState extends State<AllyHomeScreen> {
           // Mensajes y Mis servicios llevan su barra superior, como en la app
           // de usuarios.
           _MensajesTab(cambios: _cambiosChat, irAInicio: () => setState(() => _selectedIndex = 0)),
-          _MisServiciosTab(allyEmail: widget.allyEmail),
+          _MisServiciosTab(allyEmail: widget.allyEmail, cambiosChat: _cambiosChat),
           // Sin SafeArea acá: el degradado tiene que llegar hasta el borde de
           // arriba, y el propio tab lo aplica por dentro sobre su contenido.
           _PerfilTab(
@@ -1053,8 +1053,9 @@ class _MensajesTabState extends State<_MensajesTab> {
 // ─────────────────────────────────────────────────────────────────────────────
 class _MisServiciosTab extends StatefulWidget {
   final String allyEmail;
+  final ValueListenable<int> cambiosChat;
 
-  const _MisServiciosTab({required this.allyEmail});
+  const _MisServiciosTab({required this.allyEmail, required this.cambiosChat});
 
   @override
   State<_MisServiciosTab> createState() => _MisServiciosTabState();
@@ -1063,7 +1064,16 @@ class _MisServiciosTab extends StatefulWidget {
 class _MisServiciosTabState extends State<_MisServiciosTab> {
 
   List<Map<String, dynamic>> _perfiles = [];
+  List<Map<String, dynamic>> _trabajos = [];
   bool _cargando = true;
+
+  /// 0 = Trabajos, 1 = Lo que ofrezco.
+  int _seccion = 0;
+
+  /// Dentro de Trabajos: activos o historial.
+  bool _verHistorial = false;
+
+  static const _activos = ['PENDIENTE DE PAGO', 'EN PROCESO', 'TERMINADO', 'EN DISPUTA'];
 
   @override
   void initState() {
@@ -1074,10 +1084,14 @@ class _MisServiciosTabState extends State<_MisServiciosTab> {
   Future<void> _cargar() async {
     setState(() => _cargando = true);
     try {
-      final perfiles = await ServicioApi.misPerfiles(widget.allyEmail);
+      final res = await Future.wait([
+        ServicioApi.misPerfiles(widget.allyEmail),
+        ServicioApi.misServicios(widget.allyEmail),
+      ]);
       if (!mounted) return;
       setState(() {
-        _perfiles = perfiles;
+        _perfiles = res[0];
+        _trabajos = res[1];
         _cargando = false;
       });
     } catch (e) {
@@ -1108,6 +1122,115 @@ class _MisServiciosTabState extends State<_MisServiciosTab> {
     _cargar();
   }
 
+  Future<void> _abrirChat(Map<String, dynamic> t) async {
+    try {
+      final c = await ChatApi.delServicio((t['id'] as num).toInt());
+      if (!mounted) return;
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ChatScreen(
+            chatId: c.id,
+            nombre: c.nombre.isEmpty ? '${t['title'] ?? ''}' : c.nombre,
+            avatarUrl: c.avatar,
+            cambios: widget.cambiosChat,
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(e is ApiException ? e.message : context.tr('connection_error')),
+        backgroundColor: AvisoColor.error,
+      ));
+    }
+  }
+
+  Widget _selector() {
+    Widget opcion(int i, String texto) => Expanded(
+          child: GestureDetector(
+            onTap: () => setState(() => _seccion = i),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              decoration: BoxDecoration(
+                color: _seccion == i ? TuDu.verde : Colors.transparent,
+                borderRadius: BorderRadius.circular(24),
+              ),
+              alignment: Alignment.center,
+              child: Text(texto,
+                  style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: _seccion == i ? Colors.white : TuDu.textoSecundario)),
+            ),
+          ),
+        );
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: TuDu.sombraTarjeta,
+      ),
+      child: Row(children: [
+        opcion(0, context.tr('tab_jobs')),
+        opcion(1, context.tr('tab_offer')),
+      ]),
+    );
+  }
+
+  List<Widget> _listaTrabajos() {
+    final activos = _trabajos.where((t) => _activos.contains(t['status'])).toList();
+    final historial = _trabajos.where((t) => !_activos.contains(t['status'])).toList();
+    final lista = _verHistorial ? historial : activos;
+    // Lo cobrado (finalizado) suma al total del historial.
+    final cobrado = historial
+        .where((t) => t['status'] == 'FINALIZADO')
+        .fold<num>(0, (a, t) => a + montoDe(t['price_net'] ?? t['budget']));
+
+    Widget chip(String texto, bool sel, VoidCallback onTap) => Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: ChoiceChip(
+            label: Text(texto),
+            selected: sel,
+            onSelected: (_) => onTap(),
+            selectedColor: TuDu.verde,
+            backgroundColor: Colors.white,
+            showCheckmark: false,
+            labelStyle: TextStyle(fontWeight: FontWeight.w600, color: sel ? Colors.white : TuDu.texto),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: BorderSide(color: sel ? TuDu.verde : Colors.grey.withValues(alpha: 0.3)),
+            ),
+          ),
+        );
+
+    return [
+      Row(children: [
+        chip('${context.tr('jobs_active')} (${activos.length})', !_verHistorial, () => setState(() => _verHistorial = false)),
+        chip('${context.tr('jobs_history')} (${historial.length})', _verHistorial, () => setState(() => _verHistorial = true)),
+      ]),
+      const SizedBox(height: 12),
+      if (_verHistorial && cobrado > 0)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Text(context.tr('history_total').replaceAll('{n}', formatoPesos(cobrado)),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: TuDu.verde)),
+        ),
+      if (lista.isEmpty)
+        TarjetaTuDu(
+          child: EstadoVacio(
+            icono: _verHistorial ? Icons.history_rounded : Icons.handyman_outlined,
+            titulo: context.tr(_verHistorial ? 'no_history_title' : 'no_active_jobs_title'),
+            cuerpo: context.tr(_verHistorial ? 'no_history_body' : 'no_active_jobs_body'),
+          ),
+        )
+      else
+        ...lista.map((t) => _TrabajoCard(trabajo: t, onChat: () => _abrirChat(t))),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -1120,26 +1243,116 @@ class _MisServiciosTabState extends State<_MisServiciosTab> {
         ),
       ]),
       body: _cargando
-          ? const Center(child: CircularProgressIndicator())
-          : _perfiles.isEmpty
-              ? EstadoVacio(
-                  icono: Icons.work_outline,
-                  titulo: context.tr('no_services_title'),
-                  cuerpo: context.tr('no_active_services'),
-                  textoBoton: context.tr('add_service'),
-                  iconoBoton: Icons.add,
-                  onBoton: _agregar,
-                )
-              : RefreshIndicator(
-                  onRefresh: _cargar,
-                  child: ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      TituloSeccion(context.tr('my_services_offered'), emoji: '🧰'),
-                      ..._perfiles.map((p) => _MiServicioCard(perfil: p, onCorregir: _corregir)),
-                    ],
-                  ),
-                ),
+          ? const Center(child: CircularProgressIndicator(color: TuDu.verde))
+          : RefreshIndicator(
+              onRefresh: _cargar,
+              color: TuDu.verde,
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  _selector(),
+                  const SizedBox(height: 18),
+                  if (_seccion == 0)
+                    ..._listaTrabajos()
+                  else if (_perfiles.isEmpty)
+                    TarjetaTuDu(
+                      child: EstadoVacio(
+                        icono: Icons.work_outline,
+                        titulo: context.tr('no_services_title'),
+                        cuerpo: context.tr('no_active_services'),
+                        textoBoton: context.tr('add_service'),
+                        iconoBoton: Icons.add,
+                        onBoton: _agregar,
+                      ),
+                    )
+                  else ...[
+                    TituloSeccion(context.tr('my_services_offered'), emoji: '🧰'),
+                    ..._perfiles.map((p) => _MiServicioCard(perfil: p, onCorregir: _corregir)),
+                  ],
+                ],
+              ),
+            ),
+    );
+  }
+}
+
+/// Un trabajo propio: estado, cuánto recibe, fechas y acciones.
+class _TrabajoCard extends StatelessWidget {
+  final Map<String, dynamic> trabajo;
+  final VoidCallback onChat;
+  const _TrabajoCard({required this.trabajo, required this.onChat});
+
+  static String _fecha(dynamic iso) {
+    final f = DateTime.tryParse('${iso ?? ''}');
+    if (f == null) return '';
+    const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    final l = f.toLocal();
+    return '${l.day} ${meses[l.month - 1]} ${l.year}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = trabajo;
+    final st = '${t['status'] ?? ''}';
+    final (texto, color, icono) = switch (st) {
+      'PENDIENTE DE PAGO' => (context.tr('st_waiting_payment'), const Color(0xFFB45309), Icons.hourglass_top_rounded),
+      'EN PROCESO' => (context.tr('st_in_progress'), TuDu.verde, Icons.handyman_outlined),
+      'TERMINADO' => (context.tr('st_delivered'), const Color(0xFF2563EB), Icons.inventory_2_outlined),
+      'EN DISPUTA' => (context.tr('st_dispute'), const Color(0xFFB91C1C), Icons.report_gmailerrorred_rounded),
+      'FINALIZADO' => (context.tr('st_paid'), const Color(0xFF15803D), Icons.check_circle_rounded),
+      'CANCELADO' => (context.tr('st_cancelled'), TuDu.textoSecundario, Icons.block_rounded),
+      _ => (st, TuDu.textoSecundario, Icons.info_outline),
+    };
+    final plazo = plazoEntrega(context, t);
+    final ciudad = '${t['city_name'] ?? ''}';
+    final fecha = _fecha(t['delivered_at'] ?? t['paid_at'] ?? t['created_at']);
+    final conChat = st != 'CANCELADO';
+
+    return TarjetaTuDu(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          ChipEstado(texto: texto, color: color, icono: icono),
+          if (plazo != null) ChipInfo(icono: Icons.event_outlined, texto: plazo.$1, color: plazo.$2),
+          if (ciudad.isNotEmpty) ChipInfo(icono: Icons.place_outlined, texto: ciudad),
+        ]),
+        const SizedBox(height: 10),
+        Text('${t['title'] ?? ''}',
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: TuDu.texto)),
+        const SizedBox(height: 8),
+        Row(children: [
+          Text(formatoPesos(montoDe(t['price_net'] ?? t['budget'])),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: TuDu.verde)),
+          const Spacer(),
+          if (fecha.isNotEmpty)
+            Text(fecha, style: const TextStyle(fontSize: 13, color: TuDu.textoSecundario)),
+        ]),
+        if (st == 'TERMINADO') ...[
+          const SizedBox(height: 8),
+          Text(context.tr('delivered_waiting_release'),
+              style: const TextStyle(fontSize: 13, color: TuDu.textoSecundario, height: 1.35)),
+        ],
+        if (estadosConDireccion.contains(st) && t['id'] != null) ...[
+          const SizedBox(height: 12),
+          BotonDireccion(servicioId: (t['id'] as num).toInt()),
+        ],
+        if (conChat) ...[
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: onChat,
+              icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+              label: Text(context.tr('open_chat')),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: TuDu.verde,
+                side: const BorderSide(color: TuDu.verde),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+              ),
+            ),
+          ),
+        ],
+      ]),
     );
   }
 }
