@@ -89,6 +89,12 @@ class PagosApi {
   }
 
   /// Valida un cupón para este servicio: { code, discount }.
+  /// Dónde se hace el servicio: una dirección guardada del cliente o virtual.
+  /// Se fija antes de pagar; después ya no se puede cambiar.
+  static Future<void> fijarDireccion(int servicioId, {int? direccionId, bool virtual = false}) =>
+      Api.put('/services-in-search/$servicioId/address',
+          virtual ? {'virtual': true} : {'address_id': direccionId});
+
   static Future<Map<String, dynamic>> probarCupon(int servicioId, String codigo) async =>
       Map<String, dynamic>.from(await Api.get('/services-in-search/$servicioId/coupon', query: {'code': codigo}));
 

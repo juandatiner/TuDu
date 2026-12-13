@@ -46,6 +46,7 @@ dependencies:
   # pida igual en las dos.
   intl_phone_field: ^3.2.0
   socket_io_client: ^3.1.6
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

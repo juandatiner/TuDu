@@ -34,6 +34,7 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>com.googleusercontent.apps.822307194534-1ud3p6kkcftvor8qkkqp7r9d77tj3net</string>
+				<string>fb2724697507985955</string>
 			</array>
 		</dict>
 	</array>
@@ -87,5 +88,21 @@
 		</array>
 		<key>UIViewControllerBasedStatusBarAppearance</key>
 		<false/>
-	</dict>
+		<key>FacebookAppID</key>
+	<string>2724697507985955</string>
+	<key>FacebookClientToken</key>
+	<string>547529146aa99aae6abad7ac54e81659</string>
+	<key>FacebookDisplayName</key>
+	<string>TuDu</string>
+	<key>FacebookAutoLogAppEventsEnabled</key>
+	<false/>
+	<key>FacebookAdvertiserIDCollectionEnabled</key>
+	<false/>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>fbapi</string>
+		<string>fbauth2</string>
+		<string>fb-messenger-share-api</string>
+	</array>
+</dict>
 </plist>

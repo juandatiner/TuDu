@@ -29,6 +29,9 @@ module.exports = function registrarEntregas(app, { supabase, io }) {
     for (const b of buffers) {
       let h;
       try { h = await revisarImagen(b); } catch { h = { motivo: 'ilegible' }; }
+      if (h?.motivo === 'contenido_sexual') {
+        return res.status(422).json({ error: 'Una foto no cumple las normas de TuDu. Quítala para entregar.', code: 'PHOTO_REJECTED' });
+      }
       if (h) return res.status(422).json({ error: 'Una foto tiene datos de contacto o no se pudo revisar', code: 'CONTACT_BLOCKED' });
     }
 

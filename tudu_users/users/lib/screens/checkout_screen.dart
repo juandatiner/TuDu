@@ -10,6 +10,8 @@ import '../services/payments_api.dart';
 import '../services/session_service.dart';
 import '../widgets/avisos.dart';
 import 'user_cards_screen.dart';
+import 'user_addresses_screen.dart';
+import '../services/user_api.dart' show DireccionService;
 
 /// Pago de un servicio acordado (mockup "Resumen de tu pago" + estados del
 /// pago). El cliente ve el precio del servicio, la tarifa de servicio y el
@@ -43,6 +45,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Map<String, dynamic>? _efectivo; // referencia y comprobante de Efecty
   final _cuponCtrl = TextEditingController();
   Map<String, dynamic>? _cupon; // { code, discount } ya validado
+
+  // Dónde se hace el servicio: id de una dirección guardada, o 'virtual'.
+  List<Map<String, dynamic>> _direcciones = [];
+  Object? _lugar;
   bool _probandoCupon = false;
 
   static const _opcionesCuotas = [1, 2, 3, 6, 9, 12, 24, 36];
@@ -62,11 +68,22 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   Future<void> _cargar() async {
     try {
-      final res = await Future.wait([PagosApi.resumen(widget.servicioId), PagosApi.tarjetas()]);
+      final email = Provider.of<SessionService>(context, listen: false).userEmail ?? '';
+      final res = await Future.wait([
+        PagosApi.resumen(widget.servicioId),
+        PagosApi.tarjetas(),
+        DireccionService.listar(email),
+      ]);
       if (!mounted) return;
       setState(() {
         _resumen = res[0] as Map<String, dynamic>;
         _tarjetas = List<Map<String, dynamic>>.from(res[1] as List);
+        _direcciones = List<Map<String, dynamic>>.from(res[2] as List);
+        if (_resumen!['address_virtual'] == true) {
+          _lugar = 'virtual';
+        } else if (_lugar == null && _direcciones.length == 1) {
+          _lugar = _direcciones.first['id'];
+        }
         _elegida = _tarjetas.isNotEmpty ? _tarjetas.first : null;
         _cargando = false;
       });
@@ -86,9 +103,88 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     _cargar();
   }
 
+  /// Fija en el servidor dónde se hace el servicio. Sin esto no se puede pagar.
+  Future<bool> _asegurarLugar() async {
+    if (_lugar == null) {
+      _aviso(context.tr('service_place_required'), AvisoColor.alerta);
+      return false;
+    }
+    try {
+      await PagosApi.fijarDireccion(widget.servicioId,
+          virtual: _lugar == 'virtual', direccionId: _lugar is int ? _lugar as int : null);
+      return true;
+    } on ApiException catch (e) {
+      _aviso(e.message, AvisoColor.error);
+      return false;
+    }
+  }
+
+  Future<void> _agregarDireccion() async {
+    final email = Provider.of<SessionService>(context, listen: false).userEmail ?? '';
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => UserAddressesScreen(userEmail: email)));
+    _cargar();
+  }
+
+  Widget _campoLugar(ThemeProvider tema) {
+    Widget opcion(Object valor, IconData icono, String titulo, String? sub) {
+      final sel = _lugar == valor;
+      return InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => setState(() => _lugar = valor),
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: sel ? ThemeProvider.primaryColor.withValues(alpha: 0.08) : tema.cardBgColor,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: sel ? ThemeProvider.primaryColor : Colors.grey.withValues(alpha: 0.25)),
+          ),
+          child: Row(children: [
+            Icon(icono, color: ThemeProvider.primaryColor),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(titulo, style: TextStyle(fontWeight: FontWeight.w600, color: tema.textColor)),
+                if (sub != null && sub.isNotEmpty)
+                  Text(sub, style: TextStyle(fontSize: 12, color: tema.secondaryTextColor)),
+              ]),
+            ),
+            Icon(sel ? Icons.radio_button_checked : Icons.radio_button_off,
+                color: sel ? ThemeProvider.primaryColor : tema.secondaryTextColor),
+          ]),
+        ),
+      );
+    }
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(context.tr('service_place'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: tema.textColor)),
+      const SizedBox(height: 4),
+      Text(context.tr('service_place_hint'), style: TextStyle(fontSize: 12, color: tema.secondaryTextColor)),
+      const SizedBox(height: 10),
+      for (final d in _direcciones)
+        opcion(
+          d['id'] as Object,
+          Icons.location_on_outlined,
+          (d['address_name'] ?? '').toString(),
+          [
+            '${d['type_via'] ?? ''} ${d['number_principal'] ?? ''}'.trim(),
+            d['city_name'],
+          ].where((x) => x != null && x.toString().isNotEmpty).join(', '),
+        ),
+      opcion('virtual', Icons.videocam_outlined, context.tr('service_place_virtual'), null),
+      TextButton.icon(
+        onPressed: _agregarDireccion,
+        icon: const Icon(Icons.add_location_alt_outlined, color: ThemeProvider.primaryColor),
+        label: Text(context.tr('add_address'), style: const TextStyle(color: ThemeProvider.primaryColor)),
+      ),
+    ]);
+  }
+
   Future<void> _pagar() async {
     final t = _elegida;
     if (t == null) return;
+    if (!await _asegurarLugar()) return;
+    if (!mounted) return;
     final c = TextEditingController();
     final cvv = await showDialog<String>(
       context: context,
@@ -200,6 +296,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       _aviso(context.tr('payment_fill_fields'), AvisoColor.alerta);
       return;
     }
+    if (!await _asegurarLugar()) return;
+    if (!mounted) return;
     setState(() => _pagando = true);
     try {
       final r = await PagosApi.pagarSinTarjeta(
@@ -297,6 +395,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       ),
       const SizedBox(height: 12),
       _campoCupon(tema),
+      const SizedBox(height: 20),
+      _campoLugar(tema),
       const SizedBox(height: 20),
       Text(context.tr('pay_with'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: tema.textColor)),
       const SizedBox(height: 8),

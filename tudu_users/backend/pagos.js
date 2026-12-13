@@ -28,6 +28,8 @@ const MP_API = 'https://api.mercadopago.com';
 const VENTANA_REEMBOLSO_MIN = Number(process.env.CANCEL_WINDOW_MIN || 20);
 const DIAS_LIBERACION_AUTOMATICA = 7;
 
+const { direccionLista } = require('./direccion_servicio');
+
 module.exports = function registrarPagos(app, { supabase, io, requireOwnRow }) {
   const TOKEN = process.env.MP_ACCESS_TOKEN;
   const PUBLIC_KEY = process.env.MP_PUBLIC_KEY;
@@ -74,7 +76,10 @@ module.exports = function registrarPagos(app, { supabase, io, requireOwnRow }) {
       return res.status(409).json({ error: 'Este servicio no está pendiente de pago', code: 'NOT_PAYABLE' });
     }
     const t = totalConTarifa(s.price_gross);
-    res.json({ title: s.title, service_price: t.bruto, service_fee: t.tarifa, total: t.total, coupons_enabled: true });
+    res.json({
+      title: s.title, service_price: t.bruto, service_fee: t.tarifa, total: t.total, coupons_enabled: true,
+      address_virtual: !!s.address_virtual, service_address: s.service_address || null,
+    });
   });
 
   // Comprobante (mockup "Estado exitoso" → comprobante). Solo lo que el
@@ -119,6 +124,18 @@ module.exports = function registrarPagos(app, { supabase, io, requireOwnRow }) {
     }
     const ahora = new Date();
     const t = totalConTarifa(s.price_gross, s.discount || 0);
+
+    // Lo cobrado tiene que cubrir lo que se debe HOY. Sin esto, un recibo de
+    // PSE/Efecty creado con un precio viejo (más bajo) y pagado después de
+    // renegociar dejaría el servicio pagado al precio nuevo.
+    const cobrado = Number(orden?.total_amount ?? orden?.transactions?.payments?.[0]?.amount);
+    if (!Number.isFinite(cobrado) || Math.round(cobrado) < t.total) {
+      console.error(`Pago del servicio ${servicioId}: MercadoPago cobró ${orden?.total_amount}, se debían ${t.total}. No se marca pagado.`);
+      await supabase.from('payments').update({ mp_status: 'amount_mismatch', updated_at: ahora.toISOString() })
+        .eq('mp_order_id', orden.id);
+      return s;
+    }
+
     const { data: act } = await supabase.from('services_in_search').update({
       status: 'EN PROCESO', paid_at: ahora.toISOString(), starts_at: ahora.toISOString(),
       due_at: dias ? new Date(ahora.getTime() + dias * 86400000).toISOString() : s.due_at,
@@ -158,6 +175,7 @@ module.exports = function registrarPagos(app, { supabase, io, requireOwnRow }) {
     if (!s || s.status !== 'PENDIENTE DE PAGO' || !s.price_gross) {
       return res.status(409).json({ error: 'Este servicio no está pendiente de pago', code: 'NOT_PAYABLE' });
     }
+    if (!direccionLista(s)) return res.status(422).json({ error: 'Elige dónde se hará el servicio.', code: 'ADDRESS_REQUIRED' });
     const cup = await aplicarCupon(supabase, req, res, s); if (!cup) return;
     const t = totalConTarifa(s.price_gross, cup.descuento);
     const referencia = `srv_${s.id}`;
@@ -255,6 +273,7 @@ module.exports = function registrarPagos(app, { supabase, io, requireOwnRow }) {
     if (method === 'pse' && !bank_id) return res.status(400).json({ error: 'Elige tu banco' });
 
     const s = await servicioPorPagar(req, res); if (!s) return;
+    if (!direccionLista(s)) return res.status(422).json({ error: 'Elige dónde se hará el servicio.', code: 'ADDRESS_REQUIRED' });
     const cup = await aplicarCupon(supabase, req, res, s); if (!cup) return;
     const t = totalConTarifa(s.price_gross, cup.descuento);
     const extra = await datosPagador(s.user_email);

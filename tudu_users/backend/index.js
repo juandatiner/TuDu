@@ -9,9 +9,13 @@ const { createClient } = require('@supabase/supabase-js');
 const compression = require('compression'); // Compresión Zlib para B64
 const { corsOptions, corsSocket, avisarConfiguracion } = require('./cors_config');
 const { subirImagen, urlFirmada } = require('./storage');
+const { correoDeFacebook } = require('./facebook_auth');
+const { revisarImagen } = require('./imagen_contacto');
+const { precargar: precargarModeracion } = require('./moderacion_imagen');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+precargarModeracion();
 const server = http.createServer(app);
 
 app.use(compression()); // Comprime los inmensos JSON con Base64 hasta un 80% antes de enviarlos por red
@@ -252,12 +256,23 @@ app.post('/verify-otp', limiteVerificacionOtp, async (req, res) => {
 /// app). Con el correo verificado se emite la misma sesión que con OTP.
 app.post('/auth/social', limiteVerificacionOtp, async (req, res) => {
   const { provider, id_token, device_id } = req.body;
-  if (provider !== 'google' || !id_token) return res.status(400).json({ error: 'Proveedor o token inválido' });
-  const { data, error } = await authSupabase().signInWithIdToken({ provider, token: id_token });
-  const email = data?.user?.email?.toLowerCase();
-  if (error || !email) {
-    console.error('Login social:', error?.message);
-    return res.status(401).json({ error: 'No se pudo verificar tu cuenta de Google', code: 'SOCIAL_FAILED' });
+  let email;
+  if (provider === 'google') {
+    if (!id_token) return res.status(400).json({ error: 'Proveedor o token inválido' });
+    const { data, error } = await authSupabase().signInWithIdToken({ provider, token: id_token });
+    email = data?.user?.email?.toLowerCase();
+    if (error || !email) {
+      console.error('Login social:', error?.message);
+      return res.status(401).json({ error: 'No se pudo verificar tu cuenta de Google', code: 'SOCIAL_FAILED' });
+    }
+  } else if (provider === 'facebook') {
+    try {
+      email = await correoDeFacebook(req.body);
+    } catch (e) {
+      return res.status(e.status || 401).json({ error: e.message, code: e.code || 'SOCIAL_FAILED' });
+    }
+  } else {
+    return res.status(400).json({ error: 'Proveedor o token inválido' });
   }
   // Si ya tenía cuenta con ese correo (por código al correo), Google entra a
   // esa misma cuenta: no se crea otra ni se vuelven a pedir los datos.
@@ -373,7 +388,7 @@ app.post('/user-kyc', async (req, res) => {
     return res.status(500).json({ error: 'Error guardando la verificación' });
   }
 
-  io.emit('newUserKyc', { email });
+  io.to('admins').emit('newUserKyc', { email });
 
   console.log(`🪪 KYC de cliente enviado: ${email}`);
   res.json({ message: 'Documentos enviados para revisión' });
@@ -510,7 +525,7 @@ app.put('/api/admin/user-kyc/:email', async (req, res) => {
   }
 
   // La pantalla de espera del cliente reacciona sola.
-  io.emit('userKycUpdated', {
+  io.to(`user:${String(email).toLowerCase()}`).to('admins').emit('userKycUpdated', {
     email,
     status,
     note: note ? note.trim() : null
@@ -568,16 +583,27 @@ app.put('/users/profile/avatar', async (req, res) => {
     if (avatar_icon) updateData.avatar_icon = avatar_icon;
     updateData.avatar_image = null;
   } else if (avatar_image !== undefined) {
-    // La foto va a Storage; en la fila queda solo la URL. Si el bucket aún no
-    // existe, `subirImagen` devuelve el base64 y todo sigue igual que antes.
-    updateData.avatar_image = await subirImagen(supabase, {
-      bucket: 'avatars',
-      dueno: email,
-      etiqueta: 'perfil',
-      valor: avatar_image
-    });
-    updateData.avatar_color = '#78BF32';
-    updateData.avatar_icon = 'person';
+    // Una foto nueva NO se publica por aquí: pasa por el filtro de contenido y
+    // por la aprobación del admin (/api/user/photo-change-request). Por esta
+    // ruta solo se acepta volver a la foto que ya está aprobada; el admin sí
+    // puede poner una directamente.
+    if (req.auth?.role !== 'admin') {
+      const { data: actual } = await supabase.from('users').select('avatar_image').eq('email', email).maybeSingle();
+      if (!actual || actual.avatar_image !== avatar_image) {
+        return res.status(403).json({ error: 'Las fotos nuevas las revisa el equipo antes de publicarse.', code: 'PHOTO_NEEDS_REVIEW' });
+      }
+      updateData.avatar_color = '#78BF32';
+      updateData.avatar_icon = 'person';
+    } else {
+      updateData.avatar_image = await subirImagen(supabase, {
+        bucket: 'avatars',
+        dueno: email,
+        etiqueta: 'perfil',
+        valor: avatar_image
+      });
+      updateData.avatar_color = '#78BF32';
+      updateData.avatar_icon = 'person';
+    }
   }
 
   if (Object.keys(updateData).length === 0) return res.status(400).json({ error: 'Sin datos' });
@@ -778,9 +804,27 @@ app.put('/api/user/photo-change-request/mark-notified/:id', requireOwnRow('photo
   res.json({ success: true, message: 'Notificado' });
 });
 
+
+/// Revisa una foto (base64) antes de guardarla: contenido sexual, datos de
+/// contacto o QR. Devuelve el mensaje para el usuario si se rechaza, o null.
+async function motivoRechazoFoto(base64) {
+  const buffer = Buffer.from(String(base64 || '').replace(/^data:image\/\w+;base64,/, ''), 'base64');
+  if (buffer.length < 100) return 'La imagen está vacía.';
+  if (buffer.length > 8 * 1024 * 1024) return 'La imagen supera 8 MB.';
+  let h;
+  try { h = await revisarImagen(buffer); } catch { h = { motivo: 'ilegible' }; }
+  if (!h) return null;
+  if (h.motivo === 'contenido_sexual') return 'Esta foto no cumple las normas de TuDu. Elige otra.';
+  if (h.motivo === 'ilegible') return 'No pudimos revisar la imagen. Prueba con otra.';
+  return 'La foto no puede tener números, correos, redes sociales ni códigos QR.';
+}
+
 app.post('/api/user/photo-change-request', async (req, res) => {
   const { user_email, new_avatar_image } = req.body;
   if (!user_email || !new_avatar_image) return res.status(400).json({ error: 'Faltan datos' });
+
+  const rechazo = await motivoRechazoFoto(new_avatar_image);
+  if (rechazo) return res.status(422).json({ error: rechazo, code: 'PHOTO_REJECTED' });
 
   // Borrar previas pendientes
   await supabase.from('photo_change_requests').delete().eq('user_email', user_email).eq('status', 'pending');
@@ -798,7 +842,7 @@ app.post('/api/user/photo-change-request', async (req, res) => {
   if (error) return res.status(500).json({ error: 'Error creando solicitud' });
 
   // Notificar al admin via socket
-  io.emit('newPhotoChangeRequest', data);
+  io.to('admins').emit('newPhotoChangeRequest', data);
   res.json({ success: true, data });
 });
 
@@ -832,6 +876,9 @@ app.post('/api/photo-change-request', async (req, res) => {
     .from(tablaDe(rol)).select('email').eq('email', email).single();
   if (!dueno) return res.status(404).json({ error: 'Cuenta no encontrada' });
 
+  const rechazo = await motivoRechazoFoto(new_avatar_image);
+  if (rechazo) return res.status(422).json({ error: rechazo, code: 'PHOTO_REJECTED' });
+
   await supabase.from('photo_change_requests')
     .delete().eq('user_email', email).eq('owner_role', rol).eq('status', 'pending');
 
@@ -851,7 +898,7 @@ app.post('/api/photo-change-request', async (req, res) => {
     return res.status(500).json({ error: 'Error creando solicitud' });
   }
 
-  io.emit('newPhotoChangeRequest', data);
+  io.to('admins').emit('newPhotoChangeRequest', data);
   res.json({ success: true, data });
 });
 
@@ -1282,6 +1329,7 @@ app.put('/services-in-search/:id/status', requireOwnRow('services_in_search'), a
 require('./chat')(app, { supabase, io });
 // Pagos, cancelación, liberación y disputas (ver pagos.js).
 require('./pagos')(app, { supabase, io, requireOwnRow });
+require('./direccion_servicio')(app, { supabase, requireOwnRow });
 require('./cupones')(app, { supabase, requireOwnRow });
 require('./resenas')(app, { supabase, requireOwnRow });
 require('./entregas')(app, { supabase, io });
@@ -1410,7 +1458,7 @@ app.put('/api/admin/photo-change-requests/:id', async (req, res) => {
     await supabase.from(tablaDe(rolSolicitud))
       .update({ avatar_image: request.new_avatar_image, avatar_color: '#78BF32', avatar_icon: 'person' })
       .eq('email', request.user_email);
-    io.emit('photoRequestUpdated', {
+    io.to(`user:${String(request.user_email).toLowerCase()}`).to('admins').emit('photoRequestUpdated', {
       id: parseInt(id),
       user_email: request.user_email,
       owner_role: rolSolicitud,
@@ -1418,7 +1466,7 @@ app.put('/api/admin/photo-change-requests/:id', async (req, res) => {
       new_avatar_image: request.new_avatar_image // Crítico para Flutter Provider
     });
   } else {
-    io.emit('photoRequestUpdated', { id: parseInt(id), user_email: request.user_email, owner_role: rolSolicitud, status: 'rejected', rejection_reason });
+    io.to(`user:${String(request.user_email).toLowerCase()}`).to('admins').emit('photoRequestUpdated', { id: parseInt(id), user_email: request.user_email, owner_role: rolSolicitud, status: 'rejected', rejection_reason });
   }
   
   res.json({ success: true, message: `Solicitud ${status}` });

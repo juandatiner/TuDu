@@ -68,6 +68,8 @@ module.exports = function registrarChat(app, { supabase, io }) {
     red_social: 'No se pueden compartir datos de contacto ni redes sociales.',
     direccion: 'La dirección se comparte de forma segura cuando el servicio esté pagado.',
     qr: 'No se pueden enviar códigos QR en el chat.',
+    contenido_sexual: 'Esta foto no cumple las normas de TuDu y no se envió.',
+    ilegible: 'No pudimos revisar la imagen. Prueba con otra.',
   };
 
   // ---------- Abrir conversación ----------

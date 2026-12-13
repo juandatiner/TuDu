@@ -88,7 +88,8 @@ class Api {
               ruta.startsWith('/ally-summary') ||
               ruta.startsWith('/ally-location') ||
               ruta.startsWith('/departments') ||
-              ruta.startsWith('/cities')
+              ruta.startsWith('/cities') ||
+              RegExp(r'^/services-in-search/\d+/address').hasMatch(ruta)
           ? Config.usersBaseUrl
           : Config.baseUrl;
 

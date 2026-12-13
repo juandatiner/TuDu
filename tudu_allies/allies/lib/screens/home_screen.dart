@@ -17,6 +17,7 @@ import 'chat_screen.dart';
 import 'support_screen.dart';
 import '../widgets/estilo_tudu.dart';
 import '../widgets/eliminar_cuenta.dart';
+import '../widgets/direccion_servicio.dart';
 import 'wallet_screen.dart';
 import 'ratings_screen.dart';
 import 'work_zone_screen.dart';
@@ -796,6 +797,10 @@ class _SolicitudCard extends StatelessWidget {
               ],
             ],
           ),
+          if (estadosConDireccion.contains(solicitud['status']) && solicitud['id'] != null) ...[
+            const SizedBox(height: 14),
+            BotonDireccion(servicioId: (solicitud['id'] as num).toInt()),
+          ],
           const SizedBox(height: 14),
           SizedBox(
             width: double.infinity,

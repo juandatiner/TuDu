@@ -1,3 +1,6 @@
+import 'dart:math';
+
+import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import 'api.dart';
@@ -57,6 +60,37 @@ class AuthApi {
     final idToken = cuenta.authentication.idToken;
     if (idToken == null) throw ApiException(401, 'Google no devolvió la identidad');
     final data = await Api.post('/auth/social', {'provider': 'google', 'id_token': idToken, 'device_id': deviceId});
+    if (data is! Map<String, dynamic>) return null;
+    await AuthStore.saveSession(data);
+    final email = data['email'] as String?;
+    if (email == null) return null;
+    return (email: email, yaTeniaCuenta: data['user_exists'] == true);
+  }
+
+  /// Login con Facebook. En iOS el SDK entrega un JWT "limitado" (sin rastreo
+  /// publicitario) atado a un nonce que se genera aquí para este intento; en
+  /// Android, un access token. El backend verifica cualquiera de los dos con
+  /// Facebook y nunca confía en un correo que mande el celular.
+  static Future<({String email, bool yaTeniaCuenta})?> entrarConFacebook({String? deviceId}) async {
+    final azar = Random.secure();
+    final nonce = List.generate(32, (_) => azar.nextInt(16).toRadixString(16)).join();
+    final r = await FacebookAuth.instance.login(
+      permissions: const ['email', 'public_profile'],
+      loginTracking: LoginTracking.limited,
+      nonce: nonce,
+    );
+    if (r.status == LoginStatus.cancelled) return null;
+    final token = r.accessToken;
+    if (r.status != LoginStatus.success || token == null) {
+      throw ApiException(401, r.message ?? 'Facebook no devolvió la identidad');
+    }
+    final data = await Api.post('/auth/social', {
+      'provider': 'facebook',
+      'token': token.tokenString,
+      'token_type': token.type == AccessTokenType.limited ? 'limited' : 'classic',
+      'nonce': nonce,
+      'device_id': deviceId,
+    });
     if (data is! Map<String, dynamic>) return null;
     await AuthStore.saveSession(data);
     final email = data['email'] as String?;

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Inicio de sesión con Facebook. El App ID y el Client Token son públicos
+         (van dentro de la app); la clave secreta solo vive en el backend. -->
+    <string name="facebook_app_id">2724697507985955</string>
+    <string name="facebook_client_token">547529146aa99aae6abad7ac54e81659</string>
+    <string name="fb_login_protocol_scheme">fb2724697507985955</string>
+</resources>

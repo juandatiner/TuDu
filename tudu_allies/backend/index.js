@@ -3,6 +3,8 @@ const cors = require('cors');
 const compression = require('compression'); // Acelera cargas de Base64 reduciendo 80%
 const { corsOptions, corsSocket, avisarConfiguracion } = require('./cors_config');
 const { subirImagen, borrarImagen, urlFirmada } = require('./storage');
+const { revisarImagen } = require('./imagen_contacto');
+require('./moderacion_imagen').precargar();
 require('dotenv').config();
 require('./prod_check')([]);
 const { netoDesdeBruto } = require('./comision');
@@ -857,7 +859,35 @@ app.put('/ally-profile-request/:id/notified', async (req, res) => {
 // exista (lo haya propuesto otro aliado), cada aliado prueba con sus propias
 // fotos que él hace ese trabajo. Sin esto, un aliado podía ofrecer un servicio
 // ajeno sin mostrar nunca evidencia propia.
-app.post('/ally-service-profile', async (req, res) => {
+
+// Fotos del portafolio y de los servicios propuestos: las ven los clientes, así
+// que antes de guardar nada pasan el mismo filtro que el chat (contenido
+// sexual, datos de contacto, QR). Las que ya son URL (fotos guardadas antes)
+// no se vuelven a revisar.
+async function revisarFotosPortafolio(req, res, next) {
+  const lista = Array.isArray(req.body?.images) ? req.body.images : [];
+  for (const img of lista) {
+    const valor = String(img || '');
+    if (/^https?:\/\//.test(valor)) continue;
+    const buffer = Buffer.from(valor.replace(/^data:image\/\w+;base64,/, ''), 'base64');
+    if (buffer.length < 100) return res.status(400).json({ error: 'Una foto está vacía.' });
+    if (buffer.length > 8 * 1024 * 1024) return res.status(413).json({ error: 'Cada foto debe pesar menos de 8 MB.' });
+    let h;
+    try { h = await revisarImagen(buffer); } catch { h = { motivo: 'ilegible' }; }
+    if (h?.motivo === 'contenido_sexual') {
+      return res.status(422).json({ error: 'Una foto no cumple las normas de TuDu. Quítala y vuelve a intentar.', code: 'PHOTO_REJECTED' });
+    }
+    if (h?.motivo === 'ilegible') {
+      return res.status(422).json({ error: 'No pudimos revisar una de las fotos. Prueba con otra.', code: 'PHOTO_REJECTED' });
+    }
+    if (h) {
+      return res.status(422).json({ error: 'Las fotos no pueden tener números, correos, redes sociales ni códigos QR.', code: 'CONTACT_BLOCKED' });
+    }
+  }
+  next();
+}
+
+app.post('/ally-service-profile', revisarFotosPortafolio, async (req, res) => {
   const { email, service_id, nombre_comercial, frase_presentacion, resumen, images } = req.body;
   if (!email || !service_id) return res.status(400).json({ error: 'Faltan campos' });
 
@@ -1537,7 +1567,7 @@ app.get('/services', async (req, res) => {
 // El aliado propone un servicio nuevo (cuando no lo encuentra en su categoría),
 // con pruebas: fotos de trabajos hechos. Queda `pending` — nunca se muestra a
 // usuarios ni a otros aliados hasta que el admin lo aprueba.
-app.post('/services', async (req, res) => {
+app.post('/services', revisarFotosPortafolio, async (req, res) => {
   const { name, description, category_id, ally_email, images } = req.body;
 
   if (!name || name.trim().length < 2) return res.status(400).json({ error: 'Nombre del servicio requerido' });
@@ -1594,7 +1624,7 @@ app.post('/services', async (req, res) => {
 /// salida era crear otro servicio desde cero y dejar el rechazado ahí colgado.
 /// Solo se puede reenviar lo propio y solo si está `rejected` — reenviar algo
 /// aprobado sería una forma de cambiarle el nombre al catálogo sin revisión.
-app.put('/services/:id/resubmit', async (req, res) => {
+app.put('/services/:id/resubmit', revisarFotosPortafolio, async (req, res) => {
   const { id } = req.params;
   const { name, description, ally_email, images, replace_images } = req.body;
 

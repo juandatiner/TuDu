@@ -10,6 +10,7 @@ const Tesseract = require('tesseract.js');
 const jsQR = require('jsqr');
 const Jimp = require('jimp');
 const { detectarContacto } = require('./contacto');
+const { revisarContenido } = require('./moderacion_imagen');
 
 let trabajador = null;
 async function ocr() {
@@ -18,7 +19,13 @@ async function ocr() {
 }
 
 // Devuelve { motivo, texto } si la imagen trae datos de contacto, o null.
+//
+// Antes que nada, el filtro de contenido sexual (moderacion_imagen.js): una
+// foto así no se guarda ni la ve nadie.
 async function revisarImagen(buffer) {
+  const contenido = await revisarContenido(buffer);
+  if (contenido) return { motivo: contenido.motivo, texto: '[imagen rechazada por contenido]' };
+
   const img = await Jimp.read(buffer);
   // Tamaño acotado: más rápido y suficiente para leer texto y QR.
   if (img.bitmap.width > 1600) img.resize(1600, Jimp.AUTO);

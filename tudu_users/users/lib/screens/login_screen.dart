@@ -130,7 +130,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _loginWithSocial(String provider) async {
-    if (provider != 'Google' || !AuthApi.googleDisponible) {
+    if (provider == 'Google' && !AuthApi.googleDisponible) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('$provider - ${context.tr('social_soon')}'), backgroundColor: AvisoColor.info),
       );
@@ -138,8 +138,10 @@ class _LoginScreenState extends State<LoginScreen> {
     }
     setState(() => _isLoading = true);
     try {
-      final r = await AuthApi.entrarConGoogle(
-          deviceId: Provider.of<SessionService>(context, listen: false).deviceId);
+      final deviceId = Provider.of<SessionService>(context, listen: false).deviceId;
+      final r = provider == 'Facebook'
+          ? await AuthApi.entrarConFacebook(deviceId: deviceId)
+          : await AuthApi.entrarConGoogle(deviceId: deviceId);
       if (r == null || !mounted) return;
       Navigator.pushReplacement(
           context,
@@ -153,7 +155,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ? e.message
               : e is ApiSinConexion
                   ? context.tr('otp_connection_error')
-                  : context.tr('google_failed')),
+                  : context.tr(provider == 'Facebook' ? 'facebook_failed' : 'google_failed')),
           backgroundColor: AvisoColor.error));
     } finally {
       if (mounted) setState(() => _isLoading = false);
