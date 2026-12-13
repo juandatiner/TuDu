@@ -176,6 +176,7 @@ module.exports = function registrarPagos(app, { supabase, io, requireOwnRow }) {
       return res.status(409).json({ error: 'Este servicio no está pendiente de pago', code: 'NOT_PAYABLE' });
     }
     if (!direccionLista(s)) return res.status(422).json({ error: 'Elige dónde se hará el servicio.', code: 'ADDRESS_REQUIRED' });
+    if (!await aliadoActivo(s)) return res.status(409).json({ error: 'Este aliado no está disponible. No se hizo ningún cobro.', code: 'ALLY_NOT_AVAILABLE' });
     const cup = await aplicarCupon(supabase, req, res, s); if (!cup) return;
     const t = totalConTarifa(s.price_gross, cup.descuento);
     const referencia = `srv_${s.id}`;
@@ -255,6 +256,14 @@ module.exports = function registrarPagos(app, { supabase, io, requireOwnRow }) {
     };
   }
 
+  /// Solo se cobra si el aliado sigue verificado (el admin pudo suspenderlo
+  /// entre la aceptación de la propuesta y el pago).
+  async function aliadoActivo(s) {
+    if (!s.ally_email) return false;
+    const { data: a } = await supabase.from('allies').select('kyc_status').ilike('email', s.ally_email).maybeSingle();
+    return a?.kyc_status === 'approved';
+  }
+
   async function servicioPorPagar(req, res) {
     const { data: s } = await supabase.from('services_in_search').select('*').eq('id', req.params.id).single();
     if (!s || s.status !== 'PENDIENTE DE PAGO' || !s.price_gross) {
@@ -274,6 +283,7 @@ module.exports = function registrarPagos(app, { supabase, io, requireOwnRow }) {
 
     const s = await servicioPorPagar(req, res); if (!s) return;
     if (!direccionLista(s)) return res.status(422).json({ error: 'Elige dónde se hará el servicio.', code: 'ADDRESS_REQUIRED' });
+    if (!await aliadoActivo(s)) return res.status(409).json({ error: 'Este aliado no está disponible. No se hizo ningún cobro.', code: 'ALLY_NOT_AVAILABLE' });
     const cup = await aplicarCupon(supabase, req, res, s); if (!cup) return;
     const t = totalConTarifa(s.price_gross, cup.descuento);
     const extra = await datosPagador(s.user_email);

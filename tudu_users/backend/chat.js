@@ -282,8 +282,19 @@ module.exports = function registrarChat(app, { supabase, io }) {
 
   // ---------- Propuesta / contraoferta ----------
   // `price` es lo que ve quien propone: neto si es aliado, bruto si es cliente.
+  /// El aliado tiene que seguir verificado para negociar: si el admin le
+  /// rechazó o suspendió la cuenta después de abrir el chat, ya no puede
+  /// proponer ni cerrar un trato (ni que el cliente le acepte uno).
+  async function aliadoHabilitado(conv, res) {
+    const { data: a } = await supabase.from('allies').select('kyc_status').ilike('email', conv.ally_email).maybeSingle();
+    if (a?.kyc_status === 'approved') return true;
+    res.status(403).json({ error: 'Este aliado no está disponible en este momento.', code: 'ALLY_NOT_AVAILABLE' });
+    return false;
+  }
+
   app.post('/chats/:id/proposals', async (req, res) => {
     const conv = await conversacionPropia(req, res); if (!conv) return;
+    if (!await aliadoHabilitado(conv, res)) return;
     const rol = rolDe(req);
     const price = Math.round(Number(req.body.price));
     const days = Math.round(Number(req.body.days));
@@ -331,6 +342,7 @@ module.exports = function registrarChat(app, { supabase, io }) {
     const rol = rolDe(req);
     const { action } = req.body;
     if (!['accept', 'reject'].includes(action)) return res.status(400).json({ error: 'Acción no válida' });
+    if (action === 'accept' && !await aliadoHabilitado(conv, res)) return;
 
     const { data: prop } = await supabase.from('proposals').select('*').eq('id', req.params.pid).eq('conversation_id', conv.id).single();
     if (!prop || prop.status !== 'pending') return res.status(409).json({ error: 'La propuesta ya no está vigente', code: 'NOT_PENDING' });
