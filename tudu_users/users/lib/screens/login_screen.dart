@@ -138,15 +138,26 @@ class _LoginScreenState extends State<LoginScreen> {
     }
     setState(() => _isLoading = true);
     try {
-      final email = await AuthApi.entrarConGoogle(
+      final r = await AuthApi.entrarConGoogle(
           deviceId: Provider.of<SessionService>(context, listen: false).deviceId);
-      if (email == null || !mounted) return;
+      if (r == null || !mounted) return;
+      if (r.yaTeniaCuenta) {
+        // Ya tenía cuenta con ese correo: Google queda vinculado a ella.
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(context.tr('google_linked')), backgroundColor: AvisoColor.exito));
+      }
       Navigator.pushReplacement(
-          context, MaterialPageRoute(builder: (_) => VerificationSuccessScreen(email: email)));
+          context,
+          MaterialPageRoute(
+              builder: (_) => VerificationSuccessScreen(email: r.email, isAfterRegistration: r.yaTeniaCuenta)));
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(e is ApiException ? e.message : context.tr('connection_error')),
+          content: Text(e is ApiException
+              ? e.message
+              : e is ApiSinConexion
+                  ? context.tr('otp_connection_error')
+                  : context.tr('google_failed')),
           backgroundColor: AvisoColor.error));
     } finally {
       if (mounted) setState(() => _isLoading = false);

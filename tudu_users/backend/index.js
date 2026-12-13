@@ -252,7 +252,15 @@ app.post('/auth/social', limiteVerificacionOtp, async (req, res) => {
     console.error('Login social:', error?.message);
     return res.status(401).json({ error: 'No se pudo verificar tu cuenta de Google', code: 'SOCIAL_FAILED' });
   }
-  res.json({ email, ...signSession({ email, role: 'user', device_id }) });
+  // Si ya tenía cuenta con ese correo (por código al correo), Google entra a
+  // esa misma cuenta: no se crea otra ni se vuelven a pedir los datos.
+  const { data: existente } = await supabase.from('users').select('id, nombre').ilike('email', email).maybeSingle();
+  res.json({
+    email,
+    user_exists: !!existente,
+    linked: !!existente,
+    ...signSession({ email, role: 'user', device_id }),
+  });
 });
 
 /// Canjea el refresh token por un acceso nuevo.
@@ -278,8 +286,9 @@ app.post('/check-user', async (req, res) => {
   const { email } = req.body;
   if (!email) return res.status(400).json({ error: 'Email es requerido' });
 
-  const { data, error } = await supabase.from('users').select('id, nombre, apellido').eq('email', email).single();
-  if (error && error.code !== 'PGRST116') return res.status(500).json({ error: 'Error verificando usuario' });
+  const { data, error } = await supabase.from('users').select('id, nombre, apellido')
+    .ilike('email', String(email).trim()).maybeSingle();
+  if (error) return res.status(500).json({ error: 'Error verificando usuario' });
 
   if (data) res.json({ exists: true, user: data });
   else res.json({ exists: false });
@@ -314,10 +323,13 @@ app.post('/register-user', async (req, res) => {
 
   const { data, error } = await supabase
     .from('users')
-    .insert([{ email, nombre, apellido, fecha_nacimiento }])
+    .insert([{ email: String(email).trim().toLowerCase(), nombre, apellido, fecha_nacimiento }])
     .select('id')
     .single();
-  if (error) return res.status(400).json({ error: 'Error registrando o usuario ya existe' });
+  if (error?.code === '23505') {
+    return res.status(409).json({ error: 'Ya tienes una cuenta con este correo. Entramos con ella.', code: 'USER_EXISTS' });
+  }
+  if (error) return res.status(500).json({ error: 'No pudimos crear tu cuenta. Intenta de nuevo.' });
 
   res.json({ message: 'Usuario registrado', id: data.id });
 });

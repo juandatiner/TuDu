@@ -8,6 +8,8 @@ import '../services/auth_api.dart';
 import '../widgets/contador_campo.dart';
 import '../widgets/validacion_formulario.dart';
 import 'kyc_verification_screen.dart';
+import 'verification_success_screen.dart';
+import '../services/api.dart';
 
 class RegistrationScreen extends StatefulWidget {
   final String email;
@@ -162,6 +164,24 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
         MaterialPageRoute(
           builder: (context) => KycVerificationScreen(email: widget.email),
         ),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      if (e.code == 'USER_EXISTS') {
+        // Ya tenía cuenta con este correo: se entra con ella, sin duplicar.
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.message), backgroundColor: AvisoColor.info),
+        );
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) => VerificationSuccessScreen(email: widget.email, isAfterRegistration: true),
+          ),
+        );
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message), backgroundColor: AvisoColor.error),
       );
     } catch (e) {
       if (!mounted) return;

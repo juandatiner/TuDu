@@ -39,7 +39,9 @@ class AuthApi {
 
   /// Login con Google: id_token al backend, que lo valida con Supabase Auth.
   /// Devuelve el correo de la cuenta, o null si el usuario canceló.
-  static Future<String?> entrarConGoogle({String? deviceId}) async {
+  /// Entra con Google. Devuelve el correo y si ya tenía cuenta TuDu con él
+  /// (en ese caso Google queda vinculado a esa cuenta y no se piden datos).
+  static Future<({String email, bool yaTeniaCuenta})?> entrarConGoogle({String? deviceId}) async {
     final g = GoogleSignIn.instance;
     if (!_googleListo) {
       await g.initialize(clientId: _googleIos.isEmpty ? null : _googleIos, serverClientId: _googleWeb);
@@ -57,7 +59,9 @@ class AuthApi {
     final data = await Api.post('/auth/social', {'provider': 'google', 'id_token': idToken, 'device_id': deviceId});
     if (data is! Map<String, dynamic>) return null;
     await AuthStore.saveSession(data);
-    return data['email'] as String?;
+    final email = data['email'] as String?;
+    if (email == null) return null;
+    return (email: email, yaTeniaCuenta: data['user_exists'] == true);
   }
 
   /// True si el correo ya tiene cuenta creada.

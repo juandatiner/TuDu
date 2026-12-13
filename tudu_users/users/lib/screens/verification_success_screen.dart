@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import 'login_screen.dart';
 import 'package:provider/provider.dart';
 import 'dart:async';
 import '../services/auth_api.dart';
@@ -43,11 +44,22 @@ class _VerificationSuccessScreenState extends State<VerificationSuccessScreen> {
     // entra; si no, esta pantalla es solo el "verificación exitosa" antes del
     // formulario — la sesión no se puede registrar todavía porque la fila del
     // usuario aún no existe.
-    bool existe;
-    try {
-      existe = await AuthApi.existeUsuario(widget.email);
-    } catch (e) {
-      existe = false;
+    // Si la consulta falla no se asume "no existe": eso mandaba al registro
+    // a alguien que ya tenía cuenta. Se reintenta y, si sigue fallando, se
+    // vuelve al login con el motivo.
+    bool? existe;
+    for (var intento = 0; intento < 3 && existe == null; intento++) {
+      try {
+        existe = await AuthApi.existeUsuario(widget.email);
+      } catch (_) {
+        await Future.delayed(const Duration(seconds: 1));
+      }
+    }
+    if (existe == null) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.tr('otp_connection_error'))));
+      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const LoginScreen()));
+      return;
     }
 
     if (!mounted) return;
