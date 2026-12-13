@@ -27,7 +27,14 @@ if (!supabaseUrl || !supabaseKey) {
   process.exit(1);
 }
 
-const supabase = createClient(supabaseUrl, supabaseKey);
+const SIN_SESION = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
+const supabase = createClient(supabaseUrl, supabaseKey, SIN_SESION);
+
+// Cliente aparte, nuevo en cada uso, para el login (OTP / Google). Si el login
+// se hace con el cliente compartido, este guarda la sesión del usuario y desde
+// ahí TODAS las consultas del servidor salen con los permisos de ese usuario
+// ("permission denied for table users") hasta reiniciar el proceso.
+const authSupabase = () => createClient(supabaseUrl, supabaseKey, SIN_SESION).auth;
 
 /// Sala privada de un dispositivo, para avisarle solo a él que perdió la sesión.
 function salaDispositivo(email, deviceId) {
@@ -265,7 +272,7 @@ app.post('/send-otp', limiteEnvioOtp, async (req, res) => {
   }
 
   // Auth Nativo de Supabase (Envía el correo OTP automáticamente sin Mailgun)
-  const { error } = await supabase.auth.signInWithOtp({ email });
+  const { error } = await authSupabase().signInWithOtp({ email });
   
   if (error) {
     console.error('Error Supabase Auth:', error.message);
@@ -291,7 +298,7 @@ app.post('/verify-otp', limiteVerificacionOtp, async (req, res) => {
   }
 
   // Auth Nativo de Supabase
-  const { data, error } = await supabase.auth.verifyOtp({ 
+  const { data, error } = await authSupabase().verifyOtp({ 
     email, 
     token: otp, 
     type: 'email' 
