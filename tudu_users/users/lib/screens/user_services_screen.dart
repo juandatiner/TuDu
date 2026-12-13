@@ -10,6 +10,7 @@ import 'service_detail_screen.dart';
 import 'profile_screen.dart';
 import 'publish_service_screen.dart';
 import 'messages_screen.dart';
+import '../widgets/centrado_desplazable.dart';
 
 class UserServicesScreen extends StatefulWidget {
   final String userEmail;
@@ -78,7 +79,8 @@ class _UserServicesScreenState extends State<UserServicesScreen>
     if (pestana == _pestana) return;
     setState(() {
       _pestana = pestana;
-      _selectedStatusFilter = null; // los estados de una pestaña no aplican a la otra
+      _selectedStatusFilter =
+          null; // los estados de una pestaña no aplican a la otra
     });
     _applyFilters();
   }
@@ -98,7 +100,8 @@ class _UserServicesScreenState extends State<UserServicesScreen>
       },
       {
         'status': 'PENDIENTE DE PAGO',
-        'translatedStatus': loc?.translate('pending_payment_status') ?? 'PENDIENTE DE PAGO',
+        'translatedStatus':
+            loc?.translate('pending_payment_status') ?? 'PENDIENTE DE PAGO',
         'color': Colors.blue,
         'icon': Icons.payment
       },
@@ -162,13 +165,12 @@ class _UserServicesScreenState extends State<UserServicesScreen>
   Future<void> _fetchUserServices() async {
     try {
       final servicesJson = await ServicioService.misServicios(widget.userEmail);
-        setState(() {
-          _userServices = servicesJson
-              .map((json) => ServiceInSearch.fromJson(json))
-              .toList();
-          _isLoading = false;
-          _applyFilters();
-        });
+      setState(() {
+        _userServices =
+            servicesJson.map((json) => ServiceInSearch.fromJson(json)).toList();
+        _isLoading = false;
+        _applyFilters();
+      });
     } catch (e) {
       debugPrint('Error: $e');
       setState(() {
@@ -181,8 +183,7 @@ class _UserServicesScreenState extends State<UserServicesScreen>
     try {
       final servicesJson = await ServicioService.catalogo();
       setState(() {
-        _services =
-            servicesJson.map((json) => Service.fromJson(json)).toList();
+        _services = servicesJson.map((json) => Service.fromJson(json)).toList();
       });
     } catch (e) {
       debugPrint('Error: $e');
@@ -203,7 +204,9 @@ class _UserServicesScreenState extends State<UserServicesScreen>
 
     // Filtrar por estado
     if (_selectedStatusFilter != null) {
-      result = result.where((s) => s.effectiveStatus == _selectedStatusFilter).toList();
+      result = result
+          .where((s) => s.effectiveStatus == _selectedStatusFilter)
+          .toList();
     }
 
     // Ordenar por fecha
@@ -234,7 +237,8 @@ class _UserServicesScreenState extends State<UserServicesScreen>
       case 'PENDIENTE DE PAGO':
         color = const Color(0xFF2563EB);
         icon = Icons.payments_outlined;
-        translatedStatus = loc?.translate('pending_payment_status') ?? 'PENDIENTE DE PAGO';
+        translatedStatus =
+            loc?.translate('pending_payment_status') ?? 'PENDIENTE DE PAGO';
       case 'EN DISPUTA':
         color = const Color(0xFF7C3AED);
         icon = Icons.gavel_rounded;
@@ -269,7 +273,8 @@ class _UserServicesScreenState extends State<UserServicesScreen>
     // degradado ni sombra. Solo la primera letra en mayúscula.
     final etiqueta = translatedStatus.isEmpty
         ? translatedStatus
-        : translatedStatus[0].toUpperCase() + translatedStatus.substring(1).toLowerCase();
+        : translatedStatus[0].toUpperCase() +
+            translatedStatus.substring(1).toLowerCase();
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
@@ -488,8 +493,8 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                             borderRadius: BorderRadius.circular(16),
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(0xFF78BF32)
-                                    .withValues(alpha: _filtersExpanded ? 0.6 : 0.4),
+                                color: const Color(0xFF78BF32).withValues(
+                                    alpha: _filtersExpanded ? 0.6 : 0.4),
                                 blurRadius: _filtersExpanded ? 12 : 8,
                                 offset: const Offset(0, 4),
                               ),
@@ -560,7 +565,8 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                                       boxShadow: [
                                         BoxShadow(
                                           color: themeProvider.isDarkMode
-                                              ? Colors.black.withValues(alpha: 0.3)
+                                              ? Colors.black
+                                                  .withValues(alpha: 0.3)
                                               : const Color(0xFF78BF32)
                                                   .withValues(alpha: 0.2),
                                           spreadRadius: 2,
@@ -713,7 +719,8 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                                       boxShadow: [
                                         BoxShadow(
                                           color: themeProvider.isDarkMode
-                                              ? Colors.black.withValues(alpha: 0.3)
+                                              ? Colors.black
+                                                  .withValues(alpha: 0.3)
                                               : const Color(0xFF78BF32)
                                                   .withValues(alpha: 0.15),
                                           spreadRadius: 2,
@@ -733,12 +740,16 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                                           size: 20,
                                         ),
                                         const SizedBox(width: 8),
-                                        Text(
-                                          '${_filteredServices.length} ${AppLocalizations.of(context)?.translate('of') ?? 'de'} ${_enPestana.length} ${AppLocalizations.of(context)?.translate('services_count') ?? 'servicios'}',
-                                          style: TextStyle(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w600,
-                                            color: themeProvider.textColor,
+                                        Flexible(
+                                          child: Text(
+                                            '${_filteredServices.length} ${AppLocalizations.of(context)?.translate('of') ?? 'de'} ${_enPestana.length} ${AppLocalizations.of(context)?.translate('services_count') ?? 'servicios'}',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w600,
+                                              color: themeProvider.textColor,
+                                            ),
                                           ),
                                         ),
                                       ],
@@ -766,8 +777,8 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                             borderRadius: BorderRadius.circular(16),
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(0xFF78BF32)
-                                    .withValues(alpha: _isSearching ? 0.6 : 0.4),
+                                color: const Color(0xFF78BF32).withValues(
+                                    alpha: _isSearching ? 0.6 : 0.4),
                                 blurRadius: _isSearching ? 12 : 8,
                                 offset: const Offset(0, 4),
                               ),
@@ -853,7 +864,8 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                                         Container(
                                           padding: const EdgeInsets.all(6),
                                           decoration: BoxDecoration(
-                                            color: Colors.blue.withValues(alpha: 0.1),
+                                            color: Colors.blue
+                                                .withValues(alpha: 0.1),
                                             borderRadius:
                                                 BorderRadius.circular(8),
                                           ),
@@ -921,8 +933,8 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                                         Container(
                                           padding: const EdgeInsets.all(6),
                                           decoration: BoxDecoration(
-                                            color:
-                                                Colors.purple.withValues(alpha: 0.1),
+                                            color: Colors.purple
+                                                .withValues(alpha: 0.1),
                                             borderRadius:
                                                 BorderRadius.circular(8),
                                           ),
@@ -1000,10 +1012,9 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                 child: _isLoading
                     ? const Center(child: CircularProgressIndicator())
                     : _enPestana.isEmpty
-                        ? Center(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
+                        ? CentradoDesplazable(
+                            padding: const EdgeInsets.symmetric(vertical: 24),
+                            children: [
                                 Icon(
                                   _pestana == _contratados
                                       ? Icons.handshake_outlined
@@ -1068,9 +1079,7 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                                     ),
                                   ),
                                 ),
-                              ],
-                            ),
-                          )
+                              ])
                         : _filteredServices.isEmpty
                             ? Center(
                                 child: Column(
@@ -1214,8 +1223,8 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                                                         ),
                                                       ),
                                                       const SizedBox(width: 10),
-                                                      _getStatusBadge(
-                                                          service.effectiveStatus),
+                                                      _getStatusBadge(service
+                                                          .effectiveStatus),
                                                     ],
                                                   ),
                                                   const SizedBox(height: 5),
@@ -1268,7 +1277,9 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                                                           const SizedBox(
                                                               width: 4),
                                                           Text(
-                                                            service.createdAt.substring(0, 10),
+                                                            service.createdAt
+                                                                .substring(
+                                                                    0, 10),
                                                             style: TextStyle(
                                                               fontSize: 12,
                                                               color: themeProvider
@@ -1353,12 +1364,18 @@ class _UserServicesScreenState extends State<UserServicesScreen>
                         ? Colors.white
                         : themeProvider.secondaryTextColor),
                 const SizedBox(width: 6),
-                Text(
-                  '${context.tr(clave)} ($total)',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color:
-                        activa ? Colors.white : themeProvider.secondaryTextColor,
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '${context.tr(clave)} ($total)',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: activa
+                            ? Colors.white
+                            : themeProvider.secondaryTextColor,
+                      ),
+                    ),
                   ),
                 ),
               ],

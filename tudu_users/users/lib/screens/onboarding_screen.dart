@@ -73,16 +73,18 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     Timer(const Duration(milliseconds: 2000), () async {
       // Verificar sesión al vuelo
       if (!mounted) return;
-      
-      final sessionService = Provider.of<SessionService>(context, listen: false);
+
+      final sessionService =
+          Provider.of<SessionService>(context, listen: false);
       await sessionService.initialize();
-      
+
       bool activeOnServer = false;
       String? email = sessionService.userEmail;
-      
+
       if (email != null && email.isNotEmpty) {
         final check = await sessionService.checkSession(email);
-        if (check['success'] == true && check['requires_verification'] == false) {
+        if (check['success'] == true &&
+            check['requires_verification'] == false) {
           activeOnServer = true;
         } else {
           // Si el servidor cerró la sesión remotamente
@@ -136,94 +138,104 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         child: AnimatedBuilder(
           animation: Listenable.merge([_mainController, _shimmerController]),
           builder: (context, _) {
-            return Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // ── Brand wordmark: "Tu" stacked over "Du" ───────────────
-                Opacity(
-                  opacity: _fadeAnimation.value,
-                  child: Transform.scale(
-                    scale: _scaleAnimation.value,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'Tu',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontFamily: 'TitanOne',
-                            fontSize: wordmarkSize,
-                            fontWeight: FontWeight.bold,
-                            color: _brandColor,
-                            height: 0.85,
-                          ),
-                        ),
-                        Text(
-                          'Du',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontFamily: 'TitanOne',
-                            fontSize: wordmarkSize,
-                            fontWeight: FontWeight.bold,
-                            color: _brandColor,
-                            height: 0.85,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 24),
-
-                // ── Shimmer accent line ──────────────────────────────────
-                Opacity(
-                  opacity: _taglineFadeAnimation.value,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(2),
-                    child: SizedBox(
-                      width: size.width * 0.35,
-                      height: 3,
-                      child: Stack(
-                        children: [
-                          Container(color: _brandColor.withValues(alpha: 0.25)),
-                          FractionallySizedBox(
-                            alignment: Alignment(
-                                _shimmerAnimation.value.clamp(-1.0, 1.0), 0),
-                            widthFactor: 0.45,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [
-                                    _brandColor.withValues(alpha: 0.0),
-                                    _brandColor,
-                                    _brandColor.withValues(alpha: 0.0),
-                                  ],
-                                ),
+            // Pantalla de entrada: en teléfonos pequeños o con letra grande se
+            // reduce entera en vez de desbordarse (no tiene sentido desplazarla).
+            return Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // ── Brand wordmark: "Tu" stacked over "Du" ───────────────
+                    Opacity(
+                      opacity: _fadeAnimation.value,
+                      child: Transform.scale(
+                        scale: _scaleAnimation.value,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Tu',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontFamily: 'TitanOne',
+                                fontSize: wordmarkSize,
+                                fontWeight: FontWeight.bold,
+                                color: _brandColor,
+                                height: 0.85,
                               ),
                             ),
-                          ),
-                        ],
+                            Text(
+                              'Du',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontFamily: 'TitanOne',
+                                fontSize: wordmarkSize,
+                                fontWeight: FontWeight.bold,
+                                color: _brandColor,
+                                height: 0.85,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ),
 
-                const SizedBox(height: 20),
+                    const SizedBox(height: 24),
 
-                // ── Tagline ──────────────────────────────────────────────
-                Opacity(
-                  opacity: _taglineFadeAnimation.value,
-                  child: Text(context.tr('onboarding_tagline'),
-                    style: TextStyle(
-                      fontFamily: 'TitanOne',
-                      fontSize: 15,
-                      color: Color(0xFF78BF32),
-                      letterSpacing: 0.5,
+                    // ── Shimmer accent line ──────────────────────────────────
+                    Opacity(
+                      opacity: _taglineFadeAnimation.value,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(2),
+                        child: SizedBox(
+                          width: size.width * 0.35,
+                          height: 3,
+                          child: Stack(
+                            children: [
+                              Container(
+                                  color: _brandColor.withValues(alpha: 0.25)),
+                              FractionallySizedBox(
+                                alignment: Alignment(
+                                    _shimmerAnimation.value.clamp(-1.0, 1.0),
+                                    0),
+                                widthFactor: 0.45,
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: [
+                                        _brandColor.withValues(alpha: 0.0),
+                                        _brandColor,
+                                        _brandColor.withValues(alpha: 0.0),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
+
+                    const SizedBox(height: 20),
+
+                    // ── Tagline ──────────────────────────────────────────────
+                    Opacity(
+                      opacity: _taglineFadeAnimation.value,
+                      child: Text(
+                        context.tr('onboarding_tagline'),
+                        style: TextStyle(
+                          fontFamily: 'TitanOne',
+                          fontSize: 15,
+                          color: Color(0xFF78BF32),
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             );
           },
         ),

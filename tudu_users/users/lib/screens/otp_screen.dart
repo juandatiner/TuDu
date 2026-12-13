@@ -7,6 +7,7 @@ import '../services/api.dart';
 import '../services/auth_api.dart';
 import '../services/session_service.dart';
 import 'verification_success_screen.dart';
+import '../widgets/centrado_desplazable.dart';
 
 class OtpScreen extends StatefulWidget {
   final String email;
@@ -220,8 +221,9 @@ class _OtpScreenState extends State<OtpScreen> {
     const margenPantalla = 24.0 * 2;
 
     final escala = MediaQuery.textScalerOf(context).scale(base) / base;
-    final disponible =
-        MediaQuery.sizeOf(context).width - margenPantalla - separacionMinima * 5;
+    final disponible = MediaQuery.sizeOf(context).width -
+        margenPantalla -
+        separacionMinima * 5;
     final tope = disponible / 6;
 
     return (base * escala).clamp(32.0, tope < 32.0 ? 32.0 : tope);
@@ -235,167 +237,164 @@ class _OtpScreenState extends State<OtpScreen> {
       body: Container(
         color: const Color(0xFFF4F2F2),
         child: SafeArea(
-          child: Padding(
+          child: CentradoDesplazable(
             padding: const EdgeInsets.all(24.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // Logo
-                Column(
-                  children: [
-                    Text(
-                      'Tu',
-                      style: TextStyle(
-                        fontFamily: 'TitanOne',
-                        fontSize: 60,
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xFF78BF32),
-                        height: 0.8,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      'Du',
-                      style: TextStyle(
-                        fontFamily: 'TitanOne',
-                        fontSize: 60,
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xFF78BF32),
-                        height: 0.8,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 40),
-
-                // Título
-                Text(
-                  context.tr('otp_title'),
-                  style: const TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 16),
-
-                // Descripción
-                Text(
-                  '${context.tr('otp_subtitle')}\n${widget.email}',
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: Colors.black.withValues(alpha: 0.7),
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 40),
-
-                // Campos OTP
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: List.generate(6, (index) {
-                    return SizedBox(
-                      width: anchoRecuadro,
-                      height: anchoRecuadro * 55 / 45,
-                      child: Focus(
-                        onFocusChange: (_) => setState(() {}),
-                        child: TextField(
-                          controller: _controllers[index],
-                          focusNode: _focusNodes[index],
-                          textAlign: TextAlign.center,
-                          keyboardType: TextInputType.number,
-                          maxLength: 1,
-                          decoration: InputDecoration(
-                            counterText: '',
-                            filled: true,
-                            fillColor: Colors.white,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide(
-                                  color: _colorBorde(index), width: 2),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide(
-                                  color: _colorBorde(index), width: 2),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide(
-                                  color: _colorBorde(index), width: 2),
-                            ),
-                          ),
-                          onChanged: (value) => _onOtpChanged(index, value),
-                        ),
-                      ),
-                    );
-                  }),
-                ),
-                const SizedBox(height: 40),
-
-                // Botón Verificar
-                ElevatedButton(
-                  onPressed: _isLoading ? null : _verifyOtp,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF78BF32),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(
-                        vertical: 16, horizontal: 48),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    elevation: 4,
-                  ),
-                  child: _isLoading
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor:
-                                AlwaysStoppedAnimation<Color>(Colors.white),
-                          ),
-                        )
-                      : Text(
-                          context.tr('verify'),
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                ),
-                const SizedBox(height: 24),
-
-                // Reenviar código
-                TextButton(
-                  onPressed: _canResend ? _resendOtp : null,
-                  child: Text(
-                    _canResend
-                        ? context.tr('otp_resend')
-                        : '${context.tr('otp_resend_in')} ${_resendTimer}s',
+            children: [
+              // Logo
+              Column(
+                children: [
+                  Text(
+                    'Tu',
                     style: TextStyle(
-                      color: _canResend ? const Color(0xFF78BF32) : Colors.grey,
-                      fontSize: 16,
+                      fontFamily: 'TitanOne',
+                      fontSize: 60,
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFF78BF32),
+                      height: 0.8,
                     ),
+                    textAlign: TextAlign.center,
                   ),
-                ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Du',
+                    style: TextStyle(
+                      fontFamily: 'TitanOne',
+                      fontSize: 60,
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFF78BF32),
+                      height: 0.8,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 40),
 
-                // Cambiar email
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: Text(
-                    context.tr('otp_change_email'),
-                    style: const TextStyle(
-                      color: Colors.black54,
-                      fontSize: 14,
+              // Título
+              Text(
+                context.tr('otp_title'),
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+
+              // Descripción
+              Text(
+                '${context.tr('otp_subtitle')}\n${widget.email}',
+                style: TextStyle(
+                  fontSize: 16,
+                  color: Colors.black.withValues(alpha: 0.7),
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 40),
+
+              // Campos OTP
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: List.generate(6, (index) {
+                  return SizedBox(
+                    width: anchoRecuadro,
+                    height: anchoRecuadro * 55 / 45,
+                    child: Focus(
+                      onFocusChange: (_) => setState(() {}),
+                      child: TextField(
+                        controller: _controllers[index],
+                        focusNode: _focusNodes[index],
+                        textAlign: TextAlign.center,
+                        keyboardType: TextInputType.number,
+                        maxLength: 1,
+                        decoration: InputDecoration(
+                          counterText: '',
+                          filled: true,
+                          fillColor: Colors.white,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide:
+                                BorderSide(color: _colorBorde(index), width: 2),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide:
+                                BorderSide(color: _colorBorde(index), width: 2),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide:
+                                BorderSide(color: _colorBorde(index), width: 2),
+                          ),
+                        ),
+                        onChanged: (value) => _onOtpChanged(index, value),
+                      ),
                     ),
+                  );
+                }),
+              ),
+              const SizedBox(height: 40),
+
+              // Botón Verificar
+              ElevatedButton(
+                onPressed: _isLoading ? null : _verifyOtp,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF78BF32),
+                  foregroundColor: Colors.white,
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 16, horizontal: 48),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  elevation: 4,
+                ),
+                child: _isLoading
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor:
+                              AlwaysStoppedAnimation<Color>(Colors.white),
+                        ),
+                      )
+                    : Text(
+                        context.tr('verify'),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+              ),
+              const SizedBox(height: 24),
+
+              // Reenviar código
+              TextButton(
+                onPressed: _canResend ? _resendOtp : null,
+                child: Text(
+                  _canResend
+                      ? context.tr('otp_resend')
+                      : '${context.tr('otp_resend_in')} ${_resendTimer}s',
+                  style: TextStyle(
+                    color: _canResend ? const Color(0xFF78BF32) : Colors.grey,
+                    fontSize: 16,
                   ),
                 ),
-              ],
-            ),
+              ),
+
+              // Cambiar email
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(
+                  context.tr('otp_change_email'),
+                  style: const TextStyle(
+                    color: Colors.black54,
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

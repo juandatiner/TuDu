@@ -108,8 +108,6 @@ class _SearchScreenState extends State<SearchScreen> {
     }
   }
 
-
-
   Future<void> _saveSearchQuery(String query) async {
     try {
       print('Saving search query: $query for user: ${widget.userEmail}');
@@ -470,7 +468,8 @@ class _SearchScreenState extends State<SearchScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Sugerencias: categorías al azar que sí tienen servicios
-              Text('Sugerencias',
+              Text(
+                'Sugerencias',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -485,7 +484,8 @@ class _SearchScreenState extends State<SearchScreen> {
                         child: Text(
                           'Todavía no hay categorías con servicios',
                           style: TextStyle(
-                              fontSize: 12, color: themeProvider.secondaryTextColor),
+                              fontSize: 12,
+                              color: themeProvider.secondaryTextColor),
                         ),
                       )
                     : ListView.builder(
@@ -502,9 +502,11 @@ class _SearchScreenState extends State<SearchScreen> {
                                 vertical: 8,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF78BF32).withValues(alpha: 0.1),
+                                color: const Color(0xFF78BF32)
+                                    .withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(20),
-                                border: Border.all(color: const Color(0xFF78BF32)),
+                                border:
+                                    Border.all(color: const Color(0xFF78BF32)),
                               ),
                               child: Center(
                                 child: Text(
@@ -549,14 +551,16 @@ class _SearchScreenState extends State<SearchScreen> {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    Text(
+                    Flexible(
+                        child: Text(
                       'Últimos servicios',
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                         color: themeProvider.textColor,
                       ),
-                    ),
+                    )),
                   ],
                 ),
               ),
@@ -567,7 +571,8 @@ class _SearchScreenState extends State<SearchScreen> {
                       child: Text(
                         'Todavía no hay servicios creados',
                         style: TextStyle(
-                            fontSize: 12, color: themeProvider.secondaryTextColor),
+                            fontSize: 12,
+                            color: themeProvider.secondaryTextColor),
                       ),
                     )
                   : SizedBox(
@@ -654,14 +659,16 @@ class _SearchScreenState extends State<SearchScreen> {
                         ),
                       ),
                       const SizedBox(width: 12),
-                      Text(
+                      Flexible(
+                          child: Text(
                         'Búsquedas Recientes',
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                           color: themeProvider.textColor,
                         ),
-                      ),
+                      )),
                     ],
                   ),
                 ),

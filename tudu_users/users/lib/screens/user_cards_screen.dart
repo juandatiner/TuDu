@@ -153,13 +153,18 @@ class _MyCardsScreenState extends State<MyCardsScreen>
           obscureText: true,
           keyboardType: TextInputType.number,
           maxLength: 4,
-          decoration: InputDecoration(labelText: 'CVV', helperText: ctx.tr('card_cvv_not_saved')),
+          decoration: InputDecoration(
+              labelText: 'CVV', helperText: ctx.tr('card_cvv_not_saved')),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(ctx.tr('cancel'))),
           TextButton(
-            onPressed: () => Navigator.pop(ctx, c.text.length >= 3 ? c.text : null),
-            child: Text(ctx.tr('save'), style: const TextStyle(color: Color(0xFF78BF32))),
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(ctx.tr('cancel'))),
+          TextButton(
+            onPressed: () =>
+                Navigator.pop(ctx, c.text.length >= 3 ? c.text : null),
+            child: Text(ctx.tr('save'),
+                style: const TextStyle(color: Color(0xFF78BF32))),
           ),
         ],
       ),
@@ -173,7 +178,13 @@ class _MyCardsScreenState extends State<MyCardsScreen>
       // para crear el token y no se guarda en ningún lado.
       final cvv = await _pedirCvv();
       if (cvv == null) return;
-      final tipoDoc = {'C.C': 'CC', 'C.E': 'CE', 'NIT': 'NIT', 'PAS': 'PAS'}[card.documentType] ?? 'CC';
+      final tipoDoc = {
+            'C.C': 'CC',
+            'C.E': 'CE',
+            'NIT': 'NIT',
+            'PAS': 'PAS'
+          }[card.documentType] ??
+          'CC';
       await PagosApi.guardarTarjeta(
         numero: card.cardNumber,
         vencimiento: card.expiryDate,
@@ -185,8 +196,11 @@ class _MyCardsScreenState extends State<MyCardsScreen>
       if (card.isDefault) {
         final lista = await TarjetaService.listar(widget.userEmail);
         final ultimos4 = card.cardNumber.replaceAll(RegExp(r'\D'), '');
-        final nueva = lista.where((t) => (t['card_number'] as String).endsWith(ultimos4.substring(ultimos4.length - 4)));
-        if (nueva.isNotEmpty) await TarjetaService.marcarPredeterminada(nueva.first['id']);
+        final nueva = lista.where((t) => (t['card_number'] as String)
+            .endsWith(ultimos4.substring(ultimos4.length - 4)));
+        if (nueva.isNotEmpty) {
+          await TarjetaService.marcarPredeterminada(nueva.first['id']);
+        }
       }
 
       // Recargar las tarjetas desde la base de datos
@@ -526,7 +540,7 @@ class _MyCardsScreenState extends State<MyCardsScreen>
           GestureDetector(
             onTap: _showAddCardDialog,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
               decoration: BoxDecoration(
                 color: const Color(0xFF78BF32),
                 borderRadius: BorderRadius.circular(30),
@@ -548,12 +562,15 @@ class _MyCardsScreenState extends State<MyCardsScreen>
                     color: Colors.white,
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    loc.t('add_card'),
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                  Flexible(
+                    child: Text(
+                      loc.t('add_card'),
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                 ],
@@ -1776,11 +1793,11 @@ class _AddCardDialogState extends State<_AddCardDialog> {
                       child: TextFormField(
                         controller: _expiryDateController,
                         onChanged: (_) => setState(() {
-                    if (_avisoGeneral != null &&
-                        (_formKey.currentState?.validate() ?? false)) {
-                      _avisoGeneral = null;
-                    }
-                  }),
+                          if (_avisoGeneral != null &&
+                              (_formKey.currentState?.validate() ?? false)) {
+                            _avisoGeneral = null;
+                          }
+                        }),
                         keyboardType: TextInputType.number,
                         inputFormatters: [
                           FilteringTextInputFormatter.digitsOnly,
@@ -1906,11 +1923,11 @@ class _AddCardDialogState extends State<_AddCardDialog> {
                       child: TextFormField(
                         controller: _documentController,
                         onChanged: (_) => setState(() {
-                    if (_avisoGeneral != null &&
-                        (_formKey.currentState?.validate() ?? false)) {
-                      _avisoGeneral = null;
-                    }
-                  }),
+                          if (_avisoGeneral != null &&
+                              (_formKey.currentState?.validate() ?? false)) {
+                            _avisoGeneral = null;
+                          }
+                        }),
                         keyboardType: TextInputType.number,
                         inputFormatters: [
                           FilteringTextInputFormatter.digitsOnly,

@@ -62,8 +62,10 @@ class _VerificationSuccessScreenState extends State<VerificationSuccessScreen> {
     }
     if (existe == null) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.tr('otp_connection_error'))));
-      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const LoginScreen()));
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.tr('otp_connection_error'))));
+      Navigator.pushReplacement(
+          context, MaterialPageRoute(builder: (_) => const LoginScreen()));
       return;
     }
 
@@ -95,96 +97,121 @@ class _VerificationSuccessScreenState extends State<VerificationSuccessScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Desplazable y sin encogerse con el teclado: viniendo del login el
+    // teclado puede seguir abierto, y con la tarjeta de "cuenta vinculada" o
+    // letra grande la columna fija no cabía (franja de desbordamiento).
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       body: Container(
         color: const Color(0xFFF4F2F2),
         child: SafeArea(
-          child: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Text(
-                  'Tu',
-                  style: TextStyle(
-                    fontFamily: 'TitanOne',
-                    fontSize: 80,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF78BF32),
-                    height: 0.8,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                const Text(
-                  'Du',
-                  style: TextStyle(
-                    fontFamily: 'TitanOne',
-                    fontSize: 80,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF78BF32),
-                    height: 0.8,
-                  ),
-                ),
-                const SizedBox(height: 40),
-                const Icon(
-                  Icons.check_circle,
-                  size: 100,
-                  color: Color(0xFF78BF32),
-                ),
-                const SizedBox(height: 20),
-                Text(context.tr('verification_success_title'),
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black87,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(context.tr('redirecting'),
-                  style: TextStyle(fontSize: 16, color: Colors.black54),
-                ),
-                if (widget.cuentaVinculada) ...[
-                  const SizedBox(height: 28),
-                  Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 32),
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.grey.withValues(alpha: 0.2),
-                          spreadRadius: 1,
-                          blurRadius: 3,
-                          offset: const Offset(0, 2),
+          child: LayoutBuilder(
+              builder: (context, caja) => SingleChildScrollView(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: caja.maxHeight),
+                      child: Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Text(
+                              'Tu',
+                              style: TextStyle(
+                                fontFamily: 'TitanOne',
+                                fontSize: 80,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF78BF32),
+                                height: 0.8,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            const Text(
+                              'Du',
+                              style: TextStyle(
+                                fontFamily: 'TitanOne',
+                                fontSize: 80,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF78BF32),
+                                height: 0.8,
+                              ),
+                            ),
+                            const SizedBox(height: 40),
+                            const Icon(
+                              Icons.check_circle,
+                              size: 100,
+                              color: Color(0xFF78BF32),
+                            ),
+                            const SizedBox(height: 20),
+                            Text(
+                              context.tr('verification_success_title'),
+                              style: TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.black87,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              context.tr('redirecting'),
+                              style: TextStyle(
+                                  fontSize: 16, color: Colors.black54),
+                            ),
+                            if (widget.cuentaVinculada) ...[
+                              const SizedBox(height: 28),
+                              Container(
+                                margin:
+                                    const EdgeInsets.symmetric(horizontal: 32),
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(16),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.grey.withValues(alpha: 0.2),
+                                      spreadRadius: 1,
+                                      blurRadius: 3,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                                child: Row(children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF78BF32)
+                                          .withValues(alpha: 0.12),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(Icons.link_rounded,
+                                        color: Color(0xFF78BF32), size: 22),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                              context.tr('google_linked_title'),
+                                              style: const TextStyle(
+                                                  fontSize: 15,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: Colors.black87)),
+                                          const SizedBox(height: 4),
+                                          Text(context.tr('google_linked_body'),
+                                              style: const TextStyle(
+                                                  fontSize: 13,
+                                                  color: Color(0xFF666666),
+                                                  height: 1.35)),
+                                        ]),
+                                  ),
+                                ]),
+                              ),
+                            ],
+                          ],
                         ),
-                      ],
+                      ),
                     ),
-                    child: Row(children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF78BF32).withValues(alpha: 0.12),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.link_rounded, color: Color(0xFF78BF32), size: 22),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(context.tr('google_linked_title'),
-                              style: const TextStyle(
-                                  fontSize: 15, fontWeight: FontWeight.bold, color: Colors.black87)),
-                          const SizedBox(height: 4),
-                          Text(context.tr('google_linked_body'),
-                              style: const TextStyle(fontSize: 13, color: Color(0xFF666666), height: 1.35)),
-                        ]),
-                      ),
-                    ]),
-                  ),
-                ],
-              ],
-            ),
-          ),
+                  )),
         ),
       ),
     );

@@ -7,6 +7,7 @@ import '../services/api.dart';
 import '../services/ally_api.dart';
 import '../services/session_service.dart';
 import 'verification_success_screen.dart';
+import '../widgets/centrado_desplazable.dart';
 
 class OtpScreen extends StatefulWidget {
   final String email;
@@ -80,9 +81,7 @@ class _OtpScreenState extends State<OtpScreen> {
   void _showSnack(String msg, {bool isError = true}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-          msg
-        ),
+        content: Text(msg),
         backgroundColor: isError ? AvisoColor.error : AvisoColor.exito,
       ),
     );
@@ -200,8 +199,9 @@ class _OtpScreenState extends State<OtpScreen> {
     const margenPantalla = 24.0 * 2;
 
     final escala = MediaQuery.textScalerOf(context).scale(base) / base;
-    final disponible =
-        MediaQuery.sizeOf(context).width - margenPantalla - separacionMinima * 5;
+    final disponible = MediaQuery.sizeOf(context).width -
+        margenPantalla -
+        separacionMinima * 5;
     final tope = disponible / 6;
 
     return (base * escala).clamp(32.0, tope < 32.0 ? 32.0 : tope);
@@ -215,10 +215,8 @@ class _OtpScreenState extends State<OtpScreen> {
       body: Container(
         color: const Color(0xFFF4F2F2),
         child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+          child: CentradoDesplazable(
+              padding: const EdgeInsets.all(24.0),
               children: [
                 // Logo
                 Column(
@@ -374,9 +372,7 @@ class _OtpScreenState extends State<OtpScreen> {
                     style: TextStyle(color: Colors.black54, fontSize: 14),
                   ),
                 ),
-              ],
-            ),
-          ),
+              ]),
         ),
       ),
     );

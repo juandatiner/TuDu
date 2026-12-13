@@ -87,7 +87,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
         // Sync the shared avatar provider (enables live socket updates)
         if (mounted) {
-          Provider.of<UserAvatarProvider>(context, listen: false).syncFromNetwork(
+          Provider.of<UserAvatarProvider>(context, listen: false)
+              .syncFromNetwork(
             avatarImage: newImage,
             avatarColor: newColor,
             avatarIcon: newIcon,
@@ -385,245 +386,252 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
           SafeArea(
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 5),
-                // Sección del perfil: Nombre y Avatar
-                Row(
+            child: SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Nombre del usuario - a la izquierda
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.only(left: 16.0),
-                        child: Text(
-                          _userName,
-                          style: TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
-                            color: themeProvider.textColor,
-                          ),
-                        ),
-                      ),
-                    ),
-                    // Avatar - más a la derecha
-                    Padding(
-                      padding: const EdgeInsets.only(right: 16.0),
-                      child: Container(
-                        width: 80,
-                        height: 80,
-                        decoration: BoxDecoration(
-                          color: (liveAvatarImage != null &&
-                                  liveAvatarImage.isNotEmpty)
-                              ? Colors.transparent
-                              : _parseColor(liveAvatarColor),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: themeProvider.isDarkMode
-                                ? themeProvider.cardBgColor
-                                : Colors.white,
-                            width: 3,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: themeProvider.shadowColor,
-                              spreadRadius: 2,
-                              blurRadius: 5,
-                              offset: const Offset(0, 3),
+                    const SizedBox(height: 5),
+                    // Sección del perfil: Nombre y Avatar
+                    Row(
+                      children: [
+                        // Nombre del usuario - a la izquierda
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(left: 16.0),
+                            child: Text(
+                              _userName,
+                              style: TextStyle(
+                                fontSize: 28,
+                                fontWeight: FontWeight.bold,
+                                color: themeProvider.textColor,
+                              ),
                             ),
-                          ],
+                          ),
                         ),
-                        child: (liveAvatarImage != null &&
-                                liveAvatarImage.isNotEmpty)
-                            ? ClipOval(
-                                child: liveAvatarImage.startsWith('data:image')
-                                    ? Image.memory(
-                                        base64Decode(
-                                            liveAvatarImage.split(',')[1]),
-                                        fit: BoxFit.cover,
-                                        gaplessPlayback: true,
-                                        frameBuilder: (context, child, frame,
-                                            wasSynchronouslyLoaded) =>
-                                            child,
-                                        errorBuilder:
-                                            (context, error, stackTrace) =>
-                                                Container(
-                                                  color: _parseColor(
-                                                      liveAvatarColor),
-                                                  child: _getIconWidget(),
-                                                ),
-                                      )
-                                    : CachedNetworkImage(
-                                        imageUrl: liveAvatarImage,
-                                        fit: BoxFit.cover,
-                                        fadeInDuration:
-                                            const Duration(milliseconds: 200),
-                                        errorWidget: (context, url, error) =>
-                                            Container(
-                                              color: _parseColor(
-                                                  liveAvatarColor),
+                        // Avatar - más a la derecha
+                        Padding(
+                          padding: const EdgeInsets.only(right: 16.0),
+                          child: Container(
+                            width: 80,
+                            height: 80,
+                            decoration: BoxDecoration(
+                              color: (liveAvatarImage != null &&
+                                      liveAvatarImage.isNotEmpty)
+                                  ? Colors.transparent
+                                  : _parseColor(liveAvatarColor),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: themeProvider.isDarkMode
+                                    ? themeProvider.cardBgColor
+                                    : Colors.white,
+                                width: 3,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: themeProvider.shadowColor,
+                                  spreadRadius: 2,
+                                  blurRadius: 5,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ],
+                            ),
+                            child: (liveAvatarImage != null &&
+                                    liveAvatarImage.isNotEmpty)
+                                ? ClipOval(
+                                    child: liveAvatarImage
+                                            .startsWith('data:image')
+                                        ? Image.memory(
+                                            base64Decode(
+                                                liveAvatarImage.split(',')[1]),
+                                            fit: BoxFit.cover,
+                                            gaplessPlayback: true,
+                                            frameBuilder: (context,
+                                                    child,
+                                                    frame,
+                                                    wasSynchronouslyLoaded) =>
+                                                child,
+                                            errorBuilder:
+                                                (context, error, stackTrace) =>
+                                                    Container(
+                                              color:
+                                                  _parseColor(liveAvatarColor),
                                               child: _getIconWidget(),
                                             ),
-                                      ),
-                              )
-                            : _getIconWidget(),
+                                          )
+                                        : CachedNetworkImage(
+                                            imageUrl: liveAvatarImage,
+                                            fit: BoxFit.cover,
+                                            fadeInDuration: const Duration(
+                                                milliseconds: 200),
+                                            errorWidget:
+                                                (context, url, error) =>
+                                                    Container(
+                                              color:
+                                                  _parseColor(liveAvatarColor),
+                                              child: _getIconWidget(),
+                                            ),
+                                          ),
+                                  )
+                                : _getIconWidget(),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 15),
+                    // Tres botones horizontales
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        _buildActionButton(
+                          context: context,
+                          icon: Icons.support_agent,
+                          label: loc.translate('support'),
+                          onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (_) => const SupportScreen())),
+                        ),
+                        _buildActionButton(
+                          context: context,
+                          icon: Icons.badge_outlined,
+                          label: loc.translate('my_data'),
+                          onTap: () async {
+                            final result = await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    MyDataScreen(userEmail: widget.userEmail),
+                              ),
+                            );
+                            // Si hubo cambios, recargar el perfil
+                            if (result == true) {
+                              _loadUserProfile();
+                            }
+                          },
+                        ),
+                        _buildActionButton(
+                          context: context,
+                          icon: Icons.credit_card,
+                          label: loc.translate('my_cards'),
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    MyCardsScreen(userEmail: widget.userEmail),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    // Sección Ajustes
+                    Text(
+                      loc.translate('settings'),
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: themeProvider.textColor,
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 15),
-                // Tres botones horizontales
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    _buildActionButton(
+                    const SizedBox(height: 16),
+                    _buildSettingsItem(
                       context: context,
-                      icon: Icons.support_agent,
-                      label: loc.translate('support'),
-                      onTap: () => Navigator.push(context,
-                          MaterialPageRoute(builder: (_) => const SupportScreen())),
-                    ),
-                    _buildActionButton(
-                      context: context,
-                      icon: Icons.badge_outlined,
-                      label: loc.translate('my_data'),
-                      onTap: () async {
-                        final result = await Navigator.push(
+                      icon: Icons.location_on_outlined,
+                      title: loc.translate('my_addresses'),
+                      onTap: () {
+                        Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) =>
-                                MyDataScreen(userEmail: widget.userEmail),
+                            builder: (context) => UserAddressesScreen(
+                                userEmail: widget.userEmail),
                           ),
                         );
-                        // Si hubo cambios, recargar el perfil
-                        if (result == true) {
-                          _loadUserProfile();
-                        }
                       },
                     ),
-                    _buildActionButton(
+
+                    _buildSettingsItem(
                       context: context,
-                      icon: Icons.credit_card,
-                      label: loc.translate('my_cards'),
+                      icon: Icons.light_mode,
+                      title: loc.translate('appearance'),
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const AppearanceScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                    _buildSettingsItem(
+                      context: context,
+                      icon: Icons.language,
+                      title: loc.translate('language'),
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const LanguageScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 30),
+                    // Sección Otros
+                    Text(
+                      loc.translate('other'),
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: themeProvider.textColor,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    _buildSettingsItem(
+                      context: context,
+                      icon: Icons.security_outlined,
+                      title: loc.translate('data_protection'),
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const DataProtectionScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                    _buildSettingsItem(
+                      context: context,
+                      icon: Icons.description_outlined,
+                      title: loc.translate('terms_and_conditions'),
                       onTap: () {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
                             builder: (context) =>
-                                MyCardsScreen(userEmail: widget.userEmail),
+                                const TermsAndConditionsScreen(),
                           ),
                         );
                       },
                     ),
+                    _buildSettingsItem(
+                      context: context,
+                      icon: Icons.logout,
+                      title: loc.translate('logout'),
+                      isDestructive: true,
+                      onTap: () {
+                        _showLogoutDialog();
+                      },
+                    ),
+                    const SizedBox(height: 20),
                   ],
                 ),
-                const SizedBox(height: 20),
-                // Sección Ajustes
-                Text(
-                  loc.translate('settings'),
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: themeProvider.textColor,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                _buildSettingsItem(
-                  context: context,
-                  icon: Icons.location_on_outlined,
-                  title: loc.translate('my_addresses'),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) =>
-                            UserAddressesScreen(userEmail: widget.userEmail),
-                      ),
-                    );
-                  },
-                ),
-
-                _buildSettingsItem(
-                  context: context,
-                  icon: Icons.light_mode,
-                  title: loc.translate('appearance'),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const AppearanceScreen(),
-                      ),
-                    );
-                  },
-                ),
-                _buildSettingsItem(
-                  context: context,
-                  icon: Icons.language,
-                  title: loc.translate('language'),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const LanguageScreen(),
-                      ),
-                    );
-                  },
-                ),
-                const SizedBox(height: 30),
-                // Sección Otros
-                Text(
-                  loc.translate('other'),
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: themeProvider.textColor,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                _buildSettingsItem(
-                  context: context,
-                  icon: Icons.security_outlined,
-                  title: loc.translate('data_protection'),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const DataProtectionScreen(),
-                      ),
-                    );
-                  },
-                ),
-                _buildSettingsItem(
-                  context: context,
-                  icon: Icons.description_outlined,
-                  title: loc.translate('terms_and_conditions'),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const TermsAndConditionsScreen(),
-                      ),
-                    );
-                  },
-                ),
-                _buildSettingsItem(
-                  context: context,
-                  icon: Icons.logout,
-                  title: loc.translate('logout'),
-                  isDestructive: true,
-                  onTap: () {
-                    _showLogoutDialog();
-                  },
-                ),
-                const SizedBox(height: 20),
-              ],
+              ),
             ),
           ),
-        ),
-        ),
         ],
       ),
       bottomNavigationBar: Consumer<ThemeProvider>(
@@ -633,31 +641,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
               padding: MediaQuery.of(context).padding.copyWith(bottom: 6),
             ),
             child: BottomNavigationBar(
-            items: <BottomNavigationBarItem>[
-              BottomNavigationBarItem(
-                icon: const Icon(Icons.home),
-                label: loc.translate('home'),
-              ),
-              BottomNavigationBarItem(
-                icon: const Icon(Icons.message),
-                label: loc.translate('messages'),
-              ),
-              BottomNavigationBarItem(
-                icon: const Icon(Icons.work),
-                label: loc.translate('services'),
-              ),
-              BottomNavigationBarItem(
-                icon: const Icon(Icons.person),
-                label: loc.translate('profile'),
-              ),
-            ],
-            currentIndex: _selectedIndex,
-            selectedItemColor: ThemeProvider.primaryColor,
-            unselectedItemColor: Colors.grey,
-            onTap: _onItemTapped,
-            type: BottomNavigationBarType.fixed,
-            backgroundColor: themeProvider.cardBgColor,
-            elevation: 10,
+              items: <BottomNavigationBarItem>[
+                BottomNavigationBarItem(
+                  icon: const Icon(Icons.home),
+                  label: loc.translate('home'),
+                ),
+                BottomNavigationBarItem(
+                  icon: const Icon(Icons.message),
+                  label: loc.translate('messages'),
+                ),
+                BottomNavigationBarItem(
+                  icon: const Icon(Icons.work),
+                  label: loc.translate('services'),
+                ),
+                BottomNavigationBarItem(
+                  icon: const Icon(Icons.person),
+                  label: loc.translate('profile'),
+                ),
+              ],
+              currentIndex: _selectedIndex,
+              selectedItemColor: ThemeProvider.primaryColor,
+              unselectedItemColor: Colors.grey,
+              onTap: _onItemTapped,
+              type: BottomNavigationBarType.fixed,
+              backgroundColor: themeProvider.cardBgColor,
+              elevation: 10,
             ),
           );
         },
@@ -673,41 +681,48 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }) {
     final themeProvider = Provider.of<ThemeProvider>(context);
 
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 100,
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        decoration: BoxDecoration(
-          color: themeProvider.cardBgColor,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [
-            BoxShadow(
-              color: themeProvider.shadowColor,
-              spreadRadius: 1,
-              blurRadius: 3,
-              offset: const Offset(0, 2),
+    // Se reparten el ancho: con tres de 100 fijos no cabían en un iPhone SE.
+    return Flexible(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 100),
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            width: double.infinity,
+            margin: const EdgeInsets.symmetric(horizontal: 4),
+            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 4),
+            decoration: BoxDecoration(
+              color: themeProvider.cardBgColor,
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: themeProvider.shadowColor,
+                  spreadRadius: 1,
+                  blurRadius: 3,
+                  offset: const Offset(0, 2),
+                ),
+              ],
             ),
-          ],
-        ),
-        child: Column(
-          children: [
-            Icon(
-              icon,
-              size: 32,
-              color: const Color(0xFF78BF32),
+            child: Column(
+              children: [
+                Icon(
+                  icon,
+                  size: 32,
+                  color: const Color(0xFF78BF32),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: themeProvider.textColor,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: themeProvider.textColor,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ],
+          ),
         ),
       ),
     );

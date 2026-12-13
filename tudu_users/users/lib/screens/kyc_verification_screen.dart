@@ -20,7 +20,8 @@ class KycVerificationScreen extends StatefulWidget {
   /// las mismas fotos.
   final String? motivoRechazo;
 
-  const KycVerificationScreen({super.key, required this.email, this.motivoRechazo});
+  const KycVerificationScreen(
+      {super.key, required this.email, this.motivoRechazo});
 
   @override
   State<KycVerificationScreen> createState() => _KycVerificationScreenState();
@@ -78,7 +79,8 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
   }
 
   void _mostrarSoporte() {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportChatScreen()));
+    Navigator.push(
+        context, MaterialPageRoute(builder: (_) => const SupportChatScreen()));
   }
 
   bool get _canContinue =>
@@ -108,7 +110,8 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
     try {
       // Convertir imágenes a base64 para enviarlas al backend
       final cedulaFrenteB64 = base64Encode(await _cedulaFrente!.readAsBytes());
-      final cedulaReversoB64 = base64Encode(await _cedulaReverso!.readAsBytes());
+      final cedulaReversoB64 =
+          base64Encode(await _cedulaReverso!.readAsBytes());
       final selfieB64 = base64Encode(await _selfie!.readAsBytes());
 
       await KycUsuarioApi.enviar(
@@ -215,190 +218,200 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-              // Rechazo anterior: va arriba de todo, antes del título, porque
-              // es la razón por la que el aliado está viendo esta pantalla otra vez.
-              if ((widget.motivoRechazo ?? '').isNotEmpty) ...[
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Colors.red.withValues(alpha: 0.06),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const Icon(Icons.error_outline, size: 18, color: Colors.red),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(context.tr('kyc_rejected_title'),
-                                style: const TextStyle(
+                    // Rechazo anterior: va arriba de todo, antes del título, porque
+                    // es la razón por la que el aliado está viendo esta pantalla otra vez.
+                    if ((widget.motivoRechazo ?? '').isNotEmpty) ...[
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: Colors.red.withValues(alpha: 0.06),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                              color: Colors.red.withValues(alpha: 0.3)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(Icons.error_outline,
+                                    size: 18, color: Colors.red),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(context.tr('kyc_rejected_title'),
+                                      style: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.red)),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(widget.motivoRechazo!,
+                                style: TextStyle(
                                     fontSize: 13,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.red)),
+                                    color: Colors.black.withValues(alpha: 0.75),
+                                    height: 1.4)),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                    // Título
+                    Text(
+                      context.tr('identity_verification'),
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      context.tr('kyc_intro'),
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Colors.black.withValues(alpha: 0.55),
+                        height: 1.5,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.orange.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                            color: Colors.orange.withValues(alpha: 0.3)),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(Icons.warning_amber_rounded,
+                              color: Colors.orange.shade900, size: 18),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              context.tr('kyc_disclaimer'),
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: Colors.orange.shade900,
+                                height: 1.4,
+                              ),
+                            ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
-                      Text(widget.motivoRechazo!,
-                          style: TextStyle(
-                              fontSize: 13,
-                              color: Colors.black.withValues(alpha: 0.75),
-                              height: 1.4)),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-              ],
-              // Título
-              Text(context.tr('identity_verification'),
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black87,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                context.tr('kyc_intro'),
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.black.withValues(alpha: 0.55),
-                  height: 1.5,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.orange.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: Colors.orange.withValues(alpha: 0.3)),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(Icons.warning_amber_rounded,
-                        color: Colors.orange.shade900, size: 18),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        context.tr('kyc_disclaimer'),
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          color: Colors.orange.shade900,
-                          height: 1.4,
-                        ),
+                    ),
+                    const SizedBox(height: 20),
+
+                    // Tarjeta cédula frente
+                    _buildDocumentCard(
+                      title: context.tr('id_front'),
+                      subtitle: context.tr('id_front_hint'),
+                      icon: Icons.credit_card,
+                      file: _cedulaFrente,
+                      falta: _faltaFrente,
+                      onTap: () => tomarFoto(
+                        etiqueta: 'CEDULA FRENTE',
+                        onListo: (f) {
+                          _cedulaFrente = f;
+                          _faltaFrente = false;
+                          _revisarAviso();
+                        },
                       ),
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
+                    const SizedBox(height: 16),
 
-              // Tarjeta cédula frente
-              _buildDocumentCard(
-                title: context.tr('id_front'),
-                subtitle: context.tr('id_front_hint'),
-                icon: Icons.credit_card,
-                file: _cedulaFrente,
-                falta: _faltaFrente,
-                onTap: () => tomarFoto(
-                  etiqueta: 'CEDULA FRENTE',
-                  onListo: (f) {
-                    _cedulaFrente = f;
-                    _faltaFrente = false;
-                    _revisarAviso();
-                  },
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Tarjeta cédula reverso
-              _buildDocumentCard(
-                title: context.tr('id_back'),
-                subtitle: context.tr('id_back_hint'),
-                icon: Icons.credit_card_outlined,
-                file: _cedulaReverso,
-                falta: _faltaReverso,
-                onTap: () => tomarFoto(
-                  etiqueta: 'CEDULA REVERSO',
-                  onListo: (f) {
-                    _cedulaReverso = f;
-                    _faltaReverso = false;
-                    _revisarAviso();
-                  },
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Selfie – solo cámara
-              _buildSelfieCard(),
-              const SizedBox(height: 12),
-
-              // Aviso seguridad
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: _brandColor.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: _brandColor.withValues(alpha: 0.25)),
-                ),
-                child: Row(
-                  children: [
-                    Icon(Icons.shield_outlined, color: _brandColor, size: 20),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        context.tr('documents_safe'),
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.black.withValues(alpha: 0.65),
-                          height: 1.4,
-                        ),
+                    // Tarjeta cédula reverso
+                    _buildDocumentCard(
+                      title: context.tr('id_back'),
+                      subtitle: context.tr('id_back_hint'),
+                      icon: Icons.credit_card_outlined,
+                      file: _cedulaReverso,
+                      falta: _faltaReverso,
+                      onTap: () => tomarFoto(
+                        etiqueta: 'CEDULA REVERSO',
+                        onListo: (f) {
+                          _cedulaReverso = f;
+                          _faltaReverso = false;
+                          _revisarAviso();
+                        },
                       ),
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
+                    const SizedBox(height: 16),
 
-              Validacion.aviso(context, _avisoGeneral),
+                    // Selfie – solo cámara
+                    _buildSelfieCard(),
+                    const SizedBox(height: 12),
 
-              // Botón continuar
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _isUploading ? null : _continuar,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _brandColor,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    elevation: 4,
-                    disabledBackgroundColor: _brandColor.withValues(alpha: 0.5),
-                  ),
-                  child: _isUploading
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    // Aviso seguridad
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: _brandColor.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                            color: _brandColor.withValues(alpha: 0.25)),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.shield_outlined,
+                              color: _brandColor, size: 20),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              context.tr('documents_safe'),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.black.withValues(alpha: 0.65),
+                                height: 1.4,
+                              ),
+                            ),
                           ),
-                        )
-                      : Text(context.tr('continue_button'),
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+
+                    Validacion.aviso(context, _avisoGeneral),
+
+                    // Botón continuar
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: _isUploading ? null : _continuar,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _brandColor,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          elevation: 4,
+                          disabledBackgroundColor:
+                              _brandColor.withValues(alpha: 0.5),
                         ),
-                ),
-              ),
-              const SizedBox(height: 24),
+                        child: _isUploading
+                            ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                      Colors.white),
+                                ),
+                              )
+                            : Text(
+                                context.tr('continue_button'),
+                                style: TextStyle(
+                                    fontSize: 16, fontWeight: FontWeight.bold),
+                              ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
                   ],
                 ),
               ),
@@ -446,7 +459,8 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
           children: [
             if (hasFile)
               ClipRRect(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(15)),
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(15)),
                 child: Image.file(
                   file,
                   height: 130,
@@ -459,13 +473,15 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
                 height: 130,
                 decoration: BoxDecoration(
                   color: const Color(0xFFF0F0F0),
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(15)),
+                  borderRadius:
+                      const BorderRadius.vertical(top: Radius.circular(15)),
                 ),
                 child: Center(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(icon, size: 44, color: Colors.black.withValues(alpha: 0.2)),
+                      Icon(icon,
+                          size: 44, color: Colors.black.withValues(alpha: 0.2)),
                       const SizedBox(height: 8),
                       Text(
                         context.tr('tap_to_add'),
@@ -484,7 +500,9 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
                 children: [
                   Icon(
                     hasFile ? Icons.check_circle : icon,
-                    color: hasFile ? _brandColor : Colors.black.withValues(alpha: 0.35),
+                    color: hasFile
+                        ? _brandColor
+                        : Colors.black.withValues(alpha: 0.35),
                     size: 20,
                   ),
                   const SizedBox(width: 10),
@@ -579,7 +597,9 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
                   shape: BoxShape.circle,
                   color: const Color(0xFFF0F0F0),
                   border: Border.all(
-                    color: hasFile ? _brandColor : Colors.black.withValues(alpha: 0.15),
+                    color: hasFile
+                        ? _brandColor
+                        : Colors.black.withValues(alpha: 0.15),
                     width: 2,
                   ),
                   image: hasFile
@@ -620,7 +640,9 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      hasFile ? context.tr('selfie_taken') : context.tr('selfie_hint'),
+                      hasFile
+                          ? context.tr('selfie_taken')
+                          : context.tr('selfie_hint'),
                       style: TextStyle(
                         fontSize: 12,
                         color: hasFile
@@ -632,7 +654,8 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
                     if (!hasFile) ...[
                       const SizedBox(height: 8),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
                           color: _brandColor.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(20),
@@ -640,16 +663,19 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.lock_outline, size: 12, color: _brandColor),
+                            Icon(Icons.lock_outline,
+                                size: 12, color: _brandColor),
                             const SizedBox(width: 4),
-                            Text(
+                            Flexible(
+                                child: Text(
                               context.tr('camera_only'),
                               style: TextStyle(
                                 fontSize: 11,
                                 color: _brandColor,
                                 fontWeight: FontWeight.w600,
                               ),
-                            ),
+                              overflow: TextOverflow.ellipsis,
+                            )),
                           ],
                         ),
                       ),
@@ -659,7 +685,9 @@ class _KycVerificationScreenState extends State<KycVerificationScreen>
               ),
               Icon(
                 hasFile ? Icons.check_circle : Icons.camera_alt_outlined,
-                color: hasFile ? _brandColor : Colors.black.withValues(alpha: 0.35),
+                color: hasFile
+                    ? _brandColor
+                    : Colors.black.withValues(alpha: 0.35),
               ),
             ],
           ),

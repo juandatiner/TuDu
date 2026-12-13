@@ -27,13 +27,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
   // pestañas de Usuarios/Aliados nada más — Servicios no tiene este switch.
   int _seccionActiva = 0;
   int _pendingRequestsCount = 0; // solicitudes pendientes totales (leídas o no)
-  int _unreadRequestsCount = 0;   // solicitudes pendientes NO leídas
-  int _pendingKycCount = 0;       // verificaciones de identidad sin revisar
+  int _unreadRequestsCount = 0; // solicitudes pendientes NO leídas
+  int _pendingKycCount = 0; // verificaciones de identidad sin revisar
   int _pendingServiciosCount = 0; // categorías/servicios propuestos sin revisar
-  int _pendingPerfilesCount = 0;  // cambios de perfil de aliado sin revisar
+  int _pendingPerfilesCount = 0; // cambios de perfil de aliado sin revisar
   int _pendingKycUsuariosCount = 0; // verificaciones de identidad de clientes
-  late io.Socket _socket;         // users (3000): solicitudes de foto
-  late io.Socket _socketAliados;  // aliados (3002): cambios de perfil
+  late io.Socket _socket; // users (3000): solicitudes de foto
+  late io.Socket _socketAliados; // aliados (3002): cambios de perfil
 
   @override
   void initState() {
@@ -478,26 +478,37 @@ class _DashboardScreenState extends State<DashboardScreen> {
               padding: const EdgeInsets.all(16),
               child: Column(
                 children: [
-                  Container(
-                    width: 100,
-                    height: 100,
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Center(
-                      child: title == 'Cambio de Foto de Perfil'
-                          ? Image.asset(
-                              'assets/images/usuarios-de-perfil.png',
-                              width: 80,
-                              height: 80,
-                              fit: BoxFit.contain,
-                            )
-                          : Icon(
-                              icon,
-                              size: 50,
-                              color: color,
+// El cuadro del ícono se encoge si la tarjeta no alcanza (teléfono
+                  // pequeño o letra grande) en vez de desbordarla.
+                  Flexible(
+                    child: ConstrainedBox(
+                      constraints:
+                          const BoxConstraints(maxWidth: 100, maxHeight: 100),
+                      child: AspectRatio(
+                        aspectRatio: 1,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: color.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Center(
+                            child: FittedBox(
+                              child: title == 'Cambio de Foto de Perfil'
+                                  ? Image.asset(
+                                      'assets/images/usuarios-de-perfil.png',
+                                      width: 80,
+                                      height: 80,
+                                      fit: BoxFit.contain,
+                                    )
+                                  : Icon(
+                                      icon,
+                                      size: 50,
+                                      color: color,
+                                    ),
                             ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 12),

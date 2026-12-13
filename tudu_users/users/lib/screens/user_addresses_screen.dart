@@ -937,7 +937,8 @@ class _UserAddressesScreenState extends State<UserAddressesScreen> {
                             decoration: BoxDecoration(
                               color: _selectedDepartmentId != null
                                   ? themeProvider.cardBgColor
-                                  : themeProvider.cardBgColor.withValues(alpha: 0.5),
+                                  : themeProvider.cardBgColor
+                                      .withValues(alpha: 0.5),
                               borderRadius: BorderRadius.circular(12),
                               boxShadow: [
                                 BoxShadow(
@@ -1473,7 +1474,8 @@ class _UserAddressesScreenState extends State<UserAddressesScreen> {
                               child: Container(
                                 decoration: BoxDecoration(
                                   color: _selectedIcon == iconData['icon']
-                                      ? const Color(0xFF78BF32).withValues(alpha: 0.2)
+                                      ? const Color(0xFF78BF32)
+                                          .withValues(alpha: 0.2)
                                       : Colors.transparent,
                                   borderRadius: BorderRadius.circular(6),
                                   border: Border.all(
@@ -1843,7 +1845,8 @@ class _UserAddressesScreenState extends State<UserAddressesScreen> {
                             decoration: BoxDecoration(
                               color: _selectedDepartmentId != null
                                   ? themeProvider.cardBgColor
-                                  : themeProvider.cardBgColor.withValues(alpha: 0.5),
+                                  : themeProvider.cardBgColor
+                                      .withValues(alpha: 0.5),
                               borderRadius: BorderRadius.circular(12),
                               boxShadow: [
                                 BoxShadow(
@@ -2379,7 +2382,8 @@ class _UserAddressesScreenState extends State<UserAddressesScreen> {
                               child: Container(
                                 decoration: BoxDecoration(
                                   color: _selectedIcon == iconData['icon']
-                                      ? const Color(0xFF78BF32).withValues(alpha: 0.2)
+                                      ? const Color(0xFF78BF32)
+                                          .withValues(alpha: 0.2)
                                       : Colors.transparent,
                                   borderRadius: BorderRadius.circular(6),
                                   border: Border.all(
@@ -2954,7 +2958,7 @@ class _UserAddressesScreenState extends State<UserAddressesScreen> {
                           onTap: _showAddAddressDialog,
                           child: Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 32, vertical: 16),
+                                horizontal: 24, vertical: 16),
                             decoration: BoxDecoration(
                               color: const Color(0xFF78BF32),
                               borderRadius: BorderRadius.circular(30),
@@ -2976,14 +2980,16 @@ class _UserAddressesScreenState extends State<UserAddressesScreen> {
                                   color: Colors.white,
                                 ),
                                 const SizedBox(width: 8),
-                                Text(
+                                Flexible(
+                                    child: Text(
                                   loc.translate('add_address'),
                                   style: TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.bold,
                                     color: Colors.white,
                                   ),
-                                ),
+                                  overflow: TextOverflow.ellipsis,
+                                )),
                               ],
                             ),
                           ),

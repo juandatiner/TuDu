@@ -251,7 +251,11 @@ class _ServiceFixScreenState extends State<ServiceFixScreen> with CameraCaptureM
   /// Título de campo con la marca del admin al lado cuando ese campo es el que
   /// hay que corregir.
   Widget _etiqueta(String texto, String campo) {
-    return Row(
+    // Wrap: con letra grande la marca "Corregir esto" baja de línea en vez
+    // de salirse por la derecha.
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      runSpacing: 4,
       children: [
         Text(texto,
             style: const TextStyle(
