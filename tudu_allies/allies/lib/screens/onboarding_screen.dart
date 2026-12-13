@@ -25,8 +25,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   late Animation<double> _taglineFadeAnimation;
   late Animation<double> _shimmerAnimation;
 
-  static const Color _bgColor = Color(0xFFF4F2F2);
-  static const Color _brandColor = Color(0xFF78BF32);
+  static const Color _bgColor = kAzulAliado;
+  static const Color _brandColor = Colors.white;
 
   @override
   void initState() {
@@ -147,11 +147,11 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                     child: Container(
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        color: kAzulAliado.withValues(alpha: 0.12),
+                        color: Colors.white.withValues(alpha: 0.16),
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(Icons.engineering,
-                          size: 52, color: kAzulAliado),
+                          size: 52, color: Colors.white),
                     ),
                   ),
                 ),
@@ -189,15 +189,22 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                           ),
                         ),
                         const SizedBox(height: 12),
-                        Text(
-                          context.tr('allies'),
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontFamily: 'TitanOne',
-                            fontSize: subtitleSize,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.black45,
-                            height: 1.0,
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(40),
+                          ),
+                          child: Text(
+                            context.tr('allies').toUpperCase(),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontFamily: 'TitanOne',
+                              fontSize: subtitleSize * 0.7,
+                              color: kAzulAliado,
+                              letterSpacing: 2,
+                              height: 1.1,
+                            ),
                           ),
                         ),
                       ],
@@ -217,7 +224,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                       height: 3,
                       child: Stack(
                         children: [
-                          Container(color: kAzulAliado.withValues(alpha: 0.25)),
+                          Container(color: Colors.white.withValues(alpha: 0.25)),
                           FractionallySizedBox(
                             alignment: Alignment(
                                 _shimmerAnimation.value.clamp(-1.0, 1.0), 0),
@@ -226,9 +233,9 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
                                   colors: [
-                                    kAzulAliado.withValues(alpha: 0.0),
-                                    kAzulAliado,
-                                    kAzulAliado.withValues(alpha: 0.0),
+                                    Colors.white.withValues(alpha: 0.0),
+                                    Colors.white,
+                                    Colors.white.withValues(alpha: 0.0),
                                   ],
                                 ),
                               ),
@@ -249,7 +256,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                     style: TextStyle(
                       fontFamily: 'TitanOne',
                       fontSize: 14,
-                      color: kAzulAliado,
+                      color: Colors.white,
                       letterSpacing: 0.5,
                     ),
                   ),

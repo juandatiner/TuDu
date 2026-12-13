@@ -24,6 +24,10 @@ tell application "System Events" to tell process "DeviceHub"
 		perform action "AXRaise" of w
 		delay 0.4
 		try
+			click menu item "Show Sidebar" of menu 1 of menu bar item "View" of menu bar 1
+			delay 0.6
+		end try
+		try
 			select row (item i of rowsIdx) of outline 1 of scroll area 1 of group 1 of splitter group 1 of group 1 of splitter group 1 of group 1 of w
 			delay 1
 		end try

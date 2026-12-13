@@ -41,6 +41,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   String _tipoDoc = 'CC';
   final _documento = TextEditingController();
   Map<String, dynamic>? _efectivo; // referencia y comprobante de Efecty
+  final _cuponCtrl = TextEditingController();
+  Map<String, dynamic>? _cupon; // { code, discount } ya validado
+  bool _probandoCupon = false;
 
   static const _opcionesCuotas = [1, 2, 3, 6, 9, 12, 24, 36];
 
@@ -48,6 +51,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   void initState() {
     super.initState();
     _cargar();
+  }
+
+  @override
+  void dispose() {
+    _cuponCtrl.dispose();
+    _documento.dispose();
+    super.dispose();
   }
 
   Future<void> _cargar() async {
@@ -109,6 +119,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         tarjeta: t,
         cvv: cvv,
         cuotas: t['type'] == 'credit_card' ? _cuotas : 1,
+        cupon: _cupon?['code'] as String?,
       );
       if (mounted) setState(() => _resultado = r['status'] as String?);
     } on ApiException catch (e) {
@@ -119,6 +130,57 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     } finally {
       if (mounted) setState(() => _pagando = false);
     }
+  }
+
+  Future<void> _aplicarCupon() async {
+    final codigo = _cuponCtrl.text.trim().toUpperCase();
+    if (codigo.isEmpty) return;
+    FocusScope.of(context).unfocus();
+    setState(() => _probandoCupon = true);
+    try {
+      final c = await PagosApi.probarCupon(widget.servicioId, codigo);
+      if (mounted) setState(() => _cupon = c);
+    } on ApiException catch (e) {
+      _aviso(e.message, AvisoColor.alerta);
+    } finally {
+      if (mounted) setState(() => _probandoCupon = false);
+    }
+  }
+
+  Widget _campoCupon(ThemeProvider tema) {
+    if (_cupon != null) {
+      return ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.local_offer, color: ThemeProvider.primaryColor),
+        title: Text('${context.tr('coupon')} ${_cupon!['code']}', style: TextStyle(color: tema.textColor)),
+        trailing: TextButton(
+          onPressed: () => setState(() { _cupon = null; _cuponCtrl.clear(); }),
+          child: Text(context.tr('remove'), style: const TextStyle(color: ThemeProvider.primaryColor)),
+        ),
+      );
+    }
+    return Row(children: [
+      Expanded(
+        child: TextField(
+          controller: _cuponCtrl,
+          textCapitalization: TextCapitalization.characters,
+          decoration: InputDecoration(
+            labelText: context.tr('coupon_question'),
+            prefixIcon: const Icon(Icons.local_offer_outlined),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+            isDense: true,
+          ),
+          onSubmitted: (_) => _aplicarCupon(),
+        ),
+      ),
+      const SizedBox(width: 8),
+      TextButton(
+        onPressed: _probandoCupon ? null : _aplicarCupon,
+        child: _probandoCupon
+            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+            : Text(context.tr('apply'), style: const TextStyle(color: ThemeProvider.primaryColor)),
+      ),
+    ]);
   }
 
   Future<void> _elegirMetodo(String m) async {
@@ -147,6 +209,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         documento: _documento.text.trim(),
         bancoId: _banco,
         tipoPersona: _tipoPersona,
+        cupon: _cupon?['code'] as String?,
       );
       if (!mounted) return;
       if (_metodo == 'pse' && r['redirect_url'] != null) {
@@ -211,7 +274,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   Widget _formulario(ThemeProvider tema) {
     final r = _resumen!;
-    final total = (r['total'] as num).toInt();
+    final descuento = ((_cupon?['discount'] as num?) ?? 0).toInt();
+    final total = (r['total'] as num).toInt() - descuento;
     final credito = _elegida?['type'] == 'credit_card';
     return ListView(padding: const EdgeInsets.all(20), children: [
       Text(widget.titulo, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: tema.textColor)),
@@ -222,6 +286,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         child: Column(children: [
           _fila(context.tr('service'), (r['service_price'] as num).toInt(), tema),
           _fila(context.tr('service_fee'), (r['service_fee'] as num).toInt(), tema),
+          if (descuento > 0) _fila(context.tr('discount'), -descuento, tema),
           const Divider(),
           _fila(context.tr('total'), total, tema, total: true),
           Align(
@@ -230,6 +295,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           ),
         ]),
       ),
+      const SizedBox(height: 12),
+      _campoCupon(tema),
       const SizedBox(height: 20),
       Text(context.tr('pay_with'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: tema.textColor)),
       const SizedBox(height: 8),

@@ -1238,6 +1238,7 @@ app.put('/services-in-search/:id/status', requireOwnRow('services_in_search'), a
 require('./chat')(app, { supabase, io });
 // Pagos, cancelación, liberación y disputas (ver pagos.js).
 require('./pagos')(app, { supabase, io, requireOwnRow });
+require('./cupones')(app, { supabase, requireOwnRow });
 require('./resenas')(app, { supabase, requireOwnRow });
 require('./entregas')(app, { supabase, io });
 require('./soporte')(app, { supabase, io });

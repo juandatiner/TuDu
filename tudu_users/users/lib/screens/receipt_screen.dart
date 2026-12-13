@@ -52,6 +52,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
       if (r['operation'] != null) (context.tr('receipt_operation'), '${r['operation']}'),
       (context.tr('service'), formatoPesos(n('service_price').toInt())),
       (context.tr('service_fee'), formatoPesos(n('service_fee').toInt())),
+      if (n('discount') > 0) (context.tr('discount'), '- ${formatoPesos(n('discount').toInt())}'),
       (context.tr('total'), formatoPesos(n('total').toInt())),
       if (n('refund_amount') > 0) (context.tr('receipt_refunded'), formatoPesos(n('refund_amount').toInt())),
     ];

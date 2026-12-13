@@ -3,6 +3,7 @@ import '../config.dart';
 import 'kyc_review_screen.dart';
 import 'contact_violations_screen.dart';
 import 'money_screen.dart';
+import 'coupons_screen.dart';
 import 'directory_screen.dart';
 import 'support_admin_screen.dart';
 import 'profile_changes_review_screen.dart';
@@ -292,6 +293,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         Icons.support_agent,
                         Colors.teal,
                         const _SoportePage(),
+                        0,
+                      ),
+                      _buildDashboardCard(
+                        'Cupones',
+                        '',
+                        Icons.local_offer_outlined,
+                        Colors.deepOrange,
+                        const CouponsScreen(),
                         0,
                       ),
                     ],

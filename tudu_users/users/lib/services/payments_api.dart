@@ -75,6 +75,7 @@ class PagosApi {
     required Map<String, dynamic> tarjeta,
     required String cvv,
     int cuotas = 1,
+    String? cupon,
   }) async {
     final token = await _token({'card_id': tarjeta['id'], 'security_code': cvv});
     final r = await Api.post('/services-in-search/$servicioId/pay', {
@@ -82,9 +83,14 @@ class PagosApi {
       'payment_method_id': tarjeta['brand'],
       'payment_type': tarjeta['type'],
       'installments': cuotas,
+      if (cupon != null) 'coupon_code': cupon,
     });
     return Map<String, dynamic>.from(r);
   }
+
+  /// Valida un cupón para este servicio: { code, discount }.
+  static Future<Map<String, dynamic>> probarCupon(int servicioId, String codigo) async =>
+      Map<String, dynamic>.from(await Api.get('/services-in-search/$servicioId/coupon', query: {'code': codigo}));
 
   static Future<List<Map<String, dynamic>>> bancosPse() async {
     final r = await Api.get('/payments/pse-banks');
@@ -100,6 +106,7 @@ class PagosApi {
     required String documento,
     String? bancoId,
     String tipoPersona = 'individual',
+    String? cupon,
   }) async =>
       Map<String, dynamic>.from(await Api.post('/services-in-search/$servicioId/pay-offline', {
         'method': metodo,
@@ -107,6 +114,7 @@ class PagosApi {
         'id_number': documento,
         if (bancoId != null) 'bank_id': bancoId,
         'entity_type': tipoPersona,
+        if (cupon != null) 'coupon_code': cupon,
       }));
 
   static Future<Map<String, dynamic>> cancelar(int servicioId, String motivo) async =>

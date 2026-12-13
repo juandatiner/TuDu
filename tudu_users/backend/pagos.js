@@ -14,7 +14,15 @@
 // - Cancelar dentro de la ventana de reembolso devuelve el 100 %.
 
 const crypto = require('crypto');
-const { totalConTarifa } = require('./comision');
+const { totalConTarifa: tarifaBase } = require('./comision');
+const { aplicarCupon, registrarUso } = require('./cupones');
+
+// Total a cobrar con el descuento del cupón (si hay). La tarifa se calcula
+// sobre el precio completo: el descuento lo absorbe la comisión de tudu.
+const totalConTarifa = (bruto, descuento = 0) => {
+  const t = tarifaBase(bruto);
+  return { ...t, descuento, total: t.total - descuento };
+};
 
 const MP_API = 'https://api.mercadopago.com';
 const VENTANA_REEMBOLSO_MIN = Number(process.env.CANCEL_WINDOW_MIN || 20);
@@ -66,14 +74,14 @@ module.exports = function registrarPagos(app, { supabase, io, requireOwnRow }) {
       return res.status(409).json({ error: 'Este servicio no está pendiente de pago', code: 'NOT_PAYABLE' });
     }
     const t = totalConTarifa(s.price_gross);
-    res.json({ title: s.title, service_price: t.bruto, service_fee: t.tarifa, total: t.total });
+    res.json({ title: s.title, service_price: t.bruto, service_fee: t.tarifa, total: t.total, coupons_enabled: true });
   });
 
   // Comprobante (mockup "Estado exitoso" → comprobante). Solo lo que el
   // cliente pagó: nunca la comisión ni el neto del aliado.
   app.get('/services-in-search/:id/receipt', requireOwnRow('services_in_search'), async (req, res) => {
     const { data: s } = await supabase.from('services_in_search')
-      .select('id, title, status, price_gross, service_fee, paid_total, paid_at, refund_amount, ally_email, user_email').eq('id', req.params.id).single();
+      .select('id, title, status, price_gross, service_fee, discount, paid_total, paid_at, refund_amount, ally_email, user_email').eq('id', req.params.id).single();
     if (!s || !s.paid_at) return res.status(404).json({ error: 'Este servicio no tiene un pago registrado', code: 'NO_PAYMENT' });
     const [{ data: pago }, { data: aliado }] = await Promise.all([
       supabase.from('payments').select('method, mp_order_id').eq('service_request_id', s.id)
@@ -88,6 +96,7 @@ module.exports = function registrarPagos(app, { supabase, io, requireOwnRow }) {
       paid_at: s.paid_at,
       service_price: s.price_gross,
       service_fee: s.service_fee,
+      discount: s.discount || 0,
       total: s.paid_total,
       refund_amount: s.refund_amount,
       method: pago?.method || null,
@@ -109,13 +118,14 @@ module.exports = function registrarPagos(app, { supabase, io, requireOwnRow }) {
       dias = p?.days;
     }
     const ahora = new Date();
-    const t = totalConTarifa(s.price_gross);
+    const t = totalConTarifa(s.price_gross, s.discount || 0);
     const { data: act } = await supabase.from('services_in_search').update({
       status: 'EN PROCESO', paid_at: ahora.toISOString(), starts_at: ahora.toISOString(),
       due_at: dias ? new Date(ahora.getTime() + dias * 86400000).toISOString() : s.due_at,
       service_fee: t.tarifa, paid_total: t.total, mp_order_id: orden.id,
     }).eq('id', servicioId).eq('status', 'PENDIENTE DE PAGO').select('*').single();
     if (act) {
+      await registrarUso(supabase, act);
       avisarServicio(act);
       if (conv) await supabase.from('messages').insert([{ conversation_id: conv.id, sender_role: 'system', kind: 'system', body: 'Pago recibido y protegido. El servicio ya puede empezar.' }]);
     }
@@ -148,7 +158,8 @@ module.exports = function registrarPagos(app, { supabase, io, requireOwnRow }) {
     if (!s || s.status !== 'PENDIENTE DE PAGO' || !s.price_gross) {
       return res.status(409).json({ error: 'Este servicio no está pendiente de pago', code: 'NOT_PAYABLE' });
     }
-    const t = totalConTarifa(s.price_gross);
+    const cup = await aplicarCupon(supabase, req, res, s); if (!cup) return;
+    const t = totalConTarifa(s.price_gross, cup.descuento);
     const referencia = `srv_${s.id}`;
 
     let orden;
@@ -244,7 +255,8 @@ module.exports = function registrarPagos(app, { supabase, io, requireOwnRow }) {
     if (method === 'pse' && !bank_id) return res.status(400).json({ error: 'Elige tu banco' });
 
     const s = await servicioPorPagar(req, res); if (!s) return;
-    const t = totalConTarifa(s.price_gross);
+    const cup = await aplicarCupon(supabase, req, res, s); if (!cup) return;
+    const t = totalConTarifa(s.price_gross, cup.descuento);
     const extra = await datosPagador(s.user_email);
     const base = process.env.PUBLIC_BASE_URL || `${req.protocol}://${req.get('host')}`;
     const pse = method === 'pse';
