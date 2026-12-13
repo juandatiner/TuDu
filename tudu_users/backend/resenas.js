@@ -77,7 +77,15 @@ module.exports = function registrarResenas(app, { supabase, requireOwnRow }) {
       rating: lista.length ? Math.round((lista.reduce((a, r) => a + r.stars, 0) / lista.length) * 10) / 10 : null,
       reviews_count: lista.length,
       reviews: lista.slice(0, 20).map(r => ({ stars: r.stars, comment: r.comment, created_at: r.created_at, author: autor(por[r.user_email]) })),
-      earnings: { pending: suma('pending'), paid: suma('paid') },
+      earnings: {
+        pending: suma('pending'),
+        paid: suma('paid'),
+        // Generado este mes (pagado o por pagar), para la tarjeta de inicio.
+        month: (pagos || []).filter((p) => {
+          const f = new Date(p.created_at), hoy = new Date();
+          return f.getFullYear() === hoy.getFullYear() && f.getMonth() === hoy.getMonth();
+        }).reduce((a, p) => a + Number(p.amount || 0), 0),
+      },
       payouts: (pagos || []).slice(0, 30),
     });
   });

@@ -4,6 +4,8 @@ import '../widgets/contador_campo.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../services/user_api.dart';
+import '../services/api.dart';
+import '../services/ubicacion_service.dart';
 import '../providers/theme_provider.dart';
 import '../l10n/app_localizations.dart';
 import '../widgets/validacion_formulario.dart';
@@ -179,7 +181,10 @@ class _PublishServiceScreenState extends State<PublishServiceScreen> {
     if (hayErrores) return;
 
     try {
+      // Ciudad donde está el cliente: el aliado sabe dónde es la solicitud.
+      final ciudad = await UbicacionService.ciudadActual().catchError((_) => null);
       final body = {
+        if (ciudad != null) 'city_id': ciudad.$1,
         'user_email': widget.userEmail,
         'title': _titleController.text,
         'description': _descriptionController.text,
@@ -202,10 +207,13 @@ class _PublishServiceScreenState extends State<PublishServiceScreen> {
     } catch (e) {
       debugPrint('Exception: $e');
       if (!mounted) return;
+      // El servidor dice el motivo real (datos de contacto, presupuesto,
+      // demasiadas solicitudes); "sin conexión" solo cuando de verdad lo es.
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-              '${loc?.translate('connection_error') ?? 'Error de conexión'}: $e'),
+          content: Text(e is ApiException
+              ? e.message
+              : (loc?.translate('otp_connection_error') ?? 'Error de conexión')),
           backgroundColor: AvisoColor.error,
         ),
       );

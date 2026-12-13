@@ -18,6 +18,7 @@ import 'support_screen.dart';
 import '../widgets/estilo_tudu.dart';
 import '../widgets/eliminar_cuenta.dart';
 import '../widgets/direccion_servicio.dart';
+import '../widgets/inicio_aliado.dart';
 import 'wallet_screen.dart';
 import 'ratings_screen.dart';
 import 'work_zone_screen.dart';
@@ -309,9 +310,39 @@ class _InicioTabState extends State<_InicioTab> {
   List<Map<String, dynamic>> _solicitudes = [];
   List<Map<String, dynamic>> _trabajos = [];
   bool _cargando = true;
-  num _ganancias = 0; // neto pagado + por liberar (GET /ally-summary)
+  // Ganancias y reputación (GET /ally-summary, backend de users).
+  num _gananciasMes = 0;
+  num _porRecibir = 0;
+  double? _calificacion;
+  int _resenas = 0;
+
+  // Datos para "tu perfil está al X%".
+  Map<String, dynamic> _ally = const {};
+  int _serviciosAprobados = 0;
+  bool _perfilCargado = false;
+
+  FiltroSolicitudes _filtro = FiltroSolicitudes.todas;
+  OrdenSolicitudes _orden = OrdenSolicitudes.recientes;
+
   int? _aceptando;
   int? _terminando;
+
+  /// Neto de los trabajos pagados que aún no se cierran: dinero que viene.
+  num get _enCamino => _trabajos
+      .where((t) => const ['EN PROCESO', 'TERMINADO', 'EN DISPUTA'].contains(t['status']))
+      .fold<num>(0, (a, t) => a + montoDe(t['price_net'] ?? t['budget']));
+
+  List<Map<String, dynamic>> get _solicitudesVisibles {
+    var l = _solicitudes.where((s) => switch (_filtro) {
+          FiltroSolicitudes.todas => true,
+          FiltroSolicitudes.miCiudad => s['in_my_city'] == true,
+          FiltroSolicitudes.nuevas => esNueva(s['created_at']),
+        }).toList();
+    if (_orden == OrdenSolicitudes.presupuesto) {
+      l.sort((a, b) => montoDe(b['budget']).compareTo(montoDe(a['budget'])));
+    }
+    return l;
+  }
 
   /// Trabajos que el aliado tomó y siguen abiertos.
   List<Map<String, dynamic>> get _enCurso =>
@@ -319,22 +350,78 @@ class _InicioTabState extends State<_InicioTab> {
           .where((t) => const ['PENDIENTE DE PAGO', 'EN PROCESO', 'EN DISPUTA'].contains(t['status']))
           .toList();
 
-  /// Entregados (esperando que el cliente libere) y ya pagados.
-  int get _completados => _trabajos
-      .where((t) => t['status'] == 'TERMINADO' || t['status'] == 'FINALIZADO')
-      .length;
-
   /// Sin zona de trabajo el aliado no aparece en las búsquedas por ciudad.
   bool _sinZona = false;
 
   Future<void> _verGanancias() async {
     try {
       final r = await Api.get('/ally-summary');
-      final e = r is Map ? r['earnings'] : null;
-      if (mounted && e is Map) {
-        setState(() => _ganancias = ((e['pending'] ?? 0) as num) + ((e['paid'] ?? 0) as num));
-      }
+      if (!mounted || r is! Map) return;
+      final e = r['earnings'] is Map ? r['earnings'] as Map : const {};
+      setState(() {
+        _gananciasMes = (e['month'] ?? 0) as num;
+        _porRecibir = (e['pending'] ?? 0) as num;
+        _calificacion = (r['rating'] as num?)?.toDouble();
+        _resenas = ((r['reviews_count'] ?? 0) as num).toInt();
+      });
     } catch (_) {}
+  }
+
+  Future<void> _verPerfil() async {
+    try {
+      final res = await Future.wait([
+        AliadoApi.estado(widget.allyEmail),
+        ServicioApi.misPerfiles(widget.allyEmail),
+      ]);
+      if (!mounted) return;
+      final estado = res[0] as Map<String, dynamic>;
+      final perfiles = res[1] as List<Map<String, dynamic>>;
+      setState(() {
+        _ally = estado['ally'] is Map ? Map<String, dynamic>.from(estado['ally']) : const {};
+        _serviciosAprobados = perfiles.where((p) => (p['service'] as Map?)?['review_status'] == 'approved').length;
+        _perfilCargado = true;
+      });
+    } catch (_) {}
+  }
+
+  List<PasoPerfil> get _pasosPerfil => [
+        PasoPerfil(
+          titulo: context.tr('step_identity'),
+          icono: Icons.verified_user_outlined,
+          hecho: _aprobado,
+        ),
+        PasoPerfil(
+          titulo: context.tr('step_photo'),
+          icono: Icons.photo_camera_outlined,
+          hecho: (_ally['avatar_image'] ?? '').toString().isNotEmpty,
+          onTap: () => _ir(AllyPersonalDataScreen(email: widget.allyEmail)),
+        ),
+        PasoPerfil(
+          titulo: context.tr('step_business'),
+          icono: Icons.storefront_outlined,
+          hecho: (_ally['nombre_comercial'] ?? '').toString().isNotEmpty &&
+              (_ally['frase_presentacion'] ?? '').toString().isNotEmpty,
+          onTap: () => _ir(AllyBusinessProfileScreen(email: widget.allyEmail)),
+        ),
+        PasoPerfil(
+          titulo: context.tr('step_zone'),
+          icono: Icons.place_outlined,
+          hecho: !_sinZona,
+          onTap: () => _ir(const WorkZoneScreen()),
+        ),
+        PasoPerfil(
+          titulo: context.tr('step_service_ok'),
+          icono: Icons.handyman_outlined,
+          hecho: _serviciosAprobados > 0,
+          onTap: () => _ir(ServiceSetupScreen(email: widget.allyEmail, esOpcional: true)),
+        ),
+      ];
+
+  Future<void> _ir(Widget pantalla) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => pantalla));
+    if (!mounted) return;
+    _verPerfil();
+    _verZona();
   }
 
   Future<void> _verZona() async {
@@ -350,6 +437,7 @@ class _InicioTabState extends State<_InicioTab> {
     _cargar();
     _verZona();
     _verGanancias();
+    _verPerfil();
     widget.cambios.addListener(_recargarEnSilencio);
   }
 
@@ -513,8 +601,7 @@ class _InicioTabState extends State<_InicioTab> {
   Widget build(BuildContext context) {
     return RefreshIndicator(
       onRefresh: () async {
-        await _cargar();
-        await _verGanancias();
+        await Future.wait([_cargar(), _verGanancias(), _verPerfil(), _verZona()]);
       },
       child: SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -538,57 +625,42 @@ class _InicioTabState extends State<_InicioTab> {
             ),
           ]),
           const SizedBox(height: 18),
-          Text(context.tr('hello_ally'),
+          Text(_saludo(context),
               style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: TuDu.texto)),
           const SizedBox(height: 4),
           Text(context.tr('home_subtitle'),
               style: const TextStyle(fontSize: 15, color: TuDu.textoSecundario)),
           const SizedBox(height: 20),
 
-          // Resumen, con las tarjetas de la app de usuarios.
-          IntrinsicHeight(child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: _MetricCard(value: '$_completados', label: context.tr('completed_services'), icon: Icons.task_alt_rounded)),
-              const SizedBox(width: 12),
-              Expanded(child: _MetricCard(value: formatoPesos(_ganancias), label: context.tr('earnings_month'), icon: Icons.account_balance_wallet_outlined)),
-            ],
-          )),
+          TarjetaGanancias(
+            mes: _gananciasMes,
+            porRecibir: _porRecibir,
+            enCamino: _enCamino,
+            calificacion: _calificacion,
+            resenas: _resenas,
+            onTap: () async {
+              await Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletScreen()));
+              _verGanancias();
+            },
+          ),
           const SizedBox(height: 20),
 
           if (!_aprobado) ...[
             _AvisoRevision(),
-            const SizedBox(height: 20),
-          ],
-
-
-          if (_sinZona && _aprobado) ...[
-            Material(
-              color: kVerdeTudu.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(14),
-              child: ListTile(
-                leading: const Icon(Icons.place_outlined, color: kVerdeTudu),
-                title: Text(context.tr('zone_missing_title'),
-                    style: const TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: Text(context.tr('zone_missing_body')),
-                trailing: const Icon(Icons.chevron_right, color: kVerdeTudu),
-                onTap: () async {
-                  await Navigator.push(context,
-                      MaterialPageRoute(builder: (_) => const WorkZoneScreen()));
-                  _verZona();
-                },
-              ),
-            ),
             const SizedBox(height: 16),
           ],
-          // Trabajos tomados y abiertos. Antes no se veían en ninguna parte:
-          // el aliado aceptaba una solicitud y le desaparecía de la app.
+
+          if (_perfilCargado) TarjetaPerfilCompleto(pasos: _pasosPerfil),
+
+          // Trabajos tomados y abiertos, con su plazo de entrega.
           if (_enCurso.isNotEmpty) ...[
+            const SizedBox(height: 8),
             TituloSeccion(context.tr('my_jobs'), emoji: '🛠️'),
             // Solo se entrega lo pagado: mientras el cliente paga o soporte
             // revisa una disputa, el botón queda bloqueado con el motivo.
             ..._enCurso.map((t) => _SolicitudCard(
                   solicitud: t,
+                  esTrabajo: true,
                   cargando: _terminando == t['id'],
                   bloqueado: t['status'] != 'EN PROCESO',
                   textoBoton: context.tr(switch (t['status']) {
@@ -598,10 +670,27 @@ class _InicioTabState extends State<_InicioTab> {
                   }),
                   onAceptar: () => _terminar(t),
                 )),
-            const SizedBox(height: 8),
           ],
 
-          TituloSeccion(context.tr('available_requests'), emoji: '📋'),
+          const SizedBox(height: 8),
+          Row(children: [
+            Expanded(child: TituloSeccion(context.tr('available_requests'), emoji: '📋')),
+            if (_solicitudes.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text('${_solicitudesVisibles.length}',
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: TuDu.verde)),
+              ),
+          ]),
+          if (_solicitudes.isNotEmpty) ...[
+            FiltrosTablon(
+              filtro: _filtro,
+              orden: _orden,
+              onFiltro: (f) => setState(() => _filtro = f),
+              onOrden: (o) => setState(() => _orden = o),
+            ),
+            const SizedBox(height: 14),
+          ],
           if (_cargando)
             const Center(
               child: Padding(
@@ -609,20 +698,22 @@ class _InicioTabState extends State<_InicioTab> {
                 child: CircularProgressIndicator(color: _brandColor),
               ),
             )
-          else if (_solicitudes.isEmpty)
+          else if (_solicitudesVisibles.isEmpty)
             TarjetaTuDu(
               child: EstadoVacio(
                 icono: Icons.assignment_outlined,
-                titulo: context.tr('no_requests_title'),
-                cuerpo: context.tr('no_requests'),
+                titulo: context.tr(_solicitudes.isEmpty ? 'no_requests_title' : 'no_requests_filter_title'),
+                cuerpo: context.tr(_solicitudes.isEmpty ? 'no_requests' : 'no_requests_filter'),
               ),
             )
           else
-            ..._solicitudes.map((s) => _SolicitudCard(
+            ..._solicitudesVisibles.map((s) => _SolicitudCard(
                   solicitud: s,
                   cargando: _aceptando == s['id'],
                   bloqueado: !_aprobado,
                   onAceptar: () => _proponer(s),
+                  onVer: () => mostrarDetalleSolicitud(context,
+                      s: s, puedeProponer: _aprobado, onProponer: () => _proponer(s)),
                   textoBoton: context.tr('chat_new_proposal'),
                 )),
         ],
@@ -631,39 +722,13 @@ class _InicioTabState extends State<_InicioTab> {
       ),
     );
   }
-}
 
-class _MetricCard extends StatelessWidget {
-  final String value;
-  final String label;
-  final IconData icon;
-
-  const _MetricCard({required this.value, required this.label, required this.icon});
-
-  @override
-  Widget build(BuildContext context) {
-    return TarjetaTuDu(
-      margin: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(color: TuDu.verde.withValues(alpha: 0.12), shape: BoxShape.circle),
-            child: Icon(icon, color: TuDu.verde, size: 22),
-          ),
-          const SizedBox(height: 12),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(value,
-                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: TuDu.texto)),
-          ),
-          const SizedBox(height: 2),
-          Text(label, style: const TextStyle(fontSize: 13, color: TuDu.textoSecundario, height: 1.3)),
-        ],
-      ),
-    );
+  /// "¡Buenos días, Juan!" según la hora, con el nombre del aliado si ya cargó.
+  String _saludo(BuildContext context) {
+    final h = DateTime.now().hour;
+    final base = context.tr(h < 12 ? 'good_morning' : (h < 19 ? 'good_afternoon' : 'good_evening'));
+    final nombre = (_ally['nombre'] ?? '').toString().trim().split(' ').first;
+    return nombre.isEmpty ? '$base 👋' : '$base, $nombre 👋';
   }
 }
 
@@ -736,17 +801,25 @@ class _SolicitudCard extends StatelessWidget {
   /// por aceptar.
   final String? textoBoton;
 
+  /// Trabajo propio (pagado o por pagar) en vez de solicitud del tablón.
+  final bool esTrabajo;
+
+  /// Abre el detalle completo de la solicitud.
+  final VoidCallback? onVer;
+
   const _SolicitudCard({
     required this.solicitud,
     required this.cargando,
     this.bloqueado = false,
     required this.onAceptar,
     this.textoBoton,
+    this.esTrabajo = false,
+    this.onVer,
   });
 
   /// Estado del trabajo propio, con los colores sobrios del chip de usuarios.
   (String, Color, IconData)? _estado(BuildContext context) {
-    if (textoBoton == null || solicitud['status'] == null) return null;
+    if (!esTrabajo || solicitud['status'] == null) return null;
     return switch (solicitud['status']) {
       'PENDIENTE DE PAGO' => (context.tr('status_waiting_payment'), const Color(0xFF2563EB), Icons.payments_outlined),
       'EN PROCESO' => (context.tr('status_in_progress'), const Color(0xFFB45309), Icons.autorenew_rounded),
@@ -758,74 +831,91 @@ class _SolicitudCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final estado = _estado(context);
-    return TarjetaTuDu(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(
-              child: Text(solicitud['title'] ?? '',
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: TuDu.texto)),
+    final plazo = esTrabajo ? plazoEntrega(context, solicitud) : null;
+    final ciudad = (solicitud['city_name'] ?? '').toString();
+    return GestureDetector(
+      onTap: onVer,
+      child: TarjetaTuDu(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Contexto rápido: dónde, hace cuánto, si es nueva o el plazo.
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              if (!esTrabajo && esNueva(solicitud['created_at']))
+                ChipInfo(icono: Icons.fiber_new_rounded, texto: context.tr('badge_new'), color: TuDu.verde),
+              if (ciudad.isNotEmpty)
+                ChipInfo(
+                  icono: Icons.place_outlined,
+                  texto: ciudad,
+                  color: solicitud['in_my_city'] == true ? TuDu.verde : TuDu.textoSecundario,
+                ),
+              if (!esTrabajo && (solicitud['created_at'] ?? '').toString().isNotEmpty)
+                ChipInfo(icono: Icons.access_time_rounded, texto: haceCuanto(context, solicitud['created_at'])),
+              if (plazo != null) ChipInfo(icono: Icons.event_outlined, texto: plazo.$1, color: plazo.$2),
+              if (estado != null) ChipEstado(texto: estado.$1, color: estado.$2, icono: estado.$3),
+            ]),
+            const SizedBox(height: 10),
+            Text(solicitud['title'] ?? '',
+                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: TuDu.texto)),
+            if ((solicitud['description'] as String?)?.isNotEmpty == true) ...[
+              const SizedBox(height: 6),
+              Text(solicitud['description'],
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 14, color: TuDu.textoSecundario, height: 1.4)),
+            ],
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                if (solicitud['budget'] != null) ...[
+                  const Icon(Icons.payments_outlined, size: 18, color: TuDu.verde),
+                  const SizedBox(width: 6),
+                  Text(formatoPesos(montoDe(solicitud['budget'])),
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: TuDu.verde)),
+                  const SizedBox(width: 16),
+                ],
+                if (solicitud['time_quantity'] != null) ...[
+                  const Icon(Icons.schedule_rounded, size: 17, color: TuDu.textoSecundario),
+                  const SizedBox(width: 4),
+                  Text(tiempoEstimado(solicitud['time_quantity'], solicitud['time_unit']),
+                      style: const TextStyle(fontSize: 14, color: TuDu.textoSecundario)),
+                ],
+                const Spacer(),
+                if (onVer != null)
+                  Text(context.tr('see_detail'),
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: TuDu.verde)),
+              ],
             ),
-            if (estado != null) ...[
-              const SizedBox(width: 8),
-              ChipEstado(texto: estado.$1, color: estado.$2, icono: estado.$3),
+            if (esTrabajo && estadosConDireccion.contains(solicitud['status']) && solicitud['id'] != null) ...[
+              const SizedBox(height: 14),
+              BotonDireccion(servicioId: (solicitud['id'] as num).toInt()),
             ],
-          ]),
-          if ((solicitud['description'] as String?)?.isNotEmpty == true) ...[
-            const SizedBox(height: 6),
-            Text(solicitud['description'],
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 14, color: TuDu.textoSecundario, height: 1.4)),
-          ],
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              if (solicitud['budget'] != null) ...[
-                const Icon(Icons.payments_outlined, size: 18, color: TuDu.verde),
-                const SizedBox(width: 6),
-                Text(formatoPesos(num.tryParse('${solicitud['budget']}'.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0),
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: TuDu.verde)),
-                const SizedBox(width: 16),
-              ],
-              if (solicitud['time_quantity'] != null) ...[
-                const Icon(Icons.schedule_rounded, size: 17, color: TuDu.textoSecundario),
-                const SizedBox(width: 4),
-                Text(_duracion(solicitud['time_quantity'], solicitud['time_unit']),
-                    style: const TextStyle(fontSize: 14, color: TuDu.textoSecundario)),
-              ],
-            ],
-          ),
-          if (estadosConDireccion.contains(solicitud['status']) && solicitud['id'] != null) ...[
             const SizedBox(height: 14),
-            BotonDireccion(servicioId: (solicitud['id'] as num).toInt()),
-          ],
-          const SizedBox(height: 14),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: (cargando || bloqueado) ? null : onAceptar,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: TuDu.verde,
-                foregroundColor: Colors.white,
-                disabledBackgroundColor: Colors.grey.shade300,
-                disabledForegroundColor: Colors.black45,
-                padding: const EdgeInsets.symmetric(vertical: 13),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-                elevation: bloqueado ? 0 : 3,
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: (cargando || bloqueado) ? null : onAceptar,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: TuDu.verde,
+                  foregroundColor: Colors.white,
+                  disabledBackgroundColor: Colors.grey.shade300,
+                  disabledForegroundColor: Colors.black45,
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+                  elevation: bloqueado ? 0 : 3,
+                ),
+                child: cargando
+                    ? const SizedBox(
+                        height: 18,
+                        width: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      )
+                    : Text(textoBoton ?? (bloqueado ? context.tr('account_in_review') : context.tr('chat_new_proposal')),
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               ),
-              child: cargando
-                  ? const SizedBox(
-                      height: 18,
-                      width: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                    )
-                  : Text(textoBoton ?? (bloqueado ? context.tr('account_in_review') : context.tr('chat_new_proposal')),
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -1557,13 +1647,3 @@ class _PerfilTabState extends State<_PerfilTab> {
 
 /// «1 hora», «2 días». La app de usuarios guarda la unidad siempre en plural,
 /// así que con cantidad 1 se veía «1 horas».
-String _duracion(dynamic cantidad, dynamic unidad) {
-  final u = '${unidad ?? ''}'.trim();
-  if ('$cantidad' != '1') return '$cantidad $u';
-  const singular = {
-    'horas': 'hora', 'días': 'día', 'dias': 'día', 'semanas': 'semana',
-    'meses': 'mes', 'años': 'año', 'hours': 'hour', 'days': 'day',
-    'weeks': 'week', 'months': 'month', 'years': 'year',
-  };
-  return '1 ${singular[u.toLowerCase()] ?? u}';
-}

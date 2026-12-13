@@ -1706,13 +1706,36 @@ app.put('/services/:id/resubmit', revisarFotosPortafolio, async (req, res) => {
 });
 
 
+// Campos que puede ver un aliado. Lista blanca a propósito: un `select('*')`
+// filtraba cualquier columna nueva (dirección del cliente, pagos, cupones).
+const CAMPOS_TABLON = 'id, title, description, time_quantity, time_unit, budget, worker_info, status, created_at, service_city_id, cities ( name )';
+const CAMPOS_TRABAJO = 'id, title, description, time_quantity, time_unit, budget, worker_info, status, assigned, ally_email, '
+  + 'price_net, created_at, paid_at, starts_at, due_at, delivered_at, address_virtual, service_city_id, cities ( name )';
+
 app.get('/services-in-search', async (req, res) => {
-  const { data, error } = await supabase.from('services_in_search').select('*').eq('assigned', 0).order('created_at', { ascending: false });
+  // Lista explícita de campos: nada del cliente (correo, dirección, pagos)
+  // llega al tablón, aunque mañana se agreguen columnas a la tabla. Solo las
+  // que siguen abiertas (EN ESPERA): las canceladas no se muestran.
+  const { data, error } = await supabase.from('services_in_search')
+    .select(CAMPOS_TABLON)
+    .eq('assigned', 0).eq('status', 'EN ESPERA')
+    .order('created_at', { ascending: false });
   if (error) return res.status(500).json({ error: 'Error obteniendo' });
   // El aliado no ve el correo del cliente en el tablón: antes de aceptar no
   // tiene por qué tenerlo. Tampoco el presupuesto tal cual: ve lo que
   // recibiría, sin la comisión (comision.js).
-  res.json({ services_in_search: (data || []).map(({ user_email: _, ...resto }) => ({ ...resto, budget: presupuestoNeto(resto.budget) })) });
+  // Primero las de la ciudad del aliado (su zona de trabajo), luego el resto;
+  // dentro de cada grupo, las más nuevas arriba.
+  const { data: yo } = await supabase.from('allies').select('city_id').ilike('email', req.auth?.email || '').maybeSingle();
+  const miCiudad = yo?.city_id || null;
+  const filas = (data || []).map(({ cities, ...resto }) => ({
+    ...resto,
+    city_name: cities?.name || null,
+    in_my_city: miCiudad != null && resto.service_city_id === miCiudad,
+    budget: presupuestoNeto(resto.budget),
+  }));
+  filas.sort((a, b) => Number(b.in_my_city) - Number(a.in_my_city));
+  res.json({ services_in_search: filas });
 });
 
 app.put('/services-in-search/:id/assign', async (req, res) => {
@@ -1792,12 +1815,13 @@ app.get('/my-services', async (req, res) => {
   const { ally_email } = req.query;
   if (!ally_email) return res.status(400).json({ error: 'Email requerido' });
 
-  const { data, error } = await supabase.from('services_in_search').select('*')
+  const { data, error } = await supabase.from('services_in_search').select(CAMPOS_TRABAJO)
     .eq('ally_email', ally_email).order('created_at', { ascending: false });
 
   if (error) return res.status(500).json({ error: 'Error obteniendo' });
-  // El aliado ve su neto; el bruto y la comisión no salen de aquí.
-  res.json({ my_services: (data || []).map(({ user_email: _, price_gross: __, commission: ___, commission_pct: ____, ...r }) => ({ ...r, budget: r.price_net != null ? String(r.price_net).replace(/\B(?=(\d{3})+(?!\d))/g, ',') : presupuestoNeto(r.budget) })) });
+  // El aliado ve su neto; el bruto, la comisión, el descuento y la dirección
+  // no salen de aquí (la dirección tiene su propia ruta con sus reglas).
+  res.json({ my_services: (data || []).map(({ cities, ...r }) => ({ ...r, city_name: cities?.name || null, budget: r.price_net != null ? String(r.price_net).replace(/\B(?=(\d{3})+(?!\d))/g, ',') : presupuestoNeto(r.budget) })) });
 });
 
 // ==========================================

@@ -11,6 +11,7 @@ const { corsOptions, corsSocket, avisarConfiguracion } = require('./cors_config'
 const { subirImagen, urlFirmada } = require('./storage');
 const { correoDeFacebook } = require('./facebook_auth');
 const { revisarImagen } = require('./imagen_contacto');
+const { detectarContacto } = require('./contacto');
 const { precargar: precargarModeracion } = require('./moderacion_imagen');
 
 const app = express();
@@ -1258,15 +1259,59 @@ app.get('/category-offers', async (req, res) => {
 });
 
 app.post('/publish-service', async (req, res) => {
-  const { user_email, title, description, time_quantity, time_unit, budget, worker_info } = req.body;
-  
-  // Parsear budget a entero redondeado (como estaba en SQLite)
-  const numericBudget = parseFloat(budget.toString().replace(/,/g, '').replace(/\./g, ''));
+  const { user_email, time_unit, worker_info } = req.body;
+  const title = String(req.body.title || '').trim();
+  const description = String(req.body.description || '').trim();
+  const cantidad = Math.round(Number(req.body.time_quantity));
+
+  if (title.length < 4 || title.length > 80) return res.status(400).json({ error: 'El título debe tener entre 4 y 80 caracteres.' });
+  if (description.length < 10 || description.length > 1500) {
+    return res.status(400).json({ error: 'Describe lo que necesitas (entre 10 y 1500 caracteres).' });
+  }
+  if (req.body.time_quantity != null && (!Number.isFinite(cantidad) || cantidad < 1 || cantidad > 365)) {
+    return res.status(400).json({ error: 'El tiempo estimado no es válido.' });
+  }
+
+  // Presupuesto: entero, redondeado a la centena, dentro de un rango real.
+  const numericBudget = parseFloat(String(req.body.budget ?? '').replace(/,/g, '').replace(/\./g, ''));
   const roundedBudget = Math.round(numericBudget / 100) * 100;
+  if (!Number.isFinite(roundedBudget) || roundedBudget < 10000 || roundedBudget > 100000000) {
+    return res.status(400).json({ error: 'El presupuesto debe estar entre $10.000 y $100.000.000.', code: 'BUDGET_INVALID' });
+  }
   const formattedBudget = roundedBudget.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
+  // Lo publicado lo ven todos los aliados: sin teléfonos, correos, redes ni
+  // direcciones. Es el mismo filtro del chat.
+  for (const texto of [title, description, String(worker_info || '')]) {
+    const motivo = texto && detectarContacto(texto);
+    if (motivo) {
+      return res.status(422).json({
+        error: 'La solicitud no puede tener teléfonos, correos, redes sociales ni direcciones. El aliado los recibe de forma segura cuando pagas.',
+        code: 'CONTACT_BLOCKED', reason: motivo,
+      });
+    }
+  }
+
+  // Anti-spam: un cliente no necesita más de 5 solicitudes abiertas a la vez.
+  const { count } = await supabase.from('services_in_search').select('id', { count: 'exact', head: true })
+    .ilike('user_email', user_email).eq('status', 'EN ESPERA');
+  if ((count || 0) >= 5) {
+    return res.status(429).json({ error: 'Ya tienes 5 solicitudes abiertas. Cierra alguna antes de publicar otra.', code: 'TOO_MANY_OPEN' });
+  }
+
+  // Ciudad donde está el cliente (la de la app), para que el aliado sepa
+  // dónde es. Solo si existe en el catálogo.
+  let ciudad = null;
+  const cityId = Number(req.body.city_id);
+  if (Number.isInteger(cityId)) {
+    const { data: c } = await supabase.from('cities').select('id').eq('id', cityId).maybeSingle();
+    ciudad = c?.id || null;
+  }
+
   const { data, error } = await supabase.from('services_in_search').insert([{
-    user_email, title, description, time_quantity, time_unit, budget: formattedBudget, worker_info, status: 'EN ESPERA'
+    user_email, title, description,
+    time_quantity: req.body.time_quantity != null ? cantidad : null,
+    time_unit, budget: formattedBudget, worker_info, status: 'EN ESPERA', service_city_id: ciudad,
   }]).select('id').single();
 
   if (error) return res.status(500).json({ error: 'Error publicando' });
